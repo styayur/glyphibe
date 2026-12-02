@@ -406,7 +406,7 @@ cargo:const-oid@0.10.3
   Notice: third-party/licenses/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa.txt (upstream LICENSE-MIT)
 
-cargo:cookie@0.18.2
+cargo:cookie@0.18.3
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/SergioBenitez/cookie-rs
   Scope: normal
@@ -790,7 +790,7 @@ cargo:foreign-types@0.5.0
   Notice: third-party/licenses/c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/333ea3aaa3cadb819f4acd9f9153f9feee060a995ca8710f32bc5bd9a4b91734.txt (upstream LICENSE-MIT)
 
-cargo:form_urlencoded@1.2.2
+cargo:form_urlencoded@1.2.3
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/servo/rust-url
   Scope: normal
@@ -2984,7 +2984,7 @@ cargo:untrusted@0.9.0
   Scope: normal
   Notice: third-party/licenses/7abd9b6960dcf7d4d0a48606a5b71bfe37d472db68d70637f3a58a56785f1621.txt (upstream LICENSE.txt)
 
-cargo:url@2.5.8
+cargo:url@2.5.9
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/servo/rust-url
   Scope: normal

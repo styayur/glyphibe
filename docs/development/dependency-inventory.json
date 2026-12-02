@@ -2,12 +2,12 @@
   "schema_version": 1,
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "ca07ea625a51b6e0039fbe3033f7d3911ba93b4bc4c275cccbcd7ccd87b4a6b9",
+    "Cargo.lock": "06c26fa28677eea93a5a4356c1ca3ba2d8bf08546a014ae51119b7e66a131266",
     "apps/desktop/package-lock.json": "6bd8c04c028d7e00c190a71b9f2798fcfee0eb8e669090f8776775e2aff2885e"
   },
   "input_sha256": {
     "Cargo.toml": "5cb4685071c9c1ef69dab69c7276de2114b86f62b013704780fb4bc3a39b5d41",
-    "Cargo.lock": "ca07ea625a51b6e0039fbe3033f7d3911ba93b4bc4c275cccbcd7ccd87b4a6b9",
+    "Cargo.lock": "06c26fa28677eea93a5a4356c1ca3ba2d8bf08546a014ae51119b7e66a131266",
     "apps/desktop/src-tauri/Cargo.toml": "108c47b9ec0f66b0617d1cbe65a7eed2f506a2d2fd0812e29162f91a8761aca7",
     "apps/desktop/package.json": "e8245848dd1ae9eb499ae94f6cdf0975c522302d969dc7ee9af5cae9ee57267c",
     "apps/desktop/package-lock.json": "6bd8c04c028d7e00c190a71b9f2798fcfee0eb8e669090f8776775e2aff2885e",
@@ -2049,13 +2049,13 @@
     {
       "ecosystem": "cargo",
       "name": "cookie",
-      "version": "0.18.2",
+      "version": "0.18.3",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/SergioBenitez/cookie-rs",
-      "download": "https://crates.io/api/v1/crates/cookie/0.18.2/download",
+      "download": "https://crates.io/api/v1/crates/cookie/0.18.3/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "1a373e3602691c3cdea496d2f0ee5935151e6168fe87739483c463db1b2f2f87"
+        "value": "d55f2d6c30eeec7d5c6f98bd4395d4abb1895629eab97ee6522d340623615f8a"
       },
       "scopes": [
         "normal"
@@ -2067,7 +2067,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:cookie@0.18.2",
+      "id": "cargo:cookie@0.18.3",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -4020,13 +4020,13 @@
     {
       "ecosystem": "cargo",
       "name": "form_urlencoded",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/servo/rust-url",
-      "download": "https://crates.io/api/v1/crates/form_urlencoded/1.2.2/download",
+      "download": "https://crates.io/api/v1/crates/form_urlencoded/1.2.3/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+        "value": "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
       },
       "scopes": [
         "normal"
@@ -4038,7 +4038,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:form_urlencoded@1.2.2",
+      "id": "cargo:form_urlencoded@1.2.3",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -15389,13 +15389,13 @@
     {
       "ecosystem": "cargo",
       "name": "url",
-      "version": "2.5.8",
+      "version": "2.5.9",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/servo/rust-url",
-      "download": "https://crates.io/api/v1/crates/url/2.5.8/download",
+      "download": "https://crates.io/api/v1/crates/url/2.5.9/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+        "value": "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
       },
       "scopes": [
         "normal"
@@ -15410,7 +15410,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:url@2.5.8",
+      "id": "cargo:url@2.5.9",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
