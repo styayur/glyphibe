@@ -78,7 +78,7 @@ cargo:anstyle@1.0.14
   Notice: third-party/licenses/c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6.txt (upstream LICENSE-MIT)
 
-cargo:anyhow@1.0.104
+cargo:anyhow@1.0.105
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/dtolnay/anyhow
   Scope: normal
@@ -203,13 +203,13 @@ cargo:block2@0.6.2
   Scope: normal
   Notice: third-party/licenses/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt (upstream https://raw.githubusercontent.com/madsmtm/objc2/b4167b582b2f75f9a1be75495c41b765344fd03c/LICENSE.md)
 
-cargo:brotli-decompressor@6.3.1
+cargo:brotli-decompressor@6.4.1
   Declared: BSD-3-Clause/MIT; selected: BSD-3-Clause
   Source: https://github.com/dropbox/rust-brotli-decompressor
   Scope: normal
   Notice: third-party/licenses/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae.txt (upstream LICENSE)
 
-cargo:brotli@9.1.1
+cargo:brotli@9.1.3
   Declared: BSD-3-Clause AND MIT; selected: (BSD-3-Clause AND MIT)
   Source: https://github.com/dropbox/rust-brotli
   Scope: normal
@@ -223,7 +223,7 @@ cargo:bs58@0.5.1
   Notice: third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/42d3bf7e7d4d49d72c0555d14ed99c3ee7ce9ce3cbffbc38bbafe8c103f50969.txt (upstream LICENSE-MIT)
 
-cargo:bstr@1.13.1
+cargo:bstr@1.14.0
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/BurntSushi/bstr
   Scope: normal
@@ -231,7 +231,7 @@ cargo:bstr@1.13.1
   Notice: third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/6b7374c39a57e57fc2c38eb529c4c88340152b10f51dd5ae2d819dfa67f61715.txt (upstream LICENSE-MIT)
 
-cargo:bumpalo@3.20.3
+cargo:bumpalo@3.20.4
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/fitzgen/bumpalo
   Scope: normal
@@ -254,7 +254,7 @@ cargo:byteorder@1.5.0
   Notice: third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt (upstream LICENSE-MIT)
   Notice: third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt (upstream UNLICENSE)
 
-cargo:bytes@1.12.1
+cargo:bytes@1.12.2
   Declared: MIT; selected: MIT
   Source: https://github.com/tokio-rs/bytes
   Scope: normal
@@ -299,7 +299,7 @@ cargo:cargo_toml@1.0.1
   Scope: normal
   Notice: third-party/licenses/ee874098519e956c23a3c5c7e20581f8e9b1d70aa05eb178f983be9775090a2f.txt (upstream LICENSE)
 
-cargo:cc@1.11.2
+cargo:cc@1.12.0
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/rust-lang/cc-rs
   Scope: build, normal
@@ -351,28 +351,28 @@ cargo:chrono@0.4.45
   Scope: normal
   Notice: third-party/licenses/946c9835d8034d24404f8cfec5f4654cee5dad17e944afc3d06d742cf2882831.txt (upstream LICENSE.txt)
 
-cargo:clap@4.6.7
+cargo:clap@4.6.10
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/clap-rs/clap
   Scope: normal
   Notice: third-party/licenses/249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6.txt (upstream LICENSE-MIT)
 
-cargo:clap_builder@4.6.7
+cargo:clap_builder@4.6.10
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/clap-rs/clap
   Scope: normal
   Notice: third-party/licenses/249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6.txt (upstream LICENSE-MIT)
 
-cargo:clap_derive@4.6.7
+cargo:clap_derive@4.6.9
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/clap-rs/clap
   Scope: normal
   Notice: third-party/licenses/249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6.txt (upstream LICENSE-MIT)
 
-cargo:clap_lex@1.1.1
+cargo:clap_lex@1.1.2
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/clap-rs/clap
   Scope: normal
@@ -456,7 +456,7 @@ cargo:cpufeatures@0.3.1
   Notice: third-party/licenses/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa.txt (upstream LICENSE-MIT)
 
-cargo:crc32fast@1.5.5
+cargo:crc32fast@1.5.6
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/srijs/rust-crc32fast
   Scope: normal
@@ -524,7 +524,7 @@ cargo:cssparser@0.38.0
   Scope: normal
   Notice: third-party/licenses/fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85.txt (upstream LICENSE)
 
-cargo:ctor@1.0.13
+cargo:ctor@1.0.14
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/mmastrac/linktime
   Scope: normal
@@ -634,7 +634,7 @@ cargo:dom_query@0.28.0
   Scope: normal
   Notice: third-party/licenses/7554701d1e74fc434f68c522b1dd743c8c16d816a4b761b5213f367b898884c8.txt (upstream LICENSE)
 
-cargo:dom_query@0.29.0
+cargo:dom_query@0.30.0
   Declared: MIT; selected: MIT
   Source: https://github.com/niklak/dom_query
   Scope: normal
@@ -700,7 +700,7 @@ cargo:erased-serde@0.4.11
   Notice: third-party/licenses/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt (upstream LICENSE-MIT)
 
-cargo:errno@0.3.14
+cargo:errno@0.3.15
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/lambda-fairy/rust-errno
   Scope: normal
@@ -742,7 +742,7 @@ cargo:field-offset@0.3.6
   Notice: third-party/licenses/a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/9dd44491b4cf95dcfa2963943b3ae91bff9a78d13049a9e0b53e0d0b0a9c8f4e.txt (upstream LICENSE-MIT)
 
-cargo:find-msvc-tools@0.1.15
+cargo:find-msvc-tools@0.1.16
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/rust-lang/cc-rs
   Scope: normal
@@ -980,7 +980,7 @@ cargo:glob@0.3.4
   Notice: third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb.txt (upstream LICENSE-MIT)
 
-cargo:globset@0.4.21
+cargo:globset@0.4.22
   Declared: Unlicense OR MIT; selected: Unlicense
   Source: https://github.com/BurntSushi/ripgrep/tree/master/crates/globset
   Scope: normal
@@ -1110,7 +1110,7 @@ cargo:hyper-util@0.1.21
   Scope: normal
   Notice: third-party/licenses/9e0a97848ea543aef745c98e84fde696a9a3e0735538f6daefdd3cb1942effc1.txt (upstream LICENSE)
 
-cargo:hyper@1.12.0
+cargo:hyper@1.13.0
   Declared: MIT; selected: MIT
   Source: https://github.com/hyperium/hyper
   Scope: normal
@@ -1198,7 +1198,7 @@ cargo:idna_adapter@1.2.2
   Notice: third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/8b43ce8accd61e9d370b5ca9e9c4f953279b5c239926c62315b40e24df51b726.txt (upstream LICENSE-MIT)
 
-cargo:ignore@0.4.34
+cargo:ignore@0.4.35
   Declared: Unlicense OR MIT; selected: Unlicense
   Source: https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore
   Scope: normal
@@ -1226,7 +1226,7 @@ cargo:infer@0.22.0
   Scope: normal
   Notice: third-party/licenses/270b0d81891aa44c7e8726cf9432dade9556a01c848bacd2f3ef839c9c1a1859.txt (upstream LICENSE)
 
-cargo:ipnet@2.12.2
+cargo:ipnet@2.12.3
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/krisprice/ipnet
   Scope: normal
@@ -1259,7 +1259,7 @@ cargo:javascriptcore-rs@1.1.2
   Scope: normal
   Notice: third-party/licenses/5444779e62a6f136892955bab2727694509b2cc1c0cd0f394d5edc7ff9203cd1.txt (upstream LICENSE)
 
-cargo:jiff-core@0.1.6
+cargo:jiff-core@0.1.8
   Declared: Unlicense OR MIT; selected: Unlicense
   Source: https://github.com/BurntSushi/jiff
   Scope: normal
@@ -1267,7 +1267,23 @@ cargo:jiff-core@0.1.6
   Notice: third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt (upstream LICENSE-MIT)
   Notice: third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt (upstream UNLICENSE)
 
-cargo:jiff-static@0.2.44
+cargo:jiff-core@1.1.0
+  Declared: Unlicense OR MIT; selected: Unlicense
+  Source: https://github.com/BurntSushi/jiff
+  Scope: normal
+  Notice: third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt (upstream COPYING)
+  Notice: third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt (upstream LICENSE-MIT)
+  Notice: third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt (upstream UNLICENSE)
+
+cargo:jiff-static@0.2.46
+  Declared: Unlicense OR MIT; selected: Unlicense
+  Source: https://github.com/BurntSushi/jiff
+  Scope: normal
+  Notice: third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt (upstream COPYING)
+  Notice: third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt (upstream LICENSE-MIT)
+  Notice: third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt (upstream UNLICENSE)
+
+cargo:jiff-static@1.1.0
   Declared: Unlicense OR MIT; selected: Unlicense
   Source: https://github.com/BurntSushi/jiff
   Scope: normal
@@ -1283,7 +1299,7 @@ cargo:jiff-tzdb-platform@0.1.3
   Notice: third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt (upstream LICENSE-MIT)
   Notice: third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt (upstream UNLICENSE)
 
-cargo:jiff-tzdb@0.1.9
+cargo:jiff-tzdb-platform@1.0.0
   Declared: Unlicense OR MIT; selected: Unlicense
   Source: https://github.com/BurntSushi/jiff
   Scope: normal
@@ -1291,7 +1307,31 @@ cargo:jiff-tzdb@0.1.9
   Notice: third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt (upstream LICENSE-MIT)
   Notice: third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt (upstream UNLICENSE)
 
-cargo:jiff@0.2.44
+cargo:jiff-tzdb@0.1.10
+  Declared: Unlicense OR MIT; selected: Unlicense
+  Source: https://github.com/BurntSushi/jiff
+  Scope: normal
+  Notice: third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt (upstream COPYING)
+  Notice: third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt (upstream LICENSE-MIT)
+  Notice: third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt (upstream UNLICENSE)
+
+cargo:jiff-tzdb@1.0.0
+  Declared: Unlicense OR MIT; selected: Unlicense
+  Source: https://github.com/BurntSushi/jiff
+  Scope: normal
+  Notice: third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt (upstream COPYING)
+  Notice: third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt (upstream LICENSE-MIT)
+  Notice: third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt (upstream UNLICENSE)
+
+cargo:jiff@0.2.46
+  Declared: Unlicense OR MIT; selected: Unlicense
+  Source: https://github.com/BurntSushi/jiff
+  Scope: normal
+  Notice: third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt (upstream COPYING)
+  Notice: third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt (upstream LICENSE-MIT)
+  Notice: third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt (upstream UNLICENSE)
+
+cargo:jiff@1.1.0
   Declared: Unlicense OR MIT; selected: Unlicense
   Source: https://github.com/BurntSushi/jiff
   Scope: normal
@@ -1425,6 +1465,13 @@ cargo:libsqlite3-sys@0.39.1
   Scope: normal
   Notice: third-party/licenses/c10c1f27337546471e5f7e4e97fdd398b35b9d4e126115dcd22de8d8e65abf6f.txt (upstream LICENSE)
 
+cargo:link-section@0.19.4
+  Declared: Apache-2.0 OR MIT; selected: Apache-2.0
+  Source: https://github.com/mmastrac/linktime
+  Scope: normal
+  Notice: third-party/licenses/a8ad31b1c3f40dca5a84119351b8fa8ddc868edd77fad8a8ebf6d8f2d16fa4ae.txt (upstream LICENSE-APACHE)
+  Notice: third-party/licenses/bccaa8b6c09f94e81f06696e179dbe058464bbdfbc823b6d49cada1d71e84ac3.txt (upstream LICENSE-MIT)
+
 cargo:linux-raw-sys@0.12.1
   Declared: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT; selected: Apache-2.0 WITH LLVM-exception
   Source: https://github.com/sunfishcode/linux-raw-sys
@@ -1515,7 +1562,7 @@ cargo:miniz_oxide@0.9.1
   Notice: third-party/licenses/799e9ca9d179295ef372f25d3769cdda7d25bb2668add6a6a1e22d1e4c678b8d.txt (upstream LICENSE-MIT.md)
   Notice: third-party/licenses/0a54e647fe54104658b5e563c04c6f9edf251710e47bce692e0bd990a4ddaa39.txt (upstream LICENSE-ZLIB.md)
 
-cargo:mio@1.2.4
+cargo:mio@1.2.5
   Declared: MIT; selected: MIT
   Source: https://github.com/tokio-rs/mio
   Scope: normal
@@ -1556,7 +1603,7 @@ cargo:new_debug_unreachable@1.0.6
   Scope: normal
   Notice: third-party/licenses/f7715d38a3fa1b4ac97c5729740752505a39cb92ee83ab5b102aeb5eaa7cdea4.txt (upstream LICENSE-MIT)
 
-cargo:nix@0.31.3
+cargo:nix@0.31.4
   Declared: MIT; selected: MIT
   Source: https://github.com/nix-rust/nix
   Scope: normal
@@ -1823,7 +1870,7 @@ cargo:phf_shared@0.14.0
   Scope: normal
   Notice: third-party/licenses/0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38.txt (upstream LICENSE)
 
-cargo:pin-project-lite@0.2.17
+cargo:pin-project-lite@0.2.18
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/taiki-e/pin-project-lite
   Scope: normal
@@ -1837,7 +1884,7 @@ cargo:pkg-config@0.3.34
   Notice: third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397.txt (upstream LICENSE-MIT)
 
-cargo:plist@1.10.3
+cargo:plist@1.10.5
   Declared: MIT; selected: MIT
   Source: https://github.com/ebarnard/rust-plist/
   Scope: normal
@@ -1925,7 +1972,7 @@ cargo:proc-macro2@1.0.107
   Notice: third-party/licenses/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt (upstream LICENSE-MIT)
 
-cargo:process-wrap@10.0.1
+cargo:process-wrap@10.0.2
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/watchexec/process-wrap
   Scope: normal
@@ -1979,7 +2026,7 @@ cargo:r-efi@6.0.0
   Scope: normal
   Notice: third-party/licenses/d027e91dbc9cdbb2f1190068e498bd6b61cff022b6a032b191021ba658d96111.txt (upstream AUTHORS)
 
-cargo:rand@0.10.3
+cargo:rand@0.10.4
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/rust-random/rand
   Scope: normal
@@ -1995,7 +2042,7 @@ cargo:rand_core@0.10.1
   Notice: third-party/licenses/6df43f6f4b5d4587f3d8d71e45532c688fd168afa5fe89d571cb32fa09c4ef51.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/8b6e9feec03e7c9a5facb26855cecd31662bf989b636bcfe79521bdf8ac863f0.txt (upstream LICENSE-MIT)
 
-cargo:rand_pcg@0.10.2
+cargo:rand_pcg@0.10.3
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/rust-random/rngs
   Scope: normal
@@ -2037,14 +2084,14 @@ cargo:ref-cast@1.0.27
   Notice: third-party/licenses/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt (upstream LICENSE-MIT)
 
-cargo:regex-automata@0.4.18
+cargo:regex-automata@0.4.19
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/rust-lang/regex
   Scope: normal
   Notice: third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb.txt (upstream LICENSE-MIT)
 
-cargo:regex-syntax@0.8.11
+cargo:regex-syntax@0.8.12
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/rust-lang/regex
   Scope: normal
@@ -2084,7 +2131,7 @@ cargo:ring@0.17.14
   Notice: third-party/licenses/6ee2ed6c77710de911761acd5fc1ad1da00f476beb1a7ef27e78c2d1858deafc.txt (upstream src/polyfill/once_cell/LICENSE-MIT)
   Notice: third-party/licenses/9eacbcb81be660840c714a560a9d65ba07913db98dd4baf969f78dd499fdd60f.txt (upstream third_party/fiat/LICENSE)
 
-cargo:rmcp-macros@3.10.0
+cargo:rmcp-macros@3.12.0
   Declared: Apache-2.0; selected: Apache-2.0
   Source: https://github.com/modelcontextprotocol/rust-sdk/
   Scope: normal
@@ -2157,7 +2204,7 @@ cargo:rustls-platform-verifier@0.7.1
   Notice: third-party/licenses/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/1c7cf76689c837a68ed8d704994e52a0f2940c087958f860d17f3186afbdcc0c.txt (upstream LICENSE-MIT)
 
-cargo:rustls-webpki@0.103.16
+cargo:rustls-webpki@0.103.17
   Declared: ISC; selected: ISC
   Source: https://github.com/rustls/webpki
   Scope: normal
@@ -2334,14 +2381,14 @@ cargo:serde_spanned@1.1.2
   Notice: third-party/licenses/249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6.txt (upstream LICENSE-MIT)
 
-cargo:serde_with@3.24.0
+cargo:serde_with@3.25.0
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/jonasbb/serde_with/
   Scope: normal
   Notice: third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545.txt (upstream LICENSE-MIT)
 
-cargo:serde_with_macros@3.24.0
+cargo:serde_with_macros@3.25.0
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/jonasbb/serde_with/
   Scope: normal
@@ -2438,9 +2485,9 @@ cargo:slab@0.4.12
   Scope: normal
   Notice: third-party/licenses/8ce0830173fdac609dfb4ea603fdc002c2f4af0dc9b1a005653f5da9cf534b18.txt (upstream LICENSE)
 
-cargo:smallvec@1.16.5
+cargo:smallvec@1.16.6
   Declared: MIT OR Apache-2.0; selected: MIT
-  Source: https://github.com/servo/rust-smallvec
+  Source: https://github.com/smallvec/smallvec
   Scope: normal
   Notice: third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/0b28172679e0009b655da42797c03fd163a3379d5cfa67ba1f1655e974a2a1a9.txt (upstream LICENSE-MIT)
@@ -2555,7 +2602,7 @@ cargo:syn@2.0.119
   Notice: third-party/licenses/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt (upstream LICENSE-MIT)
 
-cargo:syn@3.0.9
+cargo:syn@3.0.10
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/dtolnay/syn
   Scope: normal
@@ -2589,7 +2636,7 @@ cargo:tao-macros@0.1.4
   Notice: third-party/licenses/ca52f53b2ee0b6a96d77d8ae0cb1b4624080dd0274c97f1cece24efaf4e145f2.txt (upstream LICENSE-MIT)
   Notice: third-party/licenses/8f96817f33d08e1248cec9eb99fa8407c246d0c5a27f971aa4feada07634a3b4.txt (upstream LICENSE.spdx)
 
-cargo:tao@0.37.2
+cargo:tao@0.37.3
   Declared: Apache-2.0; selected: Apache-2.0
   Source: https://github.com/tauri-apps/tao
   Scope: normal
@@ -2609,14 +2656,14 @@ cargo:tauri-build@2.7.4
   Notice: third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt (upstream LICENSE-APACHE-2.0)
   Notice: third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt (upstream LICENSE-MIT)
 
-cargo:tauri-codegen@2.7.4
+cargo:tauri-codegen@2.7.6
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/tauri-apps/tauri
   Scope: normal
   Notice: third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt (upstream LICENSE-APACHE-2.0)
   Notice: third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt (upstream LICENSE-MIT)
 
-cargo:tauri-macros@2.7.4
+cargo:tauri-macros@2.7.6
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/tauri-apps/tauri
   Scope: normal
@@ -2639,29 +2686,29 @@ cargo:tauri-plugin-fs@2.7.1
   Notice: third-party/licenses/0cec06e0e55fbc3dc5cee4fca9b607f66cb8f4e4dbcf3b3c013594dd156732e9.txt (upstream LICENSE_APACHE-2.0)
   Notice: third-party/licenses/89ff9689dcf9dd53968785d05a26f7898bb169dbfcada8d032b3e68cf0d55607.txt (upstream LICENSE_MIT)
 
-cargo:tauri-plugin@2.7.2
+cargo:tauri-plugin@2.7.4
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/tauri-apps/tauri
   Scope: build
-  Notice: third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt (upstream https://raw.githubusercontent.com/tauri-apps/tauri/59b63ab500da9859f12d8888c3298bc29bba0b92/LICENSE-APACHE-2.0)
-  Notice: third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt (upstream https://raw.githubusercontent.com/tauri-apps/tauri/59b63ab500da9859f12d8888c3298bc29bba0b92/LICENSE-MIT)
-  Notice: third-party/licenses/5e834fe9788c524210deda859c46a550ffa5aa0cba9ea0572f0d81120e97c008.txt (upstream https://raw.githubusercontent.com/tauri-apps/tauri/59b63ab500da9859f12d8888c3298bc29bba0b92/LICENSE.spdx)
+  Notice: third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt (upstream https://raw.githubusercontent.com/tauri-apps/tauri/9319e539f34237035cb4693bed9246660bc0a926/LICENSE-APACHE-2.0)
+  Notice: third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt (upstream https://raw.githubusercontent.com/tauri-apps/tauri/9319e539f34237035cb4693bed9246660bc0a926/LICENSE-MIT)
+  Notice: third-party/licenses/5e834fe9788c524210deda859c46a550ffa5aa0cba9ea0572f0d81120e97c008.txt (upstream https://raw.githubusercontent.com/tauri-apps/tauri/9319e539f34237035cb4693bed9246660bc0a926/LICENSE.spdx)
 
-cargo:tauri-runtime-wry@2.12.3
+cargo:tauri-runtime-wry@2.12.5
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/tauri-apps/tauri
   Scope: normal
   Notice: third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt (upstream LICENSE-APACHE-2.0)
   Notice: third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt (upstream LICENSE-MIT)
 
-cargo:tauri-runtime@2.12.2
+cargo:tauri-runtime@2.12.4
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/tauri-apps/tauri
   Scope: normal
   Notice: third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt (upstream LICENSE-APACHE-2.0)
   Notice: third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt (upstream LICENSE-MIT)
 
-cargo:tauri-utils@2.10.2
+cargo:tauri-utils@2.10.4
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/tauri-apps/tauri
   Scope: build, normal
@@ -2838,7 +2885,7 @@ cargo:toml_edit@0.25.17+spec-1.1.0
   Notice: third-party/licenses/249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6.txt (upstream LICENSE-MIT)
 
-cargo:toml_parser@1.1.5+spec-1.1.0
+cargo:toml_parser@1.1.7+spec-1.1.0
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/toml-rs/toml
   Scope: normal
@@ -3020,7 +3067,7 @@ cargo:utf_types@1.0.0
   Notice: third-party/licenses/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c.txt (upstream LICENSE-MIT)
 
-cargo:uuid@1.29.2
+cargo:uuid@1.29.3
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/uuid-rs/uuid
   Scope: normal
@@ -3059,7 +3106,7 @@ cargo:vswhom@0.1.0
   Scope: normal
   Notice: third-party/licenses/b9b7e5d4bf8857061fbecab39ef1923644eba639337af22d7ad0bb9b3ce59c49.txt (upstream LICENSE)
 
-cargo:walkdir@2.5.0
+cargo:walkdir@2.5.1
   Declared: Unlicense/MIT; selected: Unlicense
   Source: https://github.com/BurntSushi/walkdir
   Scope: build, normal
@@ -3488,7 +3535,7 @@ cargo:writeable@0.6.4
   Scope: normal
   Notice: third-party/licenses/f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2.txt (upstream LICENSE)
 
-cargo:wry@0.57.2
+cargo:wry@0.57.4
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/tauri-apps/wry
   Scope: normal
@@ -3532,7 +3579,7 @@ cargo:zerofrom@0.1.8
   Scope: normal
   Notice: third-party/licenses/f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2.txt (upstream LICENSE)
 
-cargo:zeroize@1.9.1
+cargo:zeroize@1.9.2
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/RustCrypto/utils
   Scope: normal
@@ -3557,7 +3604,7 @@ cargo:zerovec@0.11.9
   Scope: normal
   Notice: third-party/licenses/f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2.txt (upstream LICENSE)
 
-cargo:zlib-rs@0.6.8
+cargo:zlib-rs@0.6.9
   Declared: Zlib; selected: Zlib
   Source: https://github.com/trifectatechfoundation/zlib-rs
   Scope: normal
