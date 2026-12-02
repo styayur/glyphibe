@@ -3,12 +3,12 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Glyphibe locked dependency inventory",
-  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/160d5415b511fbae3d838bfccca8b10bccf8e93eb404f0935b60fe2033ccc384",
+  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/7abded3c6091066cfd658a69cb50bc31079b385d5991776ca547080277a73f88",
   "creationInfo": {
     "creators": [
       "Tool: glyphibe-audit-dependencies-1"
     ],
-    "created": "2026-11-19T11:11:01Z"
+    "created": "2026-12-02T07:11:07Z"
   },
   "packages": [
     {
@@ -1404,10 +1404,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-16bafbf6f68b5b7ff64e0c43",
+      "SPDXID": "SPDXRef-f7acb7786ffdd4ce0b80a808",
       "name": "cookie",
-      "versionInfo": "0.18.2",
-      "downloadLocation": "https://crates.io/api/v1/crates/cookie/0.18.2/download",
+      "versionInfo": "0.18.3",
+      "downloadLocation": "https://crates.io/api/v1/crates/cookie/0.18.3/download",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT OR Apache-2.0",
       "licenseConcluded": "MIT",
@@ -1416,14 +1416,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:cargo/cookie@0.18.2"
+          "referenceLocator": "pkg:cargo/cookie@0.18.3"
         }
       ],
       "comment": "Scope=normal; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "1a373e3602691c3cdea496d2f0ee5935151e6168fe87739483c463db1b2f2f87"
+          "checksumValue": "d55f2d6c30eeec7d5c6f98bd4395d4abb1895629eab97ee6522d340623615f8a"
         }
       ]
     },
@@ -2772,10 +2772,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-e3d537718a821a1ca0b5fefa",
+      "SPDXID": "SPDXRef-a690d71be1f2f248e39d55ea",
       "name": "form_urlencoded",
-      "versionInfo": "1.2.2",
-      "downloadLocation": "https://crates.io/api/v1/crates/form_urlencoded/1.2.2/download",
+      "versionInfo": "1.2.3",
+      "downloadLocation": "https://crates.io/api/v1/crates/form_urlencoded/1.2.3/download",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT OR Apache-2.0",
       "licenseConcluded": "MIT",
@@ -2784,14 +2784,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:cargo/form_urlencoded@1.2.2"
+          "referenceLocator": "pkg:cargo/form_urlencoded@1.2.3"
         }
       ],
       "comment": "Scope=normal; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+          "checksumValue": "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
         }
       ]
     },
@@ -10466,10 +10466,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-0a675f965e54eac21951559d",
+      "SPDXID": "SPDXRef-15071a814e8ae5a913344ec5",
       "name": "url",
-      "versionInfo": "2.5.8",
-      "downloadLocation": "https://crates.io/api/v1/crates/url/2.5.8/download",
+      "versionInfo": "2.5.9",
+      "downloadLocation": "https://crates.io/api/v1/crates/url/2.5.9/download",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT OR Apache-2.0",
       "licenseConcluded": "MIT",
@@ -10478,14 +10478,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:cargo/url@2.5.8"
+          "referenceLocator": "pkg:cargo/url@2.5.9"
         }
       ],
       "comment": "Scope=normal; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+          "checksumValue": "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
         }
       ]
     },
@@ -15338,10 +15338,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-44a20a00369207858992ec75",
+      "SPDXID": "SPDXRef-2546f4dcde1a80cb0ca0cf02",
       "name": "cross-spawn",
-      "versionInfo": "7.0.6",
-      "downloadLocation": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
+      "versionInfo": "7.1.2",
+      "downloadLocation": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT",
       "licenseConcluded": "MIT",
@@ -15350,14 +15350,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/cross-spawn@7.0.6"
+          "referenceLocator": "pkg:npm/cross-spawn@7.1.2"
         }
       ],
       "comment": "Scope=dev; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "b95d903963f69d6ceccb668ca7c69189b862f5d9731791e0879487681f4e893184c834e2249cb1d2ecb9d505ddc966ed00736e6b85c9cd429c6b73b3294777bc"
+          "checksumValue": "f013cadabfac2960bcb038a74702f0ac532ada55d3041c33618101f4b882ce77ccbab3a2e053af41f96add738b186f873dd3125697be93fb3debe02d0c43a03e"
         }
       ]
     },
@@ -17378,10 +17378,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-1fd2340d7910ea05a3d39751",
+      "SPDXID": "SPDXRef-4f0a8061054029b6f9dcf0ef",
       "name": "minimatch",
-      "versionInfo": "11.0.4",
-      "downloadLocation": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.4.tgz",
+      "versionInfo": "11.0.8",
+      "downloadLocation": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.8.tgz",
       "filesAnalyzed": false,
       "licenseDeclared": "BlueOak-1.0.0",
       "licenseConcluded": "BlueOak-1.0.0",
@@ -17390,14 +17390,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/minimatch@11.0.4"
+          "referenceLocator": "pkg:npm/minimatch@11.0.8"
         }
       ],
       "comment": "Scope=dev; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "fd4275744a154138cf34387a486954a3eb9e2cc9a81d36ace2afbcc9a011ff9b7a9cb0088810c9b68614876d086257a2c7b7a18909207336fce0f137bb31e4c6"
+          "checksumValue": "9c542e6124d5ac6bf2b15069b39221fb405d9d814dfc28f70bcd7aafafa9ef22be147ad52c61383b837d005c3292b94d96f3361d8b7e45a775522ae8ea1f3c22"
         }
       ]
     },
@@ -19184,7 +19184,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-16bafbf6f68b5b7ff64e0c43"
+      "relatedSpdxElement": "SPDXRef-f7acb7786ffdd4ce0b80a808"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -19469,7 +19469,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-e3d537718a821a1ca0b5fefa"
+      "relatedSpdxElement": "SPDXRef-a690d71be1f2f248e39d55ea"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -21074,7 +21074,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -22089,7 +22089,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-44a20a00369207858992ec75"
+      "relatedSpdxElement": "SPDXRef-2546f4dcde1a80cb0ca0cf02"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -22514,7 +22514,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-1fd2340d7910ea05a3d39751"
+      "relatedSpdxElement": "SPDXRef-4f0a8061054029b6f9dcf0ef"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -23292,12 +23292,12 @@
       "relatedSpdxElement": "SPDXRef-108ce2cc57feb757cd3ec6c4"
     },
     {
-      "spdxElementId": "SPDXRef-16bafbf6f68b5b7ff64e0c43",
+      "spdxElementId": "SPDXRef-f7acb7786ffdd4ce0b80a808",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-aa531f4a9a03ddd58968600a"
     },
     {
-      "spdxElementId": "SPDXRef-16bafbf6f68b5b7ff64e0c43",
+      "spdxElementId": "SPDXRef-f7acb7786ffdd4ce0b80a808",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-539cef87136d318eed85870a"
     },
@@ -23409,7 +23409,7 @@
     {
       "spdxElementId": "SPDXRef-0bbd4c016ec6cebee44bcfe7",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-a8ff92e7d0b2b60f9de89c15"
+      "relatedSpdxElement": "SPDXRef-290a37acf9a390bd8cbc126f"
     },
     {
       "spdxElementId": "SPDXRef-3d4e1be7150b44073147d35d",
@@ -23867,7 +23867,7 @@
       "relatedSpdxElement": "SPDXRef-e27da973a1770a72828727a0"
     },
     {
-      "spdxElementId": "SPDXRef-e3d537718a821a1ca0b5fefa",
+      "spdxElementId": "SPDXRef-a690d71be1f2f248e39d55ea",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-6c26c9a00ec6c7eefd3fcdb2"
     },
@@ -26924,7 +26924,7 @@
     {
       "spdxElementId": "SPDXRef-4539f72ba6882471f96f68c8",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-4539f72ba6882471f96f68c8",
@@ -27424,7 +27424,7 @@
     {
       "spdxElementId": "SPDXRef-4ee73c7b8c098f9dfa190434",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-4ee73c7b8c098f9dfa190434",
@@ -28439,7 +28439,7 @@
     {
       "spdxElementId": "SPDXRef-8657abd6a447fd077c93d945",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-8657abd6a447fd077c93d945",
@@ -28619,7 +28619,7 @@
     {
       "spdxElementId": "SPDXRef-b9853247f82e423d6bcb14e9",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-b9853247f82e423d6bcb14e9",
@@ -28709,7 +28709,7 @@
     {
       "spdxElementId": "SPDXRef-917f34ad8254173a2b4f520d",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-612f40839c51727ad91e21c3",
@@ -28789,7 +28789,7 @@
     {
       "spdxElementId": "SPDXRef-612f40839c51727ad91e21c3",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-820f197ca9fb2443bee0c6e9",
@@ -28894,7 +28894,7 @@
     {
       "spdxElementId": "SPDXRef-1a3f63a2e8416e0fd539b34c",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-1a3f63a2e8416e0fd539b34c",
@@ -28919,7 +28919,7 @@
     {
       "spdxElementId": "SPDXRef-17ebd0c38aa281369a3e86c4",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-16bafbf6f68b5b7ff64e0c43"
+      "relatedSpdxElement": "SPDXRef-f7acb7786ffdd4ce0b80a808"
     },
     {
       "spdxElementId": "SPDXRef-17ebd0c38aa281369a3e86c4",
@@ -28984,7 +28984,7 @@
     {
       "spdxElementId": "SPDXRef-17ebd0c38aa281369a3e86c4",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-17ebd0c38aa281369a3e86c4",
@@ -29134,7 +29134,7 @@
     {
       "spdxElementId": "SPDXRef-71668edaf6c5654223cfd5ef",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-71668edaf6c5654223cfd5ef",
@@ -29179,7 +29179,7 @@
     {
       "spdxElementId": "SPDXRef-abce0e7988fe43956cef4546",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-16bafbf6f68b5b7ff64e0c43"
+      "relatedSpdxElement": "SPDXRef-f7acb7786ffdd4ce0b80a808"
     },
     {
       "spdxElementId": "SPDXRef-abce0e7988fe43956cef4546",
@@ -29359,7 +29359,7 @@
     {
       "spdxElementId": "SPDXRef-abce0e7988fe43956cef4546",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-abce0e7988fe43956cef4546",
@@ -29789,7 +29789,7 @@
     {
       "spdxElementId": "SPDXRef-ad91ca4384d614f8a6ff81ed",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-40d8eb187624bef989182369",
@@ -29997,27 +29997,27 @@
       "relatedSpdxElement": "SPDXRef-f7c65e842b1e31a3548f96f7"
     },
     {
-      "spdxElementId": "SPDXRef-0a675f965e54eac21951559d",
+      "spdxElementId": "SPDXRef-15071a814e8ae5a913344ec5",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-e3d537718a821a1ca0b5fefa"
+      "relatedSpdxElement": "SPDXRef-a690d71be1f2f248e39d55ea"
     },
     {
-      "spdxElementId": "SPDXRef-0a675f965e54eac21951559d",
+      "spdxElementId": "SPDXRef-15071a814e8ae5a913344ec5",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-a463a48de7cccbae3bb74980"
     },
     {
-      "spdxElementId": "SPDXRef-0a675f965e54eac21951559d",
+      "spdxElementId": "SPDXRef-15071a814e8ae5a913344ec5",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-6c26c9a00ec6c7eefd3fcdb2"
     },
     {
-      "spdxElementId": "SPDXRef-0a675f965e54eac21951559d",
+      "spdxElementId": "SPDXRef-15071a814e8ae5a913344ec5",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-6c517d3022b0b71b43f57674"
     },
     {
-      "spdxElementId": "SPDXRef-0a675f965e54eac21951559d",
+      "spdxElementId": "SPDXRef-15071a814e8ae5a913344ec5",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-8c4439c0484144cc8ce85a43"
     },
@@ -30039,7 +30039,7 @@
     {
       "spdxElementId": "SPDXRef-36d9b0906d86626cedf10d0a",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-7245df7a96b73f2fa381336b",
@@ -30769,7 +30769,7 @@
     {
       "spdxElementId": "SPDXRef-dbc3f16a81e1d2211044a8ed",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-16bafbf6f68b5b7ff64e0c43"
+      "relatedSpdxElement": "SPDXRef-f7acb7786ffdd4ce0b80a808"
     },
     {
       "spdxElementId": "SPDXRef-dbc3f16a81e1d2211044a8ed",
@@ -30894,7 +30894,7 @@
     {
       "spdxElementId": "SPDXRef-dbc3f16a81e1d2211044a8ed",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-0a675f965e54eac21951559d"
+      "relatedSpdxElement": "SPDXRef-15071a814e8ae5a913344ec5"
     },
     {
       "spdxElementId": "SPDXRef-dbc3f16a81e1d2211044a8ed",
@@ -31154,7 +31154,7 @@
     {
       "spdxElementId": "SPDXRef-155ed9f01d72826ca52c478b",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-1fd2340d7910ea05a3d39751"
+      "relatedSpdxElement": "SPDXRef-4f0a8061054029b6f9dcf0ef"
     },
     {
       "spdxElementId": "SPDXRef-5fc9329d17eb825c17e0039e",
@@ -31499,7 +31499,7 @@
     {
       "spdxElementId": "SPDXRef-64e61df3ae90ea283b881eb3",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-1fd2340d7910ea05a3d39751"
+      "relatedSpdxElement": "SPDXRef-4f0a8061054029b6f9dcf0ef"
     },
     {
       "spdxElementId": "SPDXRef-64e61df3ae90ea283b881eb3",
@@ -31627,17 +31627,17 @@
       "relatedSpdxElement": "SPDXRef-39504c3180a6034829afe4d4"
     },
     {
-      "spdxElementId": "SPDXRef-44a20a00369207858992ec75",
+      "spdxElementId": "SPDXRef-2546f4dcde1a80cb0ca0cf02",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-fdd7a87411d74d5674a8f3d3"
     },
     {
-      "spdxElementId": "SPDXRef-44a20a00369207858992ec75",
+      "spdxElementId": "SPDXRef-2546f4dcde1a80cb0ca0cf02",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-7d551ec78a79b29156d33eeb"
     },
     {
-      "spdxElementId": "SPDXRef-44a20a00369207858992ec75",
+      "spdxElementId": "SPDXRef-2546f4dcde1a80cb0ca0cf02",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-0760e58f3afc76336f00dbb8"
     },
@@ -31814,7 +31814,7 @@
     {
       "spdxElementId": "SPDXRef-a339c22ce0119e9c0e6975ee",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-44a20a00369207858992ec75"
+      "relatedSpdxElement": "SPDXRef-2546f4dcde1a80cb0ca0cf02"
     },
     {
       "spdxElementId": "SPDXRef-a339c22ce0119e9c0e6975ee",
@@ -31894,7 +31894,7 @@
     {
       "spdxElementId": "SPDXRef-a339c22ce0119e9c0e6975ee",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-1fd2340d7910ea05a3d39751"
+      "relatedSpdxElement": "SPDXRef-4f0a8061054029b6f9dcf0ef"
     },
     {
       "spdxElementId": "SPDXRef-a339c22ce0119e9c0e6975ee",
@@ -32097,12 +32097,12 @@
       "relatedSpdxElement": "SPDXRef-09ff68c3e9c4fea4153300fd"
     },
     {
-      "spdxElementId": "SPDXRef-1fd2340d7910ea05a3d39751",
+      "spdxElementId": "SPDXRef-4f0a8061054029b6f9dcf0ef",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-78d7f77828a0ab36ce36795d"
     },
     {
-      "spdxElementId": "SPDXRef-1fd2340d7910ea05a3d39751",
+      "spdxElementId": "SPDXRef-4f0a8061054029b6f9dcf0ef",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-877dc25c71d9187843f6387e"
     },
