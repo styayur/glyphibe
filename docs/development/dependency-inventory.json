@@ -3,14 +3,14 @@
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
     "Cargo.lock": "06c26fa28677eea93a5a4356c1ca3ba2d8bf08546a014ae51119b7e66a131266",
-    "apps/desktop/package-lock.json": "6bd8c04c028d7e00c190a71b9f2798fcfee0eb8e669090f8776775e2aff2885e"
+    "apps/desktop/package-lock.json": "565138e8243db64e0b48c29ec9b4d6b4a4a5b19fd9cec0f6f9ac765d943feb5f"
   },
   "input_sha256": {
     "Cargo.toml": "5cb4685071c9c1ef69dab69c7276de2114b86f62b013704780fb4bc3a39b5d41",
     "Cargo.lock": "06c26fa28677eea93a5a4356c1ca3ba2d8bf08546a014ae51119b7e66a131266",
     "apps/desktop/src-tauri/Cargo.toml": "108c47b9ec0f66b0617d1cbe65a7eed2f506a2d2fd0812e29162f91a8761aca7",
     "apps/desktop/package.json": "e8245848dd1ae9eb499ae94f6cdf0975c522302d969dc7ee9af5cae9ee57267c",
-    "apps/desktop/package-lock.json": "6bd8c04c028d7e00c190a71b9f2798fcfee0eb8e669090f8776775e2aff2885e",
+    "apps/desktop/package-lock.json": "565138e8243db64e0b48c29ec9b4d6b4a4a5b19fd9cec0f6f9ac765d943feb5f",
     "crates/glyphibe-analysis/Cargo.toml": "cf97edba3bdf5c2cc5003f32d9f471cef9fed6d0ed59db8f0d6b719451aec56c",
     "crates/glyphibe-cli/Cargo.toml": "d3ef7b2585f6f77123388d26fc377957671165f874d63df13fca837ca4428175",
     "crates/glyphibe-core/Cargo.toml": "8d48ac1d570d9eccdb88b2d3d202afdfb419c7bedce9a8b91ef7b098af3d8f32",
@@ -20443,11 +20443,11 @@
     {
       "ecosystem": "npm",
       "name": "@tybys/wasm-util",
-      "version": "0.10.4",
+      "version": "0.10.5",
       "license_declared": "MIT",
-      "source": "https://www.npmjs.com/package/@tybys/wasm-util/v/0.10.4",
-      "download": "https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.4.tgz",
-      "integrity": "sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==",
+      "source": "https://www.npmjs.com/package/@tybys/wasm-util/v/0.10.5",
+      "download": "https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.5.tgz",
+      "integrity": "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==",
       "scopes": [
         "dev",
         "optional"
@@ -20458,7 +20458,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tybys/wasm-util@0.10.4",
+      "id": "npm:@tybys/wasm-util@0.10.5",
       "notices": [
         {
           "source_file": "package/LICENSE",

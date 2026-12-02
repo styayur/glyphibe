@@ -3,12 +3,12 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Glyphibe locked dependency inventory",
-  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/7abded3c6091066cfd658a69cb50bc31079b385d5991776ca547080277a73f88",
+  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/82b56e5476e1425fb6893acaa653cb9b7b908370d0baaaf74d9b1554a070145f",
   "creationInfo": {
     "creators": [
       "Tool: glyphibe-audit-dependencies-1"
     ],
-    "created": "2026-12-02T07:11:07Z"
+    "created": "2026-12-02T07:44:00Z"
   },
   "packages": [
     {
@@ -13994,10 +13994,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-e1b8934bbf39679fd636cef8",
+      "SPDXID": "SPDXRef-da6386d4003211d24875a613",
       "name": "@tybys/wasm-util",
-      "versionInfo": "0.10.4",
-      "downloadLocation": "https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.4.tgz",
+      "versionInfo": "0.10.5",
+      "downloadLocation": "https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.5.tgz",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT",
       "licenseConcluded": "MIT",
@@ -14006,14 +14006,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40tybys/wasm-util@0.10.4"
+          "referenceLocator": "pkg:npm/%40tybys/wasm-util@0.10.5"
         }
       ],
       "comment": "Scope=dev,optional; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "5b77388118a0152d13fcc6b8a88605dc60c07390107476f5c8be739c94f566fd58683f4a8adc7ae7ac018efaf5f6a6e2a2c9994fc9560cce4110cca752a5fae4"
+          "checksumValue": "74e18e3f195a355f86d38ea667337ef42d1d01c41979229c5e255a3344d8cbf2cce2db539a04810f161fa2f71823c126dfe7806e2018a6f58b3aff3e65544928"
         }
       ]
     },
@@ -21809,7 +21809,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-e1b8934bbf39679fd636cef8"
+      "relatedSpdxElement": "SPDXRef-da6386d4003211d24875a613"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -31219,7 +31219,7 @@
     {
       "spdxElementId": "SPDXRef-3dda11d34a17e9281a0316db",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-e1b8934bbf39679fd636cef8"
+      "relatedSpdxElement": "SPDXRef-da6386d4003211d24875a613"
     },
     {
       "spdxElementId": "SPDXRef-1f660c2b8896c4268a17ec03",
@@ -31297,7 +31297,7 @@
       "relatedSpdxElement": "SPDXRef-29e7f2bdd38b1934ef224520"
     },
     {
-      "spdxElementId": "SPDXRef-e1b8934bbf39679fd636cef8",
+      "spdxElementId": "SPDXRef-da6386d4003211d24875a613",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-a83f9c59f2fdfe266d1dd615"
     },
