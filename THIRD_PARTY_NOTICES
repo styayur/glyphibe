@@ -4833,9 +4833,9 @@ npm:meshoptimizer@1.1.1
   Scope: dev
   Notice: third-party/licenses/f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26.txt (upstream LICENSE.md)
 
-npm:minimatch@11.0.4
+npm:minimatch@11.0.8
   Declared: BlueOak-1.0.0; selected: BlueOak-1.0.0
-  Source: https://www.npmjs.com/package/minimatch/v/11.0.4
+  Source: https://www.npmjs.com/package/minimatch/v/11.0.8
   Scope: dev
   Notice: third-party/licenses/2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901.txt (upstream LICENSE.md)
 

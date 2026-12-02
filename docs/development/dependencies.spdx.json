@@ -3,7 +3,7 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Glyphibe locked dependency inventory",
-  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/160d5415b511fbae3d838bfccca8b10bccf8e93eb404f0935b60fe2033ccc384",
+  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/07fdbb54b7dbfe31ebddb4515e212dacf699560b2d0ffedf2870c58609f8b958",
   "creationInfo": {
     "creators": [
       "Tool: glyphibe-audit-dependencies-1"
@@ -17378,10 +17378,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-1fd2340d7910ea05a3d39751",
+      "SPDXID": "SPDXRef-4f0a8061054029b6f9dcf0ef",
       "name": "minimatch",
-      "versionInfo": "11.0.4",
-      "downloadLocation": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.4.tgz",
+      "versionInfo": "11.0.8",
+      "downloadLocation": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.8.tgz",
       "filesAnalyzed": false,
       "licenseDeclared": "BlueOak-1.0.0",
       "licenseConcluded": "BlueOak-1.0.0",
@@ -17390,14 +17390,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/minimatch@11.0.4"
+          "referenceLocator": "pkg:npm/minimatch@11.0.8"
         }
       ],
       "comment": "Scope=dev; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "fd4275744a154138cf34387a486954a3eb9e2cc9a81d36ace2afbcc9a011ff9b7a9cb0088810c9b68614876d086257a2c7b7a18909207336fce0f137bb31e4c6"
+          "checksumValue": "9c542e6124d5ac6bf2b15069b39221fb405d9d814dfc28f70bcd7aafafa9ef22be147ad52c61383b837d005c3292b94d96f3361d8b7e45a775522ae8ea1f3c22"
         }
       ]
     },
@@ -22514,7 +22514,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-1fd2340d7910ea05a3d39751"
+      "relatedSpdxElement": "SPDXRef-4f0a8061054029b6f9dcf0ef"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -31154,7 +31154,7 @@
     {
       "spdxElementId": "SPDXRef-155ed9f01d72826ca52c478b",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-1fd2340d7910ea05a3d39751"
+      "relatedSpdxElement": "SPDXRef-4f0a8061054029b6f9dcf0ef"
     },
     {
       "spdxElementId": "SPDXRef-5fc9329d17eb825c17e0039e",
@@ -31499,7 +31499,7 @@
     {
       "spdxElementId": "SPDXRef-64e61df3ae90ea283b881eb3",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-1fd2340d7910ea05a3d39751"
+      "relatedSpdxElement": "SPDXRef-4f0a8061054029b6f9dcf0ef"
     },
     {
       "spdxElementId": "SPDXRef-64e61df3ae90ea283b881eb3",
@@ -31894,7 +31894,7 @@
     {
       "spdxElementId": "SPDXRef-a339c22ce0119e9c0e6975ee",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-1fd2340d7910ea05a3d39751"
+      "relatedSpdxElement": "SPDXRef-4f0a8061054029b6f9dcf0ef"
     },
     {
       "spdxElementId": "SPDXRef-a339c22ce0119e9c0e6975ee",
@@ -32097,12 +32097,12 @@
       "relatedSpdxElement": "SPDXRef-09ff68c3e9c4fea4153300fd"
     },
     {
-      "spdxElementId": "SPDXRef-1fd2340d7910ea05a3d39751",
+      "spdxElementId": "SPDXRef-4f0a8061054029b6f9dcf0ef",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-78d7f77828a0ab36ce36795d"
     },
     {
-      "spdxElementId": "SPDXRef-1fd2340d7910ea05a3d39751",
+      "spdxElementId": "SPDXRef-4f0a8061054029b6f9dcf0ef",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-877dc25c71d9187843f6387e"
     },
