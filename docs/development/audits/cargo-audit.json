@@ -1,11 +1,11 @@
 {
   "database": {
-    "advisory-count": 1550,
-    "last-commit": "7133866a6b44d6d3e1994ae6a48a296553c3c3da",
-    "last-updated": "2026-11-19T09:55:47+01:00"
+    "advisory-count": 1596,
+    "last-commit": "9f3c50ad6a9b0dd1c74c5a15e16df52c7e29604c",
+    "last-updated": "2026-12-02T10:17:49+01:00"
   },
   "lockfile": {
-    "dependency-count": 530
+    "dependency-count": 536
   },
   "settings": {
     "target_arch": [],

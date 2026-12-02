@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-19T11:14:03.727255+00:00",
+  "generated_at": "2026-12-02T13:45:32.993097+00:00",
   "input_sha256": {
     "Cargo.toml": "5cb4685071c9c1ef69dab69c7276de2114b86f62b013704780fb4bc3a39b5d41",
-    "Cargo.lock": "ca07ea625a51b6e0039fbe3033f7d3911ba93b4bc4c275cccbcd7ccd87b4a6b9",
+    "Cargo.lock": "6877ad50e7d96e44988e8439b734d69450fe6a5cdf3912297691269f5ea55000",
     "apps/desktop/src-tauri/Cargo.toml": "108c47b9ec0f66b0617d1cbe65a7eed2f506a2d2fd0812e29162f91a8761aca7",
-    "apps/desktop/package.json": "a0a7e32102b0f893f2723b18080ae847fe94c02e9dc8c4c070766a72a3f0f197",
-    "apps/desktop/package-lock.json": "03865ac9cdc39a42622f64f9b416cca56839c417073955fb85045b1a4198b59e",
+    "apps/desktop/package.json": "fceac47ae6490c3136b3d3cc3a22f508e86d3c8c1d8dfafbbc4eb49bc122d064",
+    "apps/desktop/package-lock.json": "6baa06d40184053e3f847ab41b794efb4012e6caec7359c25b988d2cb759064f",
     "crates/glyphibe-analysis/Cargo.toml": "cf97edba3bdf5c2cc5003f32d9f471cef9fed6d0ed59db8f0d6b719451aec56c",
     "crates/glyphibe-cli/Cargo.toml": "d3ef7b2585f6f77123388d26fc377957671165f874d63df13fca837ca4428175",
     "crates/glyphibe-core/Cargo.toml": "8d48ac1d570d9eccdb88b2d3d202afdfb419c7bedce9a8b91ef7b098af3d8f32",
@@ -31,7 +31,7 @@
     {
       "file": "npm-audit.json",
       "exit_code": 0,
-      "stderr": "(node:31188) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n",
+      "stderr": "",
       "status": "PASS"
     },
     {
