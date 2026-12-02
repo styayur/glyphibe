@@ -86,5 +86,38 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(audit.source_hash(first), audit.source_hash(second))
 
 
+
+    def test_embedded_archive_notices_keep_original_license_text_only(self):
+        import base64
+        import hashlib
+        import io
+        import tarfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            payload = io.BytesIO()
+            with tarfile.open(fileobj=payload, mode="w:gz") as archive:
+                files = {
+                    "package/esrecurse.js": b"/*\nRedistribution and use in source and binary forms\nTHIS SOFTWARE IS PROVIDED\n*/\nexecuteDangerousCode();\n",
+                    "package/README.md": b"# Package\n\n## License\n\nPermission is hereby granted\n\nTHE SOFTWARE IS PROVIDED\n",
+                    "package/nested/run.js": b"executeDangerousCode();\n",
+                    "package/../package/escape.js": b"executeDangerousCode();\n",
+                }
+                for name, data in files.items():
+                    info = tarfile.TarInfo(name)
+                    info.size = len(data)
+                    archive.addfile(info, io.BytesIO(data))
+            content = payload.getvalue()
+            integrity = "sha512-" + base64.b64encode(hashlib.sha512(content).digest()).decode()
+            url = "https://registry.npmjs.org/esrecurse/-/esrecurse-4.3.0.tgz"
+            (cache / (hashlib.sha256(url.encode()).hexdigest() + ".tgz")).write_bytes(content)
+            notices = audit.embedded_archive_notices(url, integrity, cache)
+            blob = b"".join(notices.values())
+            self.assertIn(b"Redistribution and use in source and binary forms", blob)
+            self.assertIn(b"Permission is hereby granted", blob)
+            self.assertNotIn(b"executeDangerousCode", blob)
+            with self.assertRaises(ValueError):
+                audit.embedded_archive_notices("http://registry.npmjs.org/a.tgz", integrity, cache)
+
 if __name__ == "__main__":
     unittest.main()

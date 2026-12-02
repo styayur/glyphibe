@@ -3,12 +3,12 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Glyphibe locked dependency inventory",
-  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/07fdbb54b7dbfe31ebddb4515e212dacf699560b2d0ffedf2870c58609f8b958",
+  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/47c35acbd378394522b32a82a659c2e44f0fdabcbdc44fb9a5c5cd4648de211e",
   "creationInfo": {
     "creators": [
       "Tool: glyphibe-audit-dependencies-1"
     ],
-    "created": "2026-11-19T11:11:01Z"
+    "created": "2026-12-02T06:55:45Z"
   },
   "packages": [
     {
@@ -15338,10 +15338,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-44a20a00369207858992ec75",
+      "SPDXID": "SPDXRef-2546f4dcde1a80cb0ca0cf02",
       "name": "cross-spawn",
-      "versionInfo": "7.0.6",
-      "downloadLocation": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
+      "versionInfo": "7.1.2",
+      "downloadLocation": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT",
       "licenseConcluded": "MIT",
@@ -15350,14 +15350,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/cross-spawn@7.0.6"
+          "referenceLocator": "pkg:npm/cross-spawn@7.1.2"
         }
       ],
       "comment": "Scope=dev; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "b95d903963f69d6ceccb668ca7c69189b862f5d9731791e0879487681f4e893184c834e2249cb1d2ecb9d505ddc966ed00736e6b85c9cd429c6b73b3294777bc"
+          "checksumValue": "f013cadabfac2960bcb038a74702f0ac532ada55d3041c33618101f4b882ce77ccbab3a2e053af41f96add738b186f873dd3125697be93fb3debe02d0c43a03e"
         }
       ]
     },
@@ -22089,7 +22089,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-44a20a00369207858992ec75"
+      "relatedSpdxElement": "SPDXRef-2546f4dcde1a80cb0ca0cf02"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -31627,17 +31627,17 @@
       "relatedSpdxElement": "SPDXRef-39504c3180a6034829afe4d4"
     },
     {
-      "spdxElementId": "SPDXRef-44a20a00369207858992ec75",
+      "spdxElementId": "SPDXRef-2546f4dcde1a80cb0ca0cf02",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-fdd7a87411d74d5674a8f3d3"
     },
     {
-      "spdxElementId": "SPDXRef-44a20a00369207858992ec75",
+      "spdxElementId": "SPDXRef-2546f4dcde1a80cb0ca0cf02",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-7d551ec78a79b29156d33eeb"
     },
     {
-      "spdxElementId": "SPDXRef-44a20a00369207858992ec75",
+      "spdxElementId": "SPDXRef-2546f4dcde1a80cb0ca0cf02",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-0760e58f3afc76336f00dbb8"
     },
@@ -31814,7 +31814,7 @@
     {
       "spdxElementId": "SPDXRef-a339c22ce0119e9c0e6975ee",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-44a20a00369207858992ec75"
+      "relatedSpdxElement": "SPDXRef-2546f4dcde1a80cb0ca0cf02"
     },
     {
       "spdxElementId": "SPDXRef-a339c22ce0119e9c0e6975ee",

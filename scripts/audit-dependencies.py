@@ -273,7 +273,7 @@ def humanfs_type_terms(record: dict, cache: Path) -> dict[str, bytes]:
             "https://spdx.org/licenses/Apache-2.0.html#canonical-terms": cached_get(url, cache)}
 
 
-def archive_notices(url: str, integrity: str, cache: Path) -> dict[str, bytes]:
+def verified_npm_archive(url: str, integrity: str, cache: Path) -> bytes:
     parsed = urlparse(url)
     if parsed.scheme != "https" or parsed.hostname != "registry.npmjs.org" or parsed.username or parsed.port:
         raise ValueError("only the official HTTPS npm registry is allowed")
@@ -296,6 +296,11 @@ def archive_notices(url: str, integrity: str, cache: Path) -> dict[str, bytes]:
         raise ValueError("npm archive integrity mismatch")
     if not target.exists():
         target.write_bytes(content)
+    return content
+
+
+def archive_notices(url: str, integrity: str, cache: Path) -> dict[str, bytes]:
+    content = verified_npm_archive(url, integrity, cache)
     result = {}
     with tarfile.open(fileobj=io.BytesIO(content), mode="r:gz") as archive:
         uncompressed = 0
@@ -315,6 +320,91 @@ def archive_notices(url: str, integrity: str, cache: Path) -> dict[str, bytes]:
                     if len(content) <= MAX_NOTICE and b"\0" not in content:
                         result[str(path)] = content
     return result
+
+
+def embedded_license_chunks(name: str, text: str) -> list[str]:
+    """Retain complete license text only, using the same rule as notice_files."""
+    if name.lower().startswith("readme"):
+        sections = re.split(
+            r"(?im)^(?:#{1,6}\s+(?:licen[cs]e|copyright)[^\n]*\n|licen[cs]e[^\n]*\n[-=]+\s*\n)",
+            text,
+        )
+        chunks = sections[1:]
+    else:
+        chunks = re.findall(r"/\*.*?\*/", text[:32_768], re.S)
+    matched = []
+    for chunk in chunks:
+        mit = "Permission is hereby granted" in chunk and "THE SOFTWARE IS PROVIDED" in chunk
+        bsd = "Redistribution and use in source and binary forms" in chunk and "THIS SOFTWARE IS PROVIDED" in chunk
+        if mit or bsd:
+            matched.append(chunk)
+    return matched
+
+
+def package_archive_members(content: bytes):
+    with tarfile.open(fileobj=io.BytesIO(content), mode="r:gz") as archive:
+        uncompressed = 0
+        for count, member in enumerate(archive):
+            uncompressed += member.size
+            if uncompressed > 512 * 1024 * 1024:
+                raise ValueError("package archive uncompressed size limit exceeded")
+            if count >= 100_000:
+                raise ValueError("package archive has too many members")
+            path = PurePosixPath(member.name)
+            if (
+                not member.isfile()
+                or path.is_absolute()
+                or ".." in path.parts
+                or len(path.parts) != 2
+                or path.parts[0] != "package"
+                or member.size <= 0
+                or member.size > MAX_NOTICE
+            ):
+                continue
+            stream = archive.extractfile(member)
+            if not stream:
+                continue
+            data = stream.read(MAX_NOTICE + 1)
+            if len(data) > MAX_NOTICE or b"\0" in data:
+                continue
+            yield path, data
+
+
+def embedded_archive_notices(url: str, integrity: str, cache: Path) -> dict[str, bytes]:
+    """Read original embedded license text from an integrity-verified npm archive."""
+    result = {}
+    for path, data in package_archive_members(verified_npm_archive(url, integrity, cache)):
+        name = path.name
+        if not (name.lower().startswith("readme") or name.endswith(".js")):
+            continue
+        for chunk in embedded_license_chunks(name, data.decode("utf-8", errors="replace")):
+            result[name + "#embedded-license"] = chunk.encode()
+    return result
+
+
+def archive_readme_declared_terms(record: dict, cache: Path) -> dict[str, bytes]:
+    """Reviewed README copyright path, sourced from the integrity-verified archive."""
+    if record["name"] not in {"keyv", "natural-compare"} or record["license_declared"] != "MIT":
+        return {}
+    if not record.get("integrity") or record.get("download") in {None, "NOASSERTION"}:
+        return {}
+    readme = None
+    for path, data in package_archive_members(verified_npm_archive(record["download"], record["integrity"], cache)):
+        if path.name == "README.md":
+            readme = data.decode("utf-8")
+            break
+    if readme is None:
+        return {}
+    sections = re.split(r"(?im)^(?:#{1,6}\s+licen[cs]e[^\n]*\n|licen[cs]e[^\n]*\n[-=]+\s*\n)", readme)
+    declaration = sections[-1].strip() if len(sections) > 1 else ""
+    if "MIT" not in declaration or ("Copyright" not in declaration and "©" not in declaration):
+        return {}
+    terms = cached_get("https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/text/MIT.txt", cache).decode()
+    terms = "\n".join(line for line in terms.splitlines() if "<year>" not in line and "<copyright holders>" not in line) + "\n"
+    return {
+        "README.md#original-copyright-and-license": declaration.encode(),
+        "https://spdx.org/licenses/MIT.html#canonical-terms-with-original-copyright-separate": terms.encode(),
+    }
 
 
 def cargo_metadata(manifest: Path, offline: bool):
@@ -456,9 +546,17 @@ def npm_inventory(root: Path, fetch: bool, cache: Path):
             try:
                 record["notices_raw"] = archive_notices(record["download"], record["integrity"], cache)
                 if not record["notices_raw"]:
+                    record["notices_raw"] = embedded_archive_notices(record["download"], record["integrity"], cache)
+                    if record["notices_raw"]:
+                        record["notice_recovery"] = {"method": "integrity-verified npm archive embedded original license text; package omits a standalone license file"}
+                if not record["notices_raw"]:
                     record["notices_raw"] = humanfs_type_terms(record, cache)
                     if record["notices_raw"]:
                         record["notice_recovery"] = {"method": "integrity-verified original README author/license declaration plus canonical Apache-2.0 terms; package omits LICENSE"}
+                if not record["notices_raw"]:
+                    record["notices_raw"] = archive_readme_declared_terms(record, cache)
+                    if record["notices_raw"]:
+                        record["notice_recovery"] = {"method": "original README copyright/license link plus canonical SPDX terms; no fictitious upstream license file"}
                 if not record["notices_raw"]:
                     metadata_url = f"https://registry.npmjs.org/{quote(record['name'], safe='')}/{quote(record['version'])}"
                     metadata = json.loads(cached_get(metadata_url, cache))
