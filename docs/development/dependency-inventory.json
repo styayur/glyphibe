@@ -2,22 +2,23 @@
   "schema_version": 1,
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "6877ad50e7d96e44988e8439b734d69450fe6a5cdf3912297691269f5ea55000",
-    "apps/desktop/package-lock.json": "6baa06d40184053e3f847ab41b794efb4012e6caec7359c25b988d2cb759064f"
+    "Cargo.lock": "21e65ac3666a47c19ca7721935e6dd1babf75e7b892c1f7a56622cbe8efee7ab",
+    "apps/desktop/package-lock.json": "ec939c64999c5cd47d47f28e404dfbd5707388704acf3639b3ce66bddcf9fcfc"
   },
   "input_sha256": {
-    "Cargo.toml": "5cb4685071c9c1ef69dab69c7276de2114b86f62b013704780fb4bc3a39b5d41",
-    "Cargo.lock": "6877ad50e7d96e44988e8439b734d69450fe6a5cdf3912297691269f5ea55000",
-    "apps/desktop/src-tauri/Cargo.toml": "108c47b9ec0f66b0617d1cbe65a7eed2f506a2d2fd0812e29162f91a8761aca7",
-    "apps/desktop/package.json": "fceac47ae6490c3136b3d3cc3a22f508e86d3c8c1d8dfafbbc4eb49bc122d064",
-    "apps/desktop/package-lock.json": "6baa06d40184053e3f847ab41b794efb4012e6caec7359c25b988d2cb759064f",
-    "crates/glyphibe-analysis/Cargo.toml": "cf97edba3bdf5c2cc5003f32d9f471cef9fed6d0ed59db8f0d6b719451aec56c",
+    "Cargo.toml": "d342686e7c0c6864d7fbd77c2008d34f9cc618348b157d5f47a3f1ed0bd88974",
+    "Cargo.lock": "21e65ac3666a47c19ca7721935e6dd1babf75e7b892c1f7a56622cbe8efee7ab",
+    "apps/desktop/src-tauri/Cargo.toml": "f41791ba5b642acf856451ed876a6b2c05935174b3518cb20b3dd8e6af19011b",
+    "apps/desktop/package.json": "6d839a540be58633b42f9a2cf1056e16013b5b2f2b8e12d44bda0bb45d0a118a",
+    "apps/desktop/package-lock.json": "ec939c64999c5cd47d47f28e404dfbd5707388704acf3639b3ce66bddcf9fcfc",
+    "crates/glyphibe-analysis/Cargo.toml": "73b3f25b34acdb017eb42d9a712eaf71e6ca154917acfce91e80cc0655afabee",
+    "crates/glyphibe-browser/Cargo.toml": "cedf5b849d27580c26debc8601ea01c741c70323528078f8f9035ba203b2f2ab",
     "crates/glyphibe-cli/Cargo.toml": "d3ef7b2585f6f77123388d26fc377957671165f874d63df13fca837ca4428175",
-    "crates/glyphibe-core/Cargo.toml": "8d48ac1d570d9eccdb88b2d3d202afdfb419c7bedce9a8b91ef7b098af3d8f32",
-    "crates/glyphibe-explain/Cargo.toml": "6c9a96103fe024eb055f6f585ec5215ed23ca8b23ecea24e24753c320c99ac0e",
-    "crates/glyphibe-knowledge/Cargo.toml": "80906c2577c2a0faff77ad349e706ac778b72a23711e8883e55242166770db27",
+    "crates/glyphibe-core/Cargo.toml": "22498733ebab49c34d300b4f69cfe4f7ad0b343a12ab6150ebea7649fab66fdf",
+    "crates/glyphibe-explain/Cargo.toml": "2aa86e67e12efa734c0222e6c270034558b85920d569360d3ef424c08c69bdd2",
+    "crates/glyphibe-knowledge/Cargo.toml": "296b74b3112785f0dfd8ec911968a8f52e783f5c30a011a71b6b68dffcd0c21a",
     "crates/glyphibe-mcp/Cargo.toml": "af2eda2359370c9ac96cd81da0a5d8cbedce129f776b5d633025ba6e53c363c6",
-    "crates/glyphibe-parser/Cargo.toml": "7991d98b808e60e7ce4b5f16ea57ab780a546728ccc1f653430921e86091e439",
+    "crates/glyphibe-parser/Cargo.toml": "0db29d2335559ad870a214017d06683b7a20bd9f2e6114aa82aec301bebd26d8",
     "security/glib-provenance.json": "9cdd3f70003b264896a1352a9719d6aea3082d15b8c5a0a4eb100e7767bd16db",
     "security/rmcp-provenance.json": "7686799e827c891cddbe0506c8b96bf7f30de52e0913307b1f60572995ef4865",
     "security/glib-upstream-inventory.json": "f4a46ac2856dc556650e2570fd85bf8e151b2280f31f4b5736357c4980b05824",
@@ -9695,13 +9696,13 @@
     {
       "ecosystem": "cargo",
       "name": "pin-project-lite",
-      "version": "0.2.18",
+      "version": "0.2.19",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/taiki-e/pin-project-lite",
-      "download": "https://crates.io/api/v1/crates/pin-project-lite/0.2.18/download",
+      "download": "https://crates.io/api/v1/crates/pin-project-lite/0.2.19/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+        "value": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
       },
       "scopes": [
         "normal"
@@ -9715,7 +9716,7 @@
       ],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:pin-project-lite@0.2.18",
+      "id": "cargo:pin-project-lite@0.2.19",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -21607,12 +21608,12 @@
       "id": "npm:@typescript/typescript-linux-x64@7.0.2",
       "notices": [
         {
-          "source_file": "LICENSE",
+          "source_file": "package/LICENSE",
           "file": "third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt",
           "sha256": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47"
         },
         {
-          "source_file": "NOTICE.txt",
+          "source_file": "package/NOTICE.txt",
           "file": "third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt",
           "sha256": "f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b"
         }
@@ -21852,12 +21853,12 @@
       "id": "npm:@typescript/typescript-win32-x64@7.0.2",
       "notices": [
         {
-          "source_file": "package/LICENSE",
+          "source_file": "LICENSE",
           "file": "third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt",
           "sha256": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47"
         },
         {
-          "source_file": "package/NOTICE.txt",
+          "source_file": "NOTICE.txt",
           "file": "third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt",
           "sha256": "f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b"
         }
@@ -24247,7 +24248,7 @@
       "id": "npm:lightningcss-linux-x64-gnu@1.33.0",
       "notices": [
         {
-          "source_file": "LICENSE",
+          "source_file": "package/LICENSE",
           "file": "third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt",
           "sha256": "5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e"
         }
@@ -24337,7 +24338,7 @@
       "id": "npm:lightningcss-win32-x64-msvc@1.33.0",
       "notices": [
         {
-          "source_file": "package/LICENSE",
+          "source_file": "LICENSE",
           "file": "third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt",
           "sha256": "5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e"
         }
@@ -24502,11 +24503,11 @@
     {
       "ecosystem": "npm",
       "name": "minimatch",
-      "version": "11.0.8",
+      "version": "11.0.10",
       "license_declared": "BlueOak-1.0.0",
-      "source": "https://www.npmjs.com/package/minimatch/v/11.0.8",
-      "download": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.8.tgz",
-      "integrity": "sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==",
+      "source": "https://www.npmjs.com/package/minimatch/v/11.0.10",
+      "download": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.10.tgz",
+      "integrity": "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==",
       "scopes": [
         "dev"
       ],
@@ -24516,7 +24517,7 @@
       "platform_conditions": [],
       "license_selected": "BlueOak-1.0.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:minimatch@11.0.8",
+      "id": "npm:minimatch@11.0.10",
       "notices": [
         {
           "source_file": "LICENSE.md",
@@ -24601,7 +24602,7 @@
       "id": "npm:napi-windows-process-start-time@0.1.0",
       "notices": [
         {
-          "source_file": "package/LICENSE",
+          "source_file": "LICENSE",
           "file": "third-party/licenses/a5fe7fa0c6e92903feb544166a42404b617dc468301df3c9d722b56ed52bd143.txt",
           "sha256": "a5fe7fa0c6e92903feb544166a42404b617dc468301df3c9d722b56ed52bd143"
         }

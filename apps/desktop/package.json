@@ -1,18 +1,18 @@
 {
   "name": "@glyphibe/desktop",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "overrides": {
     "cross-spawn": "7.1.2",
     "@eslint/config-array": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "eslint": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     }
   },
   "scripts": {

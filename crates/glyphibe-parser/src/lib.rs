@@ -1,26 +1,31 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Bounded, non-executing Tree-sitter analysis. Unresolved calls stay diagnostics.
 use anyhow::{Context, Result, bail};
+#[cfg(feature = "fs")]
+use glyphibe_core::IndexStore;
 use glyphibe_core::{
-    ChangeStatus, Diagnostic, Evidence, Graph, IndexStore, Node, NodeKind, Plane, Relation,
-    SourceSpan, fingerprint, stable_id,
+    ChangeStatus, Diagnostic, Evidence, Graph, Node, NodeKind, Plane, Relation, SourceSpan,
+    fingerprint, stable_id,
 };
+#[cfg(feature = "fs")]
 use ignore::WalkBuilder;
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "fs")]
+use std::process::Command;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs,
     ops::ControlFlow,
     path::{Component, Path, PathBuf},
-    process::Command,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
-    time::Instant,
 };
+#[cfg(feature = "fs")]
+use std::{fs, time::Instant};
 use tree_sitter::{Language, Node as Syntax, ParseOptions, Parser};
 
+#[cfg(feature = "fs")]
 const CACHE_VERSION: &str = "parser-9";
 const AST_BUDGET: usize = 150_000;
 const MAX_SCOPE_BYTES: usize = 16 * 1024;
@@ -115,6 +120,7 @@ struct ParsedFile {
     source_hash: String,
     crate_root: Option<String>,
 }
+#[cfg(feature = "fs")]
 fn conventional_crate_root(root: &Path, path: &Path) -> Option<String> {
     for parent in path.parent()?.ancestors() {
         if !parent.starts_with(root) {
@@ -145,6 +151,7 @@ fn cancelled(options: &AnalyzeOptions) -> bool {
         .as_ref()
         .is_some_and(|x| x.load(Ordering::Relaxed))
 }
+#[cfg(feature = "fs")]
 fn bounded_read(
     reader: impl std::io::Read,
     limit: u64,
@@ -324,6 +331,7 @@ fn new_node(graph: &Graph, draft: NodeDraft) -> Node {
 }
 
 /// Analyze regular files only. Never follows symlinks, runs project code or writes inside root.
+#[cfg(feature = "fs")]
 pub fn analyze(root: &Path, options: &AnalyzeOptions) -> Result<Graph> {
     let started = Instant::now();
     let root = root
@@ -567,6 +575,7 @@ pub fn analyze(root: &Path, options: &AnalyzeOptions) -> Result<Graph> {
 /// Resolve an installed executable without Windows' implicit current-directory
 /// search. Relative PATH entries and executables inside the scanned root are
 /// untrusted. Git is optional: absence leaves ordinary directory analysis usable.
+#[cfg(feature = "fs")]
 fn installed_git(root: &Path, path: Option<&std::ffi::OsStr>) -> Option<PathBuf> {
     let root = root.canonicalize().ok()?;
     let executable = if cfg!(windows) { "git.exe" } else { "git" };
@@ -584,7 +593,7 @@ fn installed_git(root: &Path, path: Option<&std::ffi::OsStr>) -> Option<PathBuf>
     None
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "fs"))]
 mod executable_boundary_tests {
     use super::*;
     #[test]
@@ -1784,6 +1793,142 @@ fn build_graph(graph: &mut Graph, files: &[ParsedFile], options: &AnalyzeOptions
         }
     }
     Ok(())
+}
+
+/// One source unit supplied by a platform host. `crate_root` is the repository-
+/// relative directory a Rust crate's `src` lives in, resolved by the host from
+/// the same `Cargo.toml` evidence the native scanner uses.
+#[derive(Debug, Clone)]
+pub struct SourceFile {
+    pub path: String,
+    pub source: String,
+    pub crate_root: Option<String>,
+}
+
+pub fn supported_language(path: &str) -> Option<&'static str> {
+    match Path::new(path).extension()?.to_str()? {
+        "py" => Some("python"),
+        "rs" => Some("rust"),
+        "js" | "mjs" | "cjs" | "jsx" => Some("javascript"),
+        "ts" | "mts" | "cts" => Some("typescript"),
+        "tsx" => Some("tsx"),
+        _ => None,
+    }
+}
+
+fn safe_relative_path(path: &str) -> bool {
+    !path.is_empty()
+        && !path.contains('\\')
+        && !path.contains(':')
+        && Path::new(path)
+            .components()
+            .all(|part| matches!(part, Component::Normal(_)))
+}
+
+/// Platform-neutral analysis over already-supplied sources. This is the shared
+/// browser/native contract: no filesystem walk, cache or process access.
+pub fn analyze_sources(
+    repository: &str,
+    revision: &str,
+    files: &[SourceFile],
+    options: &AnalyzeOptions,
+) -> Result<Graph> {
+    if options.max_files == 0
+        || options.max_file_bytes == 0
+        || options.max_total_bytes == 0
+        || options.max_graph_nodes == 0
+    {
+        bail!("scan limits must be positive");
+    }
+    if files.len() > options.max_files {
+        bail!("file limit exceeded ({})", options.max_files);
+    }
+    let mut graph = Graph::new(repository.to_owned(), revision.to_owned());
+    graph.stats.discovered_files = files.len();
+    let mut parsed = Vec::new();
+    let mut extracted_items = 0usize;
+    for (index, file) in files.iter().enumerate() {
+        if cancelled(options) {
+            bail!("analysis cancelled");
+        }
+        if !safe_relative_path(&file.path) {
+            graph.stats.skipped_files += 1;
+            graph.diagnostics.push(Diagnostic {
+                code: "unsafe_path".into(),
+                message: "Repository path is not a safe relative path".into(),
+                path: None,
+            });
+            continue;
+        }
+        if supported_language(&file.path).is_none() {
+            graph.stats.skipped_files += 1;
+            graph.diagnostics.push(Diagnostic {
+                code: "unsupported_language".into(),
+                message: "File type is not analyzed by the local parser".into(),
+                path: Some(file.path.clone()),
+            });
+            continue;
+        }
+        let bytes = file.source.len() as u64;
+        if bytes > options.max_file_bytes {
+            graph.stats.skipped_files += 1;
+            graph.diagnostics.push(Diagnostic {
+                code: "file_skipped".into(),
+                message: "File exceeds the per-file byte budget".into(),
+                path: Some(file.path.clone()),
+            });
+            continue;
+        }
+        if graph.stats.source_bytes.saturating_add(bytes) > options.max_total_bytes {
+            graph.diagnostics.push(Diagnostic {
+                code: "coverage_limit".into(),
+                message: "Cumulative source byte budget reached; later files were not analyzed"
+                    .into(),
+                path: None,
+            });
+            break;
+        }
+        match parse_source(&file.path, &file.source, options) {
+            Ok(mut data) => {
+                data.crate_root = file.crate_root.clone();
+                graph.stats.source_bytes += bytes;
+                graph.stats.parsed_files += 1;
+                graph.diagnostics.extend(data.diagnostics.clone());
+                extracted_items += 1 + data.facts.len() + data.calls.len() + data.references.len();
+                parsed.push(data);
+                if extracted_items > options.max_graph_nodes {
+                    graph.diagnostics.push(Diagnostic {
+                        code: "coverage_limit".into(),
+                        message: "Extraction budget reached; later files were not analyzed".into(),
+                        path: None,
+                    });
+                    break;
+                }
+            }
+            Err(error) => {
+                if cancelled(options) {
+                    return Err(error);
+                }
+                graph.stats.skipped_files += 1;
+                graph.diagnostics.push(Diagnostic {
+                    code: "parse_failed".into(),
+                    message: format!("File was not parsed: {error}"),
+                    path: Some(file.path.clone()),
+                });
+            }
+        }
+        if let Some(progress) = &options.progress {
+            progress(ScanProgress {
+                phase: "parse".into(),
+                completed: index + 1,
+                total: files.len(),
+                path: Some(file.path.clone()),
+            });
+        }
+    }
+    build_graph(&mut graph, &parsed, options)?;
+    graph.validate()?;
+    Ok(graph)
 }
 
 #[cfg(test)]

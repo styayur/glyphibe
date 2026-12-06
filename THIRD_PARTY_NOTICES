@@ -1870,7 +1870,7 @@ cargo:phf_shared@0.14.0
   Scope: normal
   Notice: third-party/licenses/0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38.txt (upstream LICENSE)
 
-cargo:pin-project-lite@0.2.18
+cargo:pin-project-lite@0.2.19
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/taiki-e/pin-project-lite
   Scope: normal
@@ -4216,8 +4216,8 @@ npm:@typescript/typescript-linux-x64@7.0.2
   Declared: Apache-2.0; selected: Apache-2.0
   Source: https://www.npmjs.com/package/@typescript/typescript-linux-x64/v/7.0.2
   Scope: dev, optional
-  Notice: third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt (upstream LICENSE)
-  Notice: third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt (upstream NOTICE.txt)
+  Notice: third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt (upstream package/LICENSE)
+  Notice: third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt (upstream package/NOTICE.txt)
 
 npm:@typescript/typescript-netbsd-arm64@7.0.2
   Declared: Apache-2.0; selected: Apache-2.0
@@ -4265,8 +4265,8 @@ npm:@typescript/typescript-win32-x64@7.0.2
   Declared: Apache-2.0; selected: Apache-2.0
   Source: https://www.npmjs.com/package/@typescript/typescript-win32-x64/v/7.0.2
   Scope: dev, optional
-  Notice: third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt (upstream package/LICENSE)
-  Notice: third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt (upstream package/NOTICE.txt)
+  Notice: third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt (upstream LICENSE)
+  Notice: third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt (upstream NOTICE.txt)
 
 npm:@typescript/typescript6@6.0.2
   Declared: Apache-2.0; selected: Apache-2.0
@@ -4809,7 +4809,7 @@ npm:lightningcss-linux-x64-gnu@1.33.0
   Declared: MPL-2.0; selected: MPL-2.0
   Source: https://www.npmjs.com/package/lightningcss-linux-x64-gnu/v/1.33.0
   Scope: dev, optional
-  Notice: third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt (upstream LICENSE)
+  Notice: third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt (upstream package/LICENSE)
 
 npm:lightningcss-linux-x64-musl@1.33.0
   Declared: MPL-2.0; selected: MPL-2.0
@@ -4827,7 +4827,7 @@ npm:lightningcss-win32-x64-msvc@1.33.0
   Declared: MPL-2.0; selected: MPL-2.0
   Source: https://www.npmjs.com/package/lightningcss-win32-x64-msvc/v/1.33.0
   Scope: dev, optional
-  Notice: third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt (upstream package/LICENSE)
+  Notice: third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt (upstream LICENSE)
 
 npm:lightningcss@1.33.0
   Declared: MPL-2.0; selected: MPL-2.0
@@ -4865,9 +4865,9 @@ npm:meshoptimizer@1.1.1
   Scope: dev
   Notice: third-party/licenses/f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26.txt (upstream LICENSE.md)
 
-npm:minimatch@11.0.8
+npm:minimatch@11.0.10
   Declared: BlueOak-1.0.0; selected: BlueOak-1.0.0
-  Source: https://www.npmjs.com/package/minimatch/v/11.0.8
+  Source: https://www.npmjs.com/package/minimatch/v/11.0.10
   Scope: dev
   Notice: third-party/licenses/2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901.txt (upstream LICENSE.md)
 
@@ -4887,7 +4887,7 @@ npm:napi-windows-process-start-time@0.1.0
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/napi-windows-process-start-time/v/0.1.0
   Scope: dev, optional
-  Notice: third-party/licenses/a5fe7fa0c6e92903feb544166a42404b617dc468301df3c9d722b56ed52bd143.txt (upstream package/LICENSE)
+  Notice: third-party/licenses/a5fe7fa0c6e92903feb544166a42404b617dc468301df3c9d722b56ed52bd143.txt (upstream LICENSE)
 
 npm:natural-compare@1.4.0
   Declared: MIT; selected: MIT

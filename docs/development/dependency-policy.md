@@ -45,10 +45,10 @@ Artifacts:
 - `third-party/licenses/`: exact collected license/NOTICE text, deduplicated by
   SHA-256 while retaining each package's original source location.
 
-The final local refresh after the MSRV and frontend dependency updates contains
-**760 packages (512 Cargo, 248 npm), 432 referenced notice texts, and zero
-unknown/disallowed license or missing-notice failures**. The referenced text
-occupies 1,393,250 bytes. `--check` passed against the final input hashes. These
+The final local refresh after the v1.2.0 extension and frontend dependency
+updates contains **790 packages (528 Cargo, 262 npm), 432 referenced notice
+texts, and zero unknown/disallowed license or missing-notice failures**. The
+referenced text occupies 1,447,635 bytes. `--check` passed against the final input hashes. These
 figures describe this dependency snapshot and must be regenerated after changes.
 
 Some upstream packages omit a file named LICENSE. Recovery is recorded rather

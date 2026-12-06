@@ -2,7 +2,36 @@
 
 Do not post secrets, private code or exploitable details in public issues.
 Use [GitHub private vulnerability reporting](https://github.com/styayur/glyphibe/security/advisories/new).
-Until a stable release exists, no version is represented as production-supported.
+Stable status applies only to a release whose notes record completed gates.
+
+## Browser extension
+
+The Chrome extension (`apps/extension`) has no cookie access, no page-session
+replay and no third-party endpoints. Host permissions are limited to
+`github.com`, `api.github.com` and `raw.githubusercontent.com`. The service
+worker is the only component that talks to GitHub.
+
+A token entered in the panel is validated against `/user`, stored in
+`chrome.storage.session` with `TRUSTED_CONTEXTS` access and sent only as a
+bearer header to `api.github.com`. It never enters the page DOM, content script,
+panel DOM, logs, telemetry, sync storage or test reports. The panel shows only
+a truncated SHA-256 fingerprint and account label. Tokens without Contents:Read
+are rejected by GitHub; private repository-wide analysis returns `auth_required`
+without authorization and is denied when authorization cannot be verified.
+
+Public source bundles may be cached in IndexedDB. Private bundles are rejected
+unless the user explicitly enables persistent private cache; disabling it,
+forgetting the token, changing accounts or starting with the setting off purges
+private entries. Cache keys include repository, revision and scope; there is no
+cross-account, cross-repository or cross-commit reuse. See the
+[extension guide](docs/user-guide/browser-extension.md).
+
+The extension treats all GitHub content, including file names, comments and
+README text, as untrusted data. It does not execute analyzed code, install
+dependencies or follow instructions found in source. The content script only
+reads rendered code and line numbers and toggles a highlight class.
+
+## Analyzer boundaries
 
 The analyzer treats repositories as data. It does not run their programs,
 install dependencies, execute package scripts, launch language servers or send

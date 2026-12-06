@@ -3,6 +3,8 @@
 /vendor/*/target/
 **/node_modules/
 /apps/desktop/dist/
+/apps/extension/dist/
+/apps/extension/artifacts/
 /apps/desktop/src-tauri/target/
 /test-results/
 /playwright-report/

@@ -8,8 +8,8 @@ license.workspace = true
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-glyphibe-core = { path = "../glyphibe-core" }
-glyphibe-knowledge = { path = "../glyphibe-knowledge" }
+glyphibe-core = { path = "../glyphibe-core", default-features = false }
+glyphibe-knowledge = { path = "../glyphibe-knowledge", default-features = false }
 
 [dev-dependencies]
 serde_json.workspace = true

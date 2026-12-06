@@ -25,7 +25,7 @@ results. Never replace historical releases or force-push Git history.
    teaching, synchronized controls, window close/reopen, uninstall and reinstall.
    Record executable/installer hashes, actual outcomes and genuine screenshots.
    Check bundled original legal-file hashes. Do not modify analyzed projects.
-   `scripts/verify-installed.py --assets ASSETS --installed INSTALL_ROOT --version 1.0.0 --output EXTERNAL_REPORT` checks installed payload/notice bytes, including Tauri's documented NSIS marker patch; it does not replace actual GUI interaction.
+   `scripts/verify-installed.py --assets ASSETS --installed INSTALL_ROOT --version 1.2.0 --output EXTERNAL_REPORT` checks installed payload/notice bytes, including Tauri's documented NSIS marker patch; it does not replace actual GUI interaction.
 4. Finish the documentation and evidence, pass all required checks and merge
    through the protected branch. Verify main is synchronized and clean, and
    its final CI results pass. Source versions must agree before packaging.
@@ -45,7 +45,7 @@ results. Never replace historical releases or force-push Git history.
    downloaded directory and the matching source checkout:
 
 ```text
-python scripts/verify_release_assets.py --directory DOWNLOADED --version 1.0.0 --source-commit REVIEWED_SHA --trusted-sums-sha256 LOCAL_SUMS_SHA --run-cli --trusted-cli-sha256 LOCAL_CLI_SHA --output EXTERNAL_REPORT_JSON
+python scripts/verify_release_assets.py --directory DOWNLOADED --version 1.2.0 --source-commit REVIEWED_SHA --trusted-sums-sha256 LOCAL_SUMS_SHA --run-cli --trusted-cli-sha256 LOCAL_CLI_SHA --output EXTERNAL_REPORT_JSON
 ```
 
 The script verifies full top-level coverage, every hash/size, source identity,

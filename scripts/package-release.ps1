@@ -2,11 +2,15 @@
 param(
   [Parameter(Mandatory=$true)][string]$TargetDirectory,
   [Parameter(Mandatory=$true)][string]$OutputDirectory,
-  [string]$Version='1.0.0'
+  [string]$Version
 )
 $ErrorActionPreference='Stop'
-if ($Version -notmatch '^\d+\.\d+\.\d+$') {throw 'A stable numeric version is required'}
 $project=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+if (-not $Version) {
+  $cargo=(Get-Content -LiteralPath (Join-Path $project 'Cargo.toml') -Raw)
+  if ($cargo -match '(?ms)^\[workspace\.package\].*?^version\s*=\s*"([^"]+)"') {$Version=$Matches[1]}
+}
+if (-not $Version -or $Version -notmatch '^\d+\.\d+\.\d+$') {throw 'A stable numeric version is required'}
 $target=[IO.Path]::GetFullPath($TargetDirectory)
 $output=[IO.Path]::GetFullPath($OutputDirectory)
 $sourceCommit=(& git -C $project rev-parse HEAD | Out-String).Trim()

@@ -1,0 +1,238 @@
+// SPDX-License-Identifier: MPL-2.0
+// Real Chrome acceptance for the packaged extension (dist/). The side-panel
+// document is driven as an extension tab because Chrome exposes no automation
+// surface for the native side panel surface itself.
+import { expect, selectLines, test } from "./fixtures";
+
+const BLOB_URL =
+  process.env.GLYPHIBE_E2E_FILE ??
+  "https://github.com/styayur/glyphibe/blob/main/tests/fixtures/python/main.py";
+
+async function openPanel(context: import("@playwright/test").BrowserContext, extensionId: string) {
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  return panel;
+}
+
+async function openGitHubFile(context: import("@playwright/test").BrowserContext) {
+  const page = await context.newPage();
+  await page.goto(BLOB_URL, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".react-code-lines .react-file-line", { timeout: 60_000 });
+  return page;
+}
+
+test("explains a selected function, retargets, and exposes structure, trace and learn", async ({ context, extensionId }) => {
+  const page = await openGitHubFile(context);
+  await selectLines(page, 4, 7);
+
+  const panel = await openPanel(context, extensionId);
+  await expect(panel.locator(".breadcrumb")).toContainText("main.py", { timeout: 60_000 });
+  await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
+  await expect(panel.locator(".meta-row")).toContainText("main.py:");
+  await expect(panel.locator(".facts li").first()).toBeVisible();
+
+  // Depth switch re-explains at another level.
+  await panel.getByRole("radio", { name: "3" }).click();
+  await expect(panel.getByRole("radio", { name: "3" })).toHaveAttribute("aria-checked", "true");
+
+  // Source evidence highlights the exact lines in the GitHub page.
+  await panel.locator(".meta-row button.link", { hasText: "Source" }).click();
+  await expect(page.locator(".glyphibe-flash")).not.toHaveCount(0);
+
+  // Structure search jumps to another object; Explain follows.
+  await panel.getByRole("tab", { name: "Structure" }).click();
+  await panel.getByPlaceholder("Search nodes…").fill("factorial");
+  const row = panel.locator(".row-button", { hasText: "factorial" }).first();
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  await row.click();
+  await panel.getByRole("tab", { name: "Explain" }).click();
+  await expect(panel.locator(".object-head h2")).toHaveText("factorial", { timeout: 15_000 });
+
+  // Trace surfaces bounded reachability with an explicit limitation note.
+  await panel.getByRole("tab", { name: "Trace" }).click();
+  await expect(panel.locator(".trace h2")).toHaveText("factorial");
+  await expect(panel.locator(".counts")).toBeVisible({ timeout: 15_000 });
+
+  // Learn exposes the bundled registry search.
+  await panel.getByRole("tab", { name: "Learn" }).click();
+  await expect(panel.locator(".learn input.search")).toBeVisible();
+  await panel.locator(".learn input.search").fill("recursion");
+});
+
+test("tracks client-side navigation without a reload", async ({ context, extensionId }) => {
+  const page = await openGitHubFile(context);
+  await selectLines(page, 4, 7);
+  await page.evaluate(() => {
+    (window as unknown as { __glyphibeSpa: boolean }).__glyphibeSpa = true;
+  });
+
+  const panel = await openPanel(context, extensionId);
+  await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
+
+  // GitHub uses Turbo for client-side navigation; the content script must
+  // notice the URL change without a document reload.
+  await page.evaluate(() => {
+    (window as unknown as { Turbo: { visit: (url: string) => void } }).Turbo.visit("/styayur/glyphibe/tree/main/tests");
+  });
+  await expect(panel.getByRole("button", { name: /Analyze the whole repository/i })).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => {
+    (window as unknown as { Turbo: { visit: (url: string) => void } }).Turbo.visit(
+      "/styayur/glyphibe/blob/main/tests/fixtures/python/main.py",
+    );
+  });
+  await expect(panel.locator(".object-head h2")).toBeVisible({ timeout: 60_000 });
+  const soft = await page.evaluate(() => (window as unknown as { __glyphibeSpa?: boolean }).__glyphibeSpa === true);
+  expect(soft).toBe(true);
+});
+
+test("repository-wide analysis runs, cancels and resumes", async ({ context, extensionId }) => {
+  test.skip(process.env.GLYPHIBE_REPO_E2E !== "1", "Requires available GitHub API quota (GLYPHIBE_REPO_E2E=1)");
+  const page = await openGitHubFile(context);
+  await selectLines(page, 4, 7);
+  const panel = await openPanel(context, extensionId);
+  await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
+
+  await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();
+  const cancel = panel.getByRole("button", { name: "Cancel" });
+  await cancel.click({ timeout: 5_000 });
+  await expect(panel.locator(".toast")).toContainText("cancelled", { timeout: 10_000 });
+
+  await panel.getByRole("button", { name: "Retry" }).click();
+  await expect(panel.locator(".object-head h2")).toBeVisible({ timeout: 120_000 });
+  await expect(panel.locator(".status")).toContainText("Repository");
+  await panel.getByRole("tab", { name: "Structure" }).click();
+  await expect(panel.locator(".row-label", { hasText: "helpers.py" })).toBeVisible();
+});
+
+test("token mode stores the credential outside the DOM and clears it", async ({ context, extensionId }) => {
+  const token = process.env.GLYPHIBE_TEST_PAT;
+  test.skip(!token, "Requires GLYPHIBE_TEST_PAT (fine-grained Contents:Read)");
+  const page = await openGitHubFile(context);
+  const panel = await openPanel(context, extensionId);
+  await expect(panel.locator(".object-head h2")).toBeVisible({ timeout: 60_000 });
+
+  await panel.getByRole("button", { name: "Settings" }).click();
+  await panel.locator('.token-form input[type="password"]').fill(token!);
+  await panel.locator('.token-form button[type="submit"]').click();
+  await expect(panel.locator(".auth-row .account")).toBeVisible({ timeout: 30_000 });
+  expect(await panel.content()).not.toContain(token!);
+  expect(await page.content()).not.toContain(token!);
+
+  await panel.getByRole("button", { name: "Forget token" }).click();
+  await expect(panel.locator(".auth-row")).toHaveCount(0);
+});
+
+test("denies private repository analysis without authorization", async ({ context, extensionId }) => {
+  const repo = process.env.GLYPHIBE_PRIVATE_REPO;
+  test.skip(!repo, "Requires GLYPHIBE_PRIVATE_REPO=owner/repo");
+  const [owner, name] = repo!.split("/");
+  const panel = await openPanel(context, extensionId);
+  const result = await panel.evaluate(
+    async ({ owner, name }) =>
+      (await chrome.runtime.sendMessage({
+        type: "source/fetch",
+        scope: "repo",
+        context: {
+          kind: "repository",
+          owner,
+          repo: name,
+          ref: null,
+          commit: null,
+          path: null,
+          startLine: null,
+          endLine: null,
+          url: `https://github.com/${owner}/${name}`,
+          source: null,
+          language: null,
+          signedIn: null,
+          privateView: true,
+          discoveredAt: Date.now(),
+        },
+      })) as { ok: boolean; error?: { code: string } },
+    { owner, name },
+  );
+  expect(result.ok).toBe(false);
+  expect(result.error?.code).toBe("auth_required");
+});
+
+test("reads an authorized private repository and keeps its cache session-only", async ({ context, extensionId }) => {
+  const repo = process.env.GLYPHIBE_PRIVATE_REPO;
+  const token = process.env.GLYPHIBE_TEST_PAT;
+  test.skip(!repo || !token, "Requires GLYPHIBE_PRIVATE_REPO and GLYPHIBE_TEST_PAT");
+  const [owner, name] = repo!.split("/");
+  const panel = await openPanel(context, extensionId);
+  await panel.getByRole("button", { name: "Settings" }).click();
+  await panel.locator('.token-form input[type="password"]').fill(token!);
+  await panel.locator('.token-form button[type="submit"]').click();
+  await expect(panel.locator(".auth-row .account")).toBeVisible({ timeout: 30_000 });
+
+  const result = await panel.evaluate(
+    async ({ owner, name }) =>
+      (await chrome.runtime.sendMessage({
+        type: "source/fetch",
+        scope: "repo",
+        context: {
+          kind: "repository",
+          owner,
+          repo: name,
+          ref: null,
+          commit: null,
+          path: null,
+          startLine: null,
+          endLine: null,
+          url: `https://github.com/${owner}/${name}`,
+          source: null,
+          language: null,
+          signedIn: null,
+          privateView: true,
+          discoveredAt: Date.now(),
+        },
+      })) as { ok: boolean; data?: { files: unknown[]; private: boolean }; error?: { code: string } },
+    { owner, name },
+  );
+  expect(result.ok).toBe(true);
+  expect(result.data?.private).toBe(true);
+  expect(result.data?.files.length ?? 0).toBeGreaterThan(0);
+
+  const denied = await panel.evaluate(
+    async ({ owner, name }) =>
+      (await chrome.runtime.sendMessage({
+        type: "cache/put",
+        bucket: `${owner}/${name}@session#repo`,
+        value: { probe: true },
+        visibility: "private",
+      })) as { ok: boolean; error?: { code: string } },
+    { owner, name },
+  );
+  expect(denied.ok).toBe(false);
+  expect(denied.error?.code).toBe("forbidden");
+});
+
+test("offline repository fetch reports a retryable failure", async ({ context, extensionId }) => {
+  const page = await openGitHubFile(context);
+  await selectLines(page, 4, 7);
+  const panel = await openPanel(context, extensionId);
+  await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
+
+  await context.setOffline(true);
+  await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();
+  await expect(panel.locator(".error-panel")).toContainText("could not be reached", { timeout: 30_000 });
+  await expect(panel.getByRole("button", { name: "Retry" })).toBeVisible();
+  await context.setOffline(false);
+});
+
+test("exhausted anonymous quota surfaces the rate-limit error", async ({ context, extensionId }) => {
+  test.skip(process.env.GLYPHIBE_RATE_E2E !== "1", "Run while the anonymous GitHub API quota is exhausted");
+  const page = await openGitHubFile(context);
+  await selectLines(page, 4, 7);
+  const panel = await openPanel(context, extensionId);
+  await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
+  await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();
+  await expect(panel.locator(".error-panel")).toContainText("rate", { timeout: 30_000 });
+});
+
+test("settings expose the packaged version", async ({ context, extensionId }) => {
+  const panel = await openPanel(context, extensionId);
+  await panel.getByRole("button", { name: "Settings" }).click();
+  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.2.0");
+});

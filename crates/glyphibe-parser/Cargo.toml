@@ -4,12 +4,16 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = ["fs"]
+fs = ["dep:ignore", "glyphibe-core/store"]
+
 [dependencies]
-glyphibe-core = { path = "../glyphibe-core" }
+glyphibe-core = { path = "../glyphibe-core", default-features = false }
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-ignore.workspace = true
+ignore = { workspace = true, optional = true }
 tree-sitter = "=0.27.2"
 tree-sitter-python = "=0.25.0"
 tree-sitter-rust = "=0.24.2"
