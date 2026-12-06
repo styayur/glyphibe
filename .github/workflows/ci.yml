@@ -115,8 +115,6 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || !inputs.refresh_inventory
     name: Browser extension (WASM, parity, E2E)
     runs-on: ubuntu-latest
-    env:
-      CARGO_TARGET_DIR: ${{ runner.temp }}/wasm-target
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -135,6 +133,7 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/wasi-sdk"
           tar -xzf "${RUNNER_TEMP}/wasi-sdk.tar.gz" -C "${RUNNER_TEMP}/wasi-sdk" --strip-components=1
           echo "WASI_SDK_PATH=${RUNNER_TEMP}/wasi-sdk" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/wasm-target" >> "$GITHUB_ENV"
       - run: ./scripts/build-wasm.sh
       - run: cargo test --locked -p glyphibe-browser --test parity
       - run: npm ci
