@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: MPL-2.0
+import { useState } from "react";
+import type { AuthStatus, CachedRepository } from "../shared/protocol";
+import type { Language } from "../shared/i18n";
+import { messages } from "../shared/i18n";
+import { Chip, Section } from "./bits";
+
+export interface SettingsProps {
+  auth: AuthStatus | null;
+  cache: CachedRepository[];
+  language: Language;
+  version: string;
+  busy: boolean;
+  error: string | null;
+  onLanguage: (language: Language) => void;
+  onToken: (token: string) => void;
+  onClearToken: () => void;
+  onPersistent: (enabled: boolean) => void;
+  onDelete: (key: string) => void;
+  onPurge: () => void;
+}
+
+export function Settings({
+  auth,
+  cache,
+  language,
+  version,
+  busy,
+  error,
+  onLanguage,
+  onToken,
+  onClearToken,
+  onPersistent,
+  onDelete,
+  onPurge,
+}: SettingsProps) {
+  const t = messages[language];
+  const [token, setToken] = useState("");
+  return (
+    <div className="settings">
+      <Section title={t.language}>
+        <div className="segmented">
+          <button type="button" className={language === "en" ? "active" : ""} onClick={() => onLanguage("en")}>
+            English
+          </button>
+          <button type="button" className={language === "zh" ? "active" : ""} onClick={() => onLanguage("zh")}>
+            中文
+          </button>
+        </div>
+      </Section>
+
+      <Section title={t.auth} aside={<Chip tone={auth?.tokenSession ? "ok" : "neutral"}>{auth?.tokenSession ? t.authToken : t.authAnonymous}</Chip>}>
+        <p className="note">{t.authTokenHelp}</p>
+        <form
+          className="token-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = token.trim();
+            if (value) onToken(value);
+          }}
+        >
+          <input
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={token}
+            placeholder="github_pat_…"
+            onChange={(event) => setToken(event.target.value)}
+            aria-label={t.authToken}
+          />
+          <button type="submit" disabled={busy || !token.trim()}>
+            {t.authSave}
+          </button>
+        </form>
+        {auth?.tokenSession && (
+          <div className="auth-row">
+            <span className="account">{auth.accountLabel}</span>
+            <button type="button" className="link" onClick={onClearToken}>
+              {t.authClear}
+            </button>
+          </div>
+        )}
+        {error && <p className="error-text">{error}</p>}
+      </Section>
+
+      <Section title={t.persistentCache}>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={auth?.persistentCache ?? false}
+            onChange={(event) => onPersistent(event.target.checked)}
+          />
+          <span>{t.persistentRisk}</span>
+        </label>
+      </Section>
+
+      <Section title={t.cacheTitle} aside={<button type="button" className="link" onClick={onPurge} disabled={cache.length === 0}>{t.cachePurge}</button>}>
+        {cache.length === 0 ? (
+          <p className="note">{t.cacheEmpty}</p>
+        ) : (
+          <ul className="cache">
+            {cache.map((entry) => (
+              <li key={entry.key}>
+                <div>
+                  <strong>
+                    {entry.owner}/{entry.repo}
+                  </strong>
+                  <span>
+                    {entry.revision.slice(0, 12)} · {(entry.bytes / 1024).toFixed(0)} KB ·{" "}
+                    {entry.visibility === "private" ? t.cachePrivate : t.cachePublic}
+                  </span>
+                </div>
+                <button type="button" className="link" onClick={() => onDelete(entry.key)}>
+                  {t.cacheDelete}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title={t.version}>
+        <p className="note">
+          {t.appName} {version} · {t.privacy}
+        </p>
+      </Section>
+    </div>
+  );
+}

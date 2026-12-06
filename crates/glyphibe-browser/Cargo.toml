@@ -1,0 +1,32 @@
+[package]
+name = "glyphibe-browser"
+description = "WebAssembly Graph API shared by the Glyphibe Chrome extension"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+glyphibe-core = { path = "../glyphibe-core", default-features = false }
+glyphibe-parser = { path = "../glyphibe-parser", default-features = false }
+glyphibe-analysis = { path = "../glyphibe-analysis" }
+glyphibe-explain = { path = "../glyphibe-explain" }
+glyphibe-knowledge = { path = "../glyphibe-knowledge", default-features = false }
+
+[dev-dependencies]
+glyphibe-parser = { path = "../glyphibe-parser", features = ["fs"] }
+
+# Raw C ABI over WASM linear memory requires audited unsafe code; the crate is
+# the only workspace member that opts out of the unsafe_code forbidding.
+[lints.rust]
+unsafe_code = "allow"
+
+[lints.clippy]
+all = "warn"

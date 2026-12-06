@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: MPL-2.0
+// Messages shared by the GitHub content script, the service worker and the
+// side panel. Tokens travel only panel → service worker; they never enter the
+// content-script channel, the page DOM, or logs.
+
+export type PageKind = "repository" | "directory" | "file" | "blob-other" | "other";
+
+export interface GitHubContext {
+  kind: PageKind;
+  owner: string | null;
+  repo: string | null;
+  /** Branch or tag as shown in the URL; absent for SHA-pinned URLs. */
+  ref: string | null;
+  /** Full 40-character commit SHA when the page or DOM exposes it. */
+  commit: string | null;
+  path: string | null;
+  startLine: number | null;
+  endLine: number | null;
+  url: string;
+  /** Visible source text when a code view is present. */
+  source: string | null;
+  /** True when rendered lines were missing or GitHub reports truncation. */
+  sourcePartial?: boolean;
+  language: string | null;
+  /** True when GitHub itself reports a login session for this tab. */
+  signedIn: boolean | null;
+  privateView: boolean | null;
+  discoveredAt: number;
+}
+
+export interface SelectionInfo {
+  startLine: number;
+  endLine: number;
+  text: string;
+}
+
+export type AuthMode = "anonymous" | "page" | "token";
+
+export interface AuthStatus {
+  mode: AuthMode;
+  /** Non-secret account label, e.g. token fingerprint prefix. */
+  accountLabel: string | null;
+  /** Present only while a token is held for this session. */
+  tokenSession: boolean;
+  persistentCache: boolean;
+  scopes: string[];
+  checkedAt: number;
+}
+
+export interface CoverageReport {
+  requestedFiles: number;
+  analyzedFiles: number;
+  skippedFiles: number;
+  sourceBytes: number;
+  truncatedTree: boolean;
+  diagnostics: { code: string; message: string }[];
+  complete: boolean;
+}
+
+export interface SourceBundle {
+  repository: string;
+  revision: string;
+  files: { path: string; source: string }[];
+  coverage: CoverageReport;
+  /** True when only the visible page source was used. */
+  visibleOnly: boolean;
+  /** Repository visibility as reported by GitHub, used for cache decisions. */
+  private: boolean;
+}
+
+export interface CachedRepository {
+  key: string;
+  owner: string;
+  repo: string;
+  revision: string;
+  visibility: "public" | "private";
+  account?: string | null;
+  bytes: number;
+  updatedAt: number;
+  persistent: boolean;
+}
+
+export type PanelRequest =
+  | { type: "context/subscribe" }
+  | { type: "context/request" }
+  | { type: "source/fetch"; context: GitHubContext; scope: "file" | "repo"; budgetFiles?: number }
+  | { type: "context/highlight"; startLine: number | null; endLine: number | null }
+  | { type: "auth/set"; token: string }
+  | { type: "auth/clear" }
+  | { type: "auth/status" }
+  | { type: "settings/persistentCache"; enabled: boolean }
+  | { type: "cache/list" }
+  | { type: "cache/delete"; key: string }
+  | { type: "cache/purge" }
+  | { type: "cache/get"; bucket: string }
+  | { type: "cache/put"; bucket: string; value: unknown; visibility: "public" | "private" };
+
+export type BackgroundEvent =
+  | { type: "context"; context: GitHubContext | null }
+  | { type: "auth"; status: AuthStatus }
+  | { type: "cache"; entries: CachedRepository[] };
+
+export interface ApiError {
+  code:
+    | "not_github"
+    | "not_signed_in"
+    | "auth_required"
+    | "auth_invalid"
+    | "forbidden"
+    | "not_found"
+    | "rate_limited"
+    | "network"
+    | "unsupported"
+    | "budget"
+    | "internal";
+  message: string;
+  retryAfter?: number;
+}
+
+export const errorMessage = (error: unknown, language: "en" | "zh"): string => {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error) {
+    return String((error as ApiError).message);
+  }
+  return language === "zh" ? "未知错误" : "Unknown error";
+};

@@ -1,14 +1,26 @@
 # Installing Glyphibe
 
 Use the assets and validation notes of an approved
-[GitHub release](https://github.com/styayur/glyphibe/releases). Windows x64 is
-the desktop packaging target. Linux/macOS headless CI results are separate from
-desktop installation support. Source version numbers do not certify a release.
+[GitHub release](https://github.com/styayur/glyphibe/releases). Version 1.2.0
+publishes a Chrome extension plus Windows x64 desktop/CLI packages. Linux/macOS
+headless CI results are separate from desktop installation support. Source
+version numbers do not certify a release.
+
+## Chrome extension
+
+1. Download `Glyphibe-1.2.0-chrome-extension.zip` and `SHA256SUMS`.
+2. Verify the hash, then extract the zip to a folder you keep.
+3. Open `chrome://extensions`, enable **Developer mode**, choose **Load
+   unpacked** and select the extracted folder. Chrome 116 or newer.
+4. Open a GitHub file and click the Glyphibe icon to open the side panel.
+
+The extension is not in the Chrome Web Store. Full instructions, token setup and
+cache behaviour are in the [extension guide](browser-extension.md).
 
 ## Windows desktop
 
 1. Download the version's x64 setup executable and `SHA256SUMS`.
-2. In PowerShell, run `Get-FileHash .\Glyphibe_1.0.0_x64-setup.exe -Algorithm SHA256`
+2. In PowerShell, run `Get-FileHash .\Glyphibe_1.2.0_x64-setup.exe -Algorithm SHA256`
    and compare its complete hash with the corresponding checksum entry.
 3. Run the installer. Glyphibe is unsigned; publisher and SmartScreen warnings
    can occur. Microsoft WebView2 is a desktop prerequisite.

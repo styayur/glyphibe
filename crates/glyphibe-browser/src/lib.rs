@@ -1,0 +1,604 @@
+// SPDX-License-Identifier: MPL-2.0
+//! Browser Graph API over the shared Rust analysis kernel.
+//!
+//! The extension never reimplements parsing or graph semantics. It sends source
+//! units through this JSON ABI and receives the same evidence-bearing graph the
+//! native interfaces use. All state lives in WASM linear memory owned by a
+//! dedicated Web Worker; no filesystem, network or SQLite access happens here.
+use anyhow::{Context as _, Result, bail};
+use glyphibe_core::{Direction, EvidenceKind, Graph, Relation};
+use glyphibe_parser::{AnalyzeOptions, SourceFile};
+use serde_json::{Value, json};
+use std::cell::RefCell;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
+const MAX_INPUT_BYTES: usize = 64 * 1024 * 1024;
+
+#[derive(Default)]
+struct State {
+    session: Option<Session>,
+    graph: Option<Graph>,
+}
+
+struct Session {
+    repository: String,
+    revision: String,
+    files: Vec<SourceFile>,
+    cancel: Arc<AtomicBool>,
+    truncation: Vec<String>,
+}
+
+thread_local! {
+    static STATE: RefCell<State> = RefCell::new(State::default());
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn gb_alloc(len: usize) -> *mut u8 {
+    let mut buffer = Vec::<u8>::with_capacity(len);
+    let pointer = buffer.as_mut_ptr();
+    std::mem::forget(buffer);
+    pointer
+}
+
+/// # Safety
+/// `pointer` must come from `gb_alloc` and `len` must be its allocation size.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gb_free(pointer: *mut u8, len: usize) {
+    if !pointer.is_null() && len > 0 {
+        unsafe {
+            drop(Vec::from_raw_parts(pointer, 0, len));
+        }
+    }
+}
+
+/// # Safety
+/// `pointer` must be a response returned by `gb_call` that has not been released.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gb_release(pointer: *mut u8) {
+    if pointer.is_null() {
+        return;
+    }
+    unsafe {
+        let prefix = std::slice::from_raw_parts(pointer, 4);
+        let len = u32::from_le_bytes([prefix[0], prefix[1], prefix[2], prefix[3]]) as usize;
+        let slice = std::slice::from_raw_parts_mut(pointer, 4 + len);
+        drop(Box::from_raw(slice as *mut [u8]));
+    }
+}
+
+/// Dispatch one Graph API call. Returns a length-prefixed UTF-8 JSON envelope.
+///
+/// # Safety
+/// Method and payload pointers must reference readable buffers of the given
+/// lengths for the duration of the call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn gb_call(
+    method_pointer: *const u8,
+    method_len: usize,
+    payload_pointer: *const u8,
+    payload_len: usize,
+) -> *mut u8 {
+    let method = if method_len == 0 || method_len > 256 {
+        Err(anyhow::anyhow!("invalid method"))
+    } else {
+        std::str::from_utf8(unsafe { std::slice::from_raw_parts(method_pointer, method_len) })
+            .context("method must be UTF-8")
+            .map(str::to_owned)
+    };
+    let payload = if payload_len == 0 {
+        Ok(Vec::new())
+    } else if payload_len > MAX_INPUT_BYTES {
+        Err(anyhow::anyhow!("payload exceeds the 64 MiB limit"))
+    } else {
+        Ok(unsafe { std::slice::from_raw_parts(payload_pointer, payload_len) }.to_vec())
+    };
+    let result = match (method, payload) {
+        (Ok(method), Ok(payload)) => dispatch(&method, &payload),
+        (Err(error), _) | (_, Err(error)) => Err(error),
+    };
+    respond(result)
+}
+
+fn respond(result: Result<Value>) -> *mut u8 {
+    let bytes = match result {
+        Ok(data) => serde_json::to_vec(&json!({"ok": true, "data": data})),
+        Err(error) => serde_json::to_vec(&json!({"ok": false, "error": format!("{error:#}")})),
+    }
+    .unwrap_or_else(|_| b"{\"ok\":false,\"error\":\"serialization failed\"}".to_vec());
+    let mut output = Vec::with_capacity(4 + bytes.len());
+    output.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
+    output.extend_from_slice(&bytes);
+    let boxed = output.into_boxed_slice();
+    Box::into_raw(boxed) as *mut u8
+}
+
+fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
+    let payload = if payload.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(payload).context("payload must be JSON")?
+    };
+    match method {
+        "version" => Ok(json!({
+            "version": env!("CARGO_PKG_VERSION"),
+            "schemaVersion": glyphibe_core::SCHEMA_VERSION,
+            "languages": ["python", "rust", "javascript", "typescript", "tsx"],
+        })),
+        "session/new" => session_new(&payload),
+        "session/add" => session_add(&payload),
+        "session/cancel" => session_cancel(),
+        "session/finish" => session_finish(&payload),
+        "session/reset" => {
+            STATE.with(|state| *state.borrow_mut() = State::default());
+            Ok(json!({"reset": true}))
+        }
+        "graph" => with_graph(|graph| {
+            let include_evidence = payload
+                .get("includeEvidence")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            if include_evidence {
+                Ok(serde_json::to_value(graph)?)
+            } else {
+                summarize_graph(graph)
+            }
+        }),
+        "explain" => with_graph(|graph| {
+            let node = arg_str(&payload, "nodeId")?;
+            let depth = arg_u8(&payload, "depth", 2)?;
+            let language = payload
+                .get("language")
+                .and_then(Value::as_str)
+                .unwrap_or("en");
+            let explanation = glyphibe_explain::explain(graph, node, depth, language)?;
+            Ok(serde_json::to_value(explanation)?)
+        }),
+        "search" => with_graph(|graph| {
+            let query = arg_str(&payload, "query")?;
+            let limit = arg_usize(&payload, "limit", 100)?;
+            let nodes: Vec<Value> = graph
+                .search(query, limit)
+                .into_iter()
+                .map(node_ref)
+                .collect();
+            Ok(json!({"query": query, "nodes": nodes}))
+        }),
+        "neighbors" => with_graph(|graph| neighbors(graph, &payload)),
+        "impact" => with_graph(|graph| {
+            let node = arg_str(&payload, "nodeId")?;
+            let direction = direction(&payload)?;
+            let hops = arg_u8(&payload, "hops", 2)?;
+            Ok(serde_json::to_value(graph.impact(node, direction, hops)?)?)
+        }),
+        "reachable" => with_graph(|graph| {
+            let node = arg_str(&payload, "nodeId")?;
+            let direction = direction(&payload)?;
+            let hops = arg_u8(&payload, "hops", 2)?;
+            let relations = payload
+                .get("relations")
+                .and_then(Value::as_array)
+                .map(|values| {
+                    values
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .filter_map(relation)
+                        .collect::<Vec<_>>()
+                })
+                .filter(|values| !values.is_empty())
+                .unwrap_or_else(|| {
+                    vec![
+                        Relation::Calls,
+                        Relation::Imports,
+                        Relation::References,
+                        Relation::DependsOn,
+                        Relation::Implements,
+                    ]
+                });
+            Ok(serde_json::to_value(
+                graph.reachable(node, direction, hops, &relations, 50_000)?,
+            )?)
+        }),
+        "hierarchy" => with_graph(|graph| {
+            let node = arg_str(&payload, "nodeId")?;
+            let upward = payload
+                .get("upward")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            let hops = arg_u8(&payload, "hops", 6)?;
+            Ok(serde_json::to_value(graph.hierarchy(node, upward, hops)?)?)
+        }),
+        "mappings" => with_graph(|graph| {
+            let node = arg_str(&payload, "nodeId")?;
+            Ok(serde_json::to_value(graph.mappings(node)?)?)
+        }),
+        "cycles" => with_graph(|graph| Ok(json!({"cycles": glyphibe_analysis::cycles(graph)}))),
+        "resolveSelection" => with_graph(|graph| resolve_selection(graph, &payload)),
+        "knowledge/search" => {
+            let query = arg_str(&payload, "query")?;
+            let registry = glyphibe_knowledge::registry();
+            let concepts: Vec<Value> = registry
+                .search(query)
+                .into_iter()
+                .map(|concept| serde_json::to_value(concept).unwrap_or(Value::Null))
+                .collect();
+            Ok(json!({"concepts": concepts}))
+        }
+        "knowledge/path" => {
+            let id = arg_str(&payload, "conceptId")?;
+            let registry = glyphibe_knowledge::registry();
+            let path = registry.learning_path(id)?;
+            let concepts: Vec<Value> = path
+                .iter()
+                .filter_map(|concept| registry.get(concept))
+                .map(|concept| serde_json::to_value(concept).unwrap_or(Value::Null))
+                .collect();
+            Ok(json!({"path": path, "concepts": concepts}))
+        }
+        other => bail!("unknown method: {other}"),
+    }
+}
+
+fn with_graph(result: impl FnOnce(&Graph) -> Result<Value>) -> Result<Value> {
+    STATE.with(|state| {
+        let state = state.borrow();
+        let graph = state
+            .graph
+            .as_ref()
+            .context("no analyzed graph in session")?;
+        result(graph)
+    })
+}
+
+fn session_new(payload: &Value) -> Result<Value> {
+    let repository = arg_str(payload, "repository")?.to_owned();
+    let revision = payload
+        .get("revision")
+        .and_then(Value::as_str)
+        .unwrap_or("unversioned")
+        .to_owned();
+    if repository.is_empty() || repository.len() > 512 {
+        bail!("repository identity is required");
+    }
+    STATE.with(|state| {
+        let mut state = state.borrow_mut();
+        state.session = Some(Session {
+            repository,
+            revision,
+            files: Vec::new(),
+            cancel: Arc::new(AtomicBool::new(false)),
+            truncation: Vec::new(),
+        });
+        state.graph = None;
+    });
+    Ok(json!({"created": true}))
+}
+
+fn session_add(payload: &Value) -> Result<Value> {
+    let files = payload
+        .get("files")
+        .and_then(Value::as_array)
+        .context("files array is required")?;
+    STATE.with(|state| {
+        let mut state = state.borrow_mut();
+        let session = state.session.as_mut().context("create a session first")?;
+        if session.cancel.load(Ordering::Relaxed) {
+            bail!("session was cancelled");
+        }
+        let before = session.files.len();
+        let mut bytes = 0usize;
+        for file in files {
+            let path = arg_str(file, "path")?.to_owned();
+            let source = arg_str(file, "source")?.to_owned();
+            if path.len() > 4096 {
+                session
+                    .truncation
+                    .push("A repository path exceeded 4096 bytes".into());
+                continue;
+            }
+            bytes = bytes.saturating_add(source.len());
+            session.files.push(SourceFile {
+                path,
+                source,
+                crate_root: file
+                    .get("crateRoot")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+            });
+        }
+        Ok(json!({
+            "accepted": session.files.len() - before,
+            "queued": session.files.len(),
+            "bytes": bytes,
+        }))
+    })
+}
+
+fn session_cancel() -> Result<Value> {
+    STATE.with(|state| {
+        let state = state.borrow();
+        if let Some(session) = &state.session {
+            session.cancel.store(true, Ordering::Relaxed);
+        }
+    });
+    Ok(json!({"cancelled": true}))
+}
+
+fn session_finish(payload: &Value) -> Result<Value> {
+    let max_files = arg_usize(payload, "maxFiles", 20_000)?.clamp(1, 20_000);
+    let max_file_bytes = arg_u64(payload, "maxFileBytes", 2_097_152)?;
+    let max_total_bytes = arg_u64(payload, "maxTotalBytes", 268_435_456)?;
+    let max_graph_nodes = arg_usize(payload, "maxGraphNodes", 250_000)?;
+    STATE.with(|state| {
+        let mut state = state.borrow_mut();
+        let (repository, revision, files, cancel, truncation) = {
+            let session = state.session.as_mut().context("create a session first")?;
+            (
+                session.repository.clone(),
+                session.revision.clone(),
+                std::mem::take(&mut session.files),
+                session.cancel.clone(),
+                std::mem::take(&mut session.truncation),
+            )
+        };
+        let options = AnalyzeOptions {
+            cache: None,
+            max_file_bytes,
+            max_files,
+            max_total_bytes,
+            max_graph_nodes,
+            cancel: Some(cancel),
+            progress: None,
+        };
+        let mut graph = glyphibe_parser::analyze_sources(&repository, &revision, &files, &options)?;
+        glyphibe_analysis::enrich(&mut graph, 1.0);
+        glyphibe_explain::map_explanations(&mut graph);
+        for message in truncation {
+            graph.diagnostics.push(glyphibe_core::Diagnostic {
+                code: "input_truncated".into(),
+                message,
+                path: None,
+            });
+        }
+        let summary = json!({
+            "repository": graph.repository,
+            "revision": graph.revision,
+            "nodes": graph.nodes.len(),
+            "edges": graph.edges.len(),
+            "diagnostics": graph.diagnostics.len(),
+            "stats": graph.stats,
+        });
+        state.graph = Some(graph);
+        Ok(summary)
+    })
+}
+
+fn summarize_graph(graph: &Graph) -> Result<Value> {
+    let mut nodes = serde_json::Map::new();
+    for (id, node) in &graph.nodes {
+        nodes.insert(
+            id.clone(),
+            json!({
+                "id": node.id,
+                "label": node.label,
+                "kind": node.kind,
+                "level": node.level,
+                "plane": node.plane,
+                "repository": node.repository,
+                "revision": node.revision,
+                "language": node.language,
+                "source": node.source,
+                "summary": node.summary,
+                "evidence": {
+                    "kind": node.evidence.kind,
+                    "method": node.evidence.method,
+                    "sources": [],
+                    "note": "",
+                },
+                "fingerprint": node.fingerprint,
+                "tags": node.tags,
+                "knowledge": node.knowledge,
+                "change": node.change,
+            }),
+        );
+    }
+    let edges: Vec<Value> = graph
+        .edges
+        .iter()
+        .map(|edge| {
+            json!({
+                "id": edge.id,
+                "source": edge.source,
+                "target": edge.target,
+                "relation": edge.relation,
+                "stale": edge.stale,
+                "evidence": {
+                    "kind": edge.evidence.kind,
+                    "method": edge.evidence.method,
+                    "sources": [],
+                    "note": "",
+                },
+            })
+        })
+        .collect();
+    Ok(json!({
+        "schema_version": graph.schema_version,
+        "repository": graph.repository,
+        "revision": graph.revision,
+        "nodes": nodes,
+        "edges": edges,
+        "diagnostics": graph.diagnostics,
+        "stats": graph.stats,
+    }))
+}
+
+fn node_ref(node: &glyphibe_core::Node) -> Value {
+    json!({
+        "id": node.id,
+        "label": node.label,
+        "kind": node.kind,
+        "level": node.level,
+        "plane": node.plane,
+        "source": node.source,
+        "summary": node.summary,
+        "tags": node.tags,
+        "language": node.language,
+        "change": node.change,
+    })
+}
+
+fn neighbors(graph: &Graph, payload: &Value) -> Result<Value> {
+    let id = arg_str(payload, "nodeId")?;
+    if !graph.nodes.contains_key(id) {
+        bail!("unknown node");
+    }
+    let limit = arg_usize(payload, "limit", 400)?.clamp(1, 2000);
+    let mut edges = Vec::new();
+    let mut node_ids = std::collections::BTreeSet::new();
+    node_ids.insert(id.to_owned());
+    for edge in graph.edges.iter().filter(|edge| {
+        !edge.stale
+            && edge.evidence.kind != EvidenceKind::Proposed
+            && (edge.source == id || edge.target == id)
+            && graph
+                .nodes
+                .get(&edge.source)
+                .is_some_and(|node| node.change != glyphibe_core::ChangeStatus::Removed)
+            && graph
+                .nodes
+                .get(&edge.target)
+                .is_some_and(|node| node.change != glyphibe_core::ChangeStatus::Removed)
+    }) {
+        if edges.len() >= limit {
+            break;
+        }
+        edges.push(serde_json::to_value(edge)?);
+        node_ids.insert(edge.source.clone());
+        node_ids.insert(edge.target.clone());
+    }
+    let nodes: Vec<Value> = node_ids
+        .iter()
+        .filter_map(|node| graph.nodes.get(node))
+        .map(node_ref)
+        .collect();
+    Ok(json!({"nodeId": id, "nodes": nodes, "edges": edges, "truncated": edges.len() >= limit}))
+}
+
+fn resolve_selection(graph: &Graph, payload: &Value) -> Result<Value> {
+    let path = arg_str(payload, "path")?;
+    let start = arg_u64(payload, "startLine", 1)? as usize;
+    let end = arg_u64(payload, "endLine", start as u64)? as usize;
+    let mut best: Option<&glyphibe_core::Node> = None;
+    let mut file: Option<&glyphibe_core::Node> = None;
+    for node in graph.nodes.values() {
+        let Some(source) = &node.source else { continue };
+        if source.path != path || node.change == glyphibe_core::ChangeStatus::Removed {
+            continue;
+        }
+        if node.kind == glyphibe_core::NodeKind::File {
+            file = Some(node);
+        }
+        if source.start_line <= start && source.end_line >= end {
+            let span = source.end_byte.saturating_sub(source.start_byte);
+            let best_span = best
+                .and_then(|node| node.source.as_ref())
+                .map(|s| s.end_byte.saturating_sub(s.start_byte))
+                .unwrap_or(usize::MAX);
+            let preferred = matches!(
+                node.kind,
+                glyphibe_core::NodeKind::Function
+                    | glyphibe_core::NodeKind::Class
+                    | glyphibe_core::NodeKind::Block
+                    | glyphibe_core::NodeKind::Statement
+                    | glyphibe_core::NodeKind::Expression
+            );
+            let best_preferred = best.is_some_and(|node| {
+                matches!(
+                    node.kind,
+                    glyphibe_core::NodeKind::Function
+                        | glyphibe_core::NodeKind::Class
+                        | glyphibe_core::NodeKind::Block
+                        | glyphibe_core::NodeKind::Statement
+                        | glyphibe_core::NodeKind::Expression
+                )
+            });
+            if (preferred && !best_preferred) || (preferred == best_preferred && span < best_span) {
+                best = Some(node);
+            }
+        }
+    }
+    let chosen = best.or(file);
+    Ok(json!({
+        "node": chosen.map(node_ref),
+        "matched": chosen.is_some(),
+        "requested": {"path": path, "startLine": start, "endLine": end},
+    }))
+}
+
+fn relation(value: &str) -> Option<Relation> {
+    Some(match value {
+        "contains" => Relation::Contains,
+        "calls" => Relation::Calls,
+        "imports" => Relation::Imports,
+        "references" => Relation::References,
+        "depends_on" => Relation::DependsOn,
+        "implements" => Relation::Implements,
+        "maps_to" => Relation::MapsTo,
+        "has_concept" => Relation::HasConcept,
+        "verified_by" => Relation::VerifiedBy,
+        _ => return None,
+    })
+}
+
+fn direction(payload: &Value) -> Result<Direction> {
+    Ok(
+        match payload
+            .get("direction")
+            .and_then(Value::as_str)
+            .unwrap_or("downstream")
+        {
+            "upstream" => Direction::Upstream,
+            "downstream" => Direction::Downstream,
+            "both" => Direction::Both,
+            other => bail!("unknown direction: {other}"),
+        },
+    )
+}
+
+fn arg_str<'a>(value: &'a Value, key: &str) -> Result<&'a str> {
+    value
+        .get(key)
+        .and_then(Value::as_str)
+        .with_context(|| format!("{key} must be a string"))
+}
+
+fn arg_usize(value: &Value, key: &str, default: usize) -> Result<usize> {
+    match value.get(key) {
+        None => Ok(default),
+        Some(value) => value
+            .as_u64()
+            .map(|number| number as usize)
+            .with_context(|| format!("{key} must be a non-negative integer")),
+    }
+}
+
+fn arg_u64(value: &Value, key: &str, default: u64) -> Result<u64> {
+    match value.get(key) {
+        None => Ok(default),
+        Some(value) => value
+            .as_u64()
+            .with_context(|| format!("{key} must be a non-negative integer")),
+    }
+}
+
+fn arg_u8(value: &Value, key: &str, default: u8) -> Result<u8> {
+    match value.get(key) {
+        None => Ok(default),
+        Some(value) => value
+            .as_u64()
+            .and_then(|number| u8::try_from(number).ok())
+            .with_context(|| format!("{key} must fit an unsigned byte")),
+    }
+}

@@ -12,6 +12,8 @@ versions={
  'tauri':json.loads((root/'apps/desktop/src-tauri/tauri.conf.json').read_text())['version'],
  'npm':json.loads((root/'apps/desktop/package.json').read_text())['version'],
  'npm-lock':json.loads((root/'apps/desktop/package-lock.json').read_text())['packages']['']['version'],
+ 'extension':json.loads((root/'apps/extension/manifest.json').read_text())['version'],
+ 'extension-npm':json.loads((root/'apps/extension/package.json').read_text())['version'],
 }
 if len(set(versions.values()))!=1:raise SystemExit('Version mismatch: '+str(versions))
 print(json.dumps(versions))

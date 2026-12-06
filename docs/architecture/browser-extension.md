@@ -1,0 +1,110 @@
+# Browser extension architecture
+
+The extension is a presentation and transport shell around the same Rust
+analysis kernel shipped in the desktop and CLI products. There is no second
+parser or graph implementation in TypeScript.
+
+```
+GitHub page ──content script──▶ service worker ──▶ panel
+                                    │                │
+                         GitHub REST │                │ JSON ABI
+                                    ▼                ▼
+                              api.github.com   dedicated Web Worker
+                                                    │
+                                              glyphibe_browser.wasm
+                                         (shared parser/analysis/explain)
+```
+
+## Boundaries
+
+| Boundary | Native products | Browser extension |
+| --- | --- | --- |
+| `SourceProvider` | filesystem, bounded scan, SQLite cache | GitHub page DOM / REST/raw fetch, IndexedDB |
+| `ParserBackend` | Tree-sitter native | Tree-sitter compiled to WebAssembly |
+| `GraphStore` | external SQLite | WASM linear memory, one graph per worker |
+| `AnalysisSession` | process lifetime | worker lifetime; termination cancels |
+| UI | Tauri desktop | MV3 side panel (React 19 + Sigma) |
+
+## Rust kernel (`crates/glyphibe-browser`)
+
+The crate depends on `glyphibe-core`, `glyphibe-parser` (without the `fs`
+feature), `glyphibe-analysis`, `glyphibe-explain` and `glyphibe-knowledge`. It is
+built for `wasm32-unknown-unknown` as a `cdylib` plus `rlib` for tests.
+
+The C ABI is deliberately small:
+
+- `gb_alloc(len)` / `gb_free(ptr, len)` – caller-owned request and method
+  buffers.
+- `gb_release(ptr)` – frees a length-prefixed response allocated by the kernel.
+- `gb_call(method_ptr, method_len, payload_ptr, payload_len)` – dispatches one
+  JSON request and returns a 4-byte little-endian length followed by UTF-8 JSON
+  `{ok, data}` or `{ok, error}`.
+
+Methods: `version`, `session/new`, `session/add`, `session/cancel`,
+`session/finish`, `session/reset`, `graph`, `explain`, `search`, `neighbors`,
+`impact`, `reachable`, `hierarchy`, `mappings`, `cycles`, `resolveSelection`,
+`knowledge/search`, `knowledge/path`. Requests are capped at 64 MiB; analysis
+budgets default to 20,000 files, 2 MiB per file, 256 MiB total and 250,000 graph
+nodes, while the panel asks for 2,000 files and 268 MiB total.
+
+`session/finish` calls the same `glyphibe_parser::analyze_sources` pipeline used
+by native tests, then `glyphibe_analysis::enrich` and
+`glyphibe_explain::map_explanations`. `crates/glyphibe-browser/tests/parity.rs`
+runs the portable pipeline and the native filesystem pipeline over
+`tests/fixtures/python` and compares node signatures and deterministic edges.
+Structural Louvain cluster memberships are excluded from parity because their
+numbering is not stable across runs.
+
+## Worker protocol
+
+`kernel.worker.ts` is a module Web Worker. It fetches `kernel.wasm` relative to
+its own URL, instantiates it with no imports and serves one request at a time.
+`kernel-client.ts` serializes calls from the panel, records per-method
+timings and recovers from a crashed worker.
+
+Cancellation terminates the worker. That drops the session, the graph and all
+retained source in one step; a subsequent call lazily creates a fresh worker and
+loads the WASM again. This also covers MV3 service-worker suspension: the
+analysis state lives in the panel document and the kernel worker, not in the
+suspended background worker.
+
+## Service worker and content script
+
+- `background.ts` is the only component that talks to GitHub. It owns the
+  session token, validates it against `/user`, fetches repository metadata,
+  recursive trees and file contents, enforces budgets and writes the cache.
+- `content.ts` runs on `github.com`. It detects repository, directory and file
+  contexts, reads rendered code and line-number columns, maps the current
+  selection to a line range and reports context to the service worker. It
+  observes Turbo navigation and re-rendered line DOM without reloading the page.
+  It highlights selected spans with a temporary class and never inserts source
+  into the panel.
+- The panel requests the active context, fetches a `SourceBundle`, feeds files
+  to the kernel in batches of 40, indexes the returned summary, resolves the
+  selected node by smallest covering span and renders explanation, structure,
+  trace and learning views.
+
+## Cache layout
+
+IndexedDB database `glyphibe`, store `entries`, key path `key`. Keys are
+`owner/repo@revision#scope`; entries record owner, repo, revision, visibility,
+bytes, update time and persistence. Public bundles may be written after a
+successful analysis (under 16 MiB source). Private bundles are rejected unless
+persistent private cache is explicitly enabled. Token change, token clear,
+cache purge, disabling persistence and startup with persistence off remove
+private entries. There is no cross-account reuse.
+
+## Security checks
+
+- Token storage: `chrome.storage.session` with
+  `TRUSTED_CONTEXTS` access; sent only as a bearer header to `api.github.com`.
+- Token display: SHA-256 fingerprint prefix and account label only.
+- No GitHub cookies are read and no page session is reused; the extension never
+  issues authenticated requests on behalf of the page's session cookie.
+- Source fetching is limited to the repository and revision in the reported
+  context. Redirects are not followed for knowledge imports; repository API
+  requests use fixed hosts.
+- Analyzed source is data. It is never executed, imported, installed or
+  interpreted as instructions.
+- Content Security Policy: `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'`.
+- No telemetry, analytics, remote code or third-party endpoints.

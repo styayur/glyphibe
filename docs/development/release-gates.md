@@ -1,4 +1,36 @@
-# v1.0.0 release gates
+# Release gates
+
+## v1.2.0 browser extension and shared kernel
+
+Evidence snapshot on 2026-12-06 from branch `release/v1.2.0`. Details and exact
+commands are in the [extension acceptance record](extension-acceptance.md),
+[performance report](../benchmarks/extension-performance.md) and
+[architecture](../architecture/browser-extension.md). `NOT_EXECUTED` and
+`NOT_VERIFIED` are not passes.
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| One Rust kernel, no TypeScript reimplementation | Verified | `crates/glyphibe-browser` depends on core/parser/analysis/explain/knowledge; WASM ABI `gb_alloc`/`gb_free`/`gb_release`/`gb_call`; 18 Graph API methods |
+| Browser/native analysis parity | Verified | `cargo test -p glyphibe-browser --test parity` passes on `tests/fixtures/python`; non-deterministic Louvain memberships excluded and documented |
+| WASM artifact loads outside a browser | Verified | `scripts/wasm-smoke.mjs`: schema 1, session, graph, explanation, search, neighbors, cycles, call edges, reset |
+| Extension typecheck, lint, unit tests, build | Verified | `tsc`, ESLint, Vitest 4/4, esbuild side panel 696.4 kB with 5,913,274-byte WASM |
+| Function Lens on a real GitHub page | Verified in Playwright Chromium 159 | Selection resolves `calculate`, source highlight, depth switch, Structure trace and Learn; 12.5 s test |
+| Turbo client-side navigation | Verified | Tree → blob without document reload |
+| Offline and rate-limit states | Verified | Offline repository request and exhausted-anonymous-quota error observed |
+| Repository-wide cancel/resume | NOT_VERIFIED | Attempt at 18:12 local hit the exhausted anonymous API quota; see acceptance record |
+| Private repository denial and authorized fetch | NOT_EXECUTED | No authorized private repository or token was supplied |
+| Token UX (store, fingerprint, forget) | NOT_EXECUTED | `GLYPHIBE_TEST_PAT` was not supplied; DOM/page token absence assertion not run |
+| Account switch, revoked/expired token, cross-account cache isolation | NOT_EXECUTED | Requires real credentials; code review only |
+| Manual install and native side panel in branded Chrome | NOT_EXECUTED | Chrome 137+ ignores `--load-extension`; automation uses the panel document as a tab |
+| Extension install/upgrade/reinstall lifecycle | NOT_EXECUTED | Not automatable here |
+| Browser performance baseline | Measured | Five runs: shell p50 90 ms/p95 177 ms, file analysis p50 119 ms/p95 120 ms, retarget p50 122 ms/p95 389 ms; environment-bound |
+| Idle CPU and memory | NOT_EXECUTED | Not instrumented |
+| Hostile repository input against the DOM reader | NOT_EXECUTED | Shared parser/path boundaries tested natively; DOM reader not fuzzed |
+| Dependency and license notices for the zip | Verified | Zip contains manifest at root, LICENSE, THIRD_PARTY_NOTICES; npm audit scope covers desktop lock, extension runtime packages are already inventoried |
+| Native desktop/CLI/MCP regressions | Pending final run | Rust workspace tests and Clippy recorded below when complete |
+| Extension re-download and SHA-256 check | Pending | Performed after upload; checksums recorded in the release notes |
+
+## v1.0.0 release gates
 
 Prepublication evidence snapshot on 2026-10-28: implementation is in
 [PR #1](https://github.com/styayur/glyphibe/pull/1). This checked-in ledger records

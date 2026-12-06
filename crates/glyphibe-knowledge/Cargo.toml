@@ -4,14 +4,18 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = ["imports"]
+imports = ["dep:reqwest", "dep:url", "dep:tempfile"]
+
 [dependencies]
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-reqwest = { workspace = true, features = ["blocking", "json", "rustls"] }
-url = "2"
-tempfile = "3"
+reqwest = { workspace = true, features = ["blocking", "json", "rustls"], optional = true }
+url = { version = "2", optional = true }
+tempfile = { version = "3", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
