@@ -9,6 +9,9 @@ if [ -z "$include" ]; then
   echo "tree-sitter-language wasm headers not found; run cargo fetch first" >&2
   exit 1
 fi
+if command -v cygpath >/dev/null 2>&1; then
+  include="$(cygpath -m "$include")"
+fi
 export CC="$sdk/bin/clang"
 export AR="$sdk/bin/llvm-ar"
 export CFLAGS_wasm32_unknown_unknown="-isystem $include"

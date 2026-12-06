@@ -28,12 +28,19 @@ copied from the actual runs. Empty or `NOT_EXECUTED` cells are not passes.
 | Unit tests | `npm test` | 1 file, 4 tests passed (edge indexing, node resolution, deterministic projection, cluster projection) |
 | Build | `npm run build` | Passed; 696.4 kB side panel, WASM 5,913,274 bytes |
 | Package | `npm run package` | `Glyphibe-1.2.0-chrome-extension.zip` with manifest at root plus LICENSE and THIRD_PARTY_NOTICES |
-| Function Lens | Playwright `explains a selected function...` | Passed (12.5 s): calculate selected from lines 4–7, source highlight, depth switch, Structure → factorial, Explain retarget, Trace, Learn |
-| Turbo navigation | `tracks client-side navigation without a reload` | Passed (3.9 s): tree → blob without document reload |
-| Offline retry | `offline repository fetch reports a retryable failure` | Passed (4.2 s): offline repository request surfaces "could not be reached" and a Retry button |
-| Packaged version | `settings expose the packaged version` | Passed: Settings shows `Glyphibe 1.2.0` |
+| Function Lens | Playwright `explains a selected function...` | Passed (3.9 s on the post-fix re-run, 12.5 s on the first cold run): calculate selected from lines 4–7, source highlight, depth switch, Structure → factorial, Explain retarget, Trace, Learn |
+| Turbo navigation | `tracks client-side navigation without a reload` | Passed (3.5 s): tree → blob without document reload |
+| Offline retry | `offline repository fetch reports a retryable failure` | Passed (3.4 s): offline repository request surfaces "could not be reached" and a Retry button |
+| Packaged version | `settings expose the packaged version` | Passed (1.0 s): Settings shows `Glyphibe 1.2.0` |
 | Rate-limit handling | `exhausted anonymous quota surfaces the rate-limit error` | Passed while the anonymous quota was exhausted: repository analysis reported the rate-limit error |
 | Screenshots | `node scripts/capture.mjs` | Captured `docs/images/extension-explain.png`, `extension-structure.png`, `extension-github.png` from the packaged extension on the real page |
+
+Post-fix re-run on 2026-12-06 at 19:31 local after rebuilding the WASM and
+`dist`: 4 passed, 5 skipped (repository scope, token mode, private denial,
+private fetch and rate-limit gating, all enabled only by environment
+variables). CI executes the same four un-gated tests on ubuntu-latest under
+Xvfb.
+
 
 ## Repository scope
 
@@ -74,6 +81,11 @@ automation. They are not failures and not passes.
 
 ## Known limitations found during acceptance
 
+- GitHub's selection object can report empty text for a range created inside
+  code rows even though the range itself contains the selected lines. The first
+  CI E2E run fell back to file scope because `Selection.toString()` returned
+  `""` while `Range.toString()` returned `calculate`. The content script and the
+  E2E selector now read the range text; the re-run above exercises that path.
 - Branded Chrome cannot be automated with `--load-extension` since Chrome 137;
   the same bundled Chromium engine is used instead.
 - GitHub's line DOM is not a stable API. The content script supports the current

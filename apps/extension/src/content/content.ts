@@ -183,7 +183,7 @@ function selectedLines(): SelectionInfo | null {
   if (anchor === null && focus === null) return null;
   const start = Math.min(anchor ?? focus!, focus ?? anchor!);
   const end = Math.max(anchor ?? focus!, focus ?? anchor!);
-  return { startLine: start, endLine: end, text: selection.toString().slice(0, 20_000) };
+  return { startLine: start, endLine: end, text: range.toString().slice(0, 20_000) };
 }
 
 function languageFor(path: string | null, embeddedLanguage: string | null): string | null {

@@ -2,7 +2,7 @@
 // Real Chrome acceptance for the packaged extension (dist/). The side-panel
 // document is driven as an extension tab because Chrome exposes no automation
 // surface for the native side panel surface itself.
-import { expect, test } from "./fixtures";
+import { expect, selectLines, test } from "./fixtures";
 
 const BLOB_URL =
   process.env.GLYPHIBE_E2E_FILE ??
@@ -21,43 +21,9 @@ async function openGitHubFile(context: import("@playwright/test").BrowserContext
   return page;
 }
 
-async function selectAndConfirm(page: import("@playwright/test").Page, start: number, end: number) {
-  // GitHub can replace the code DOM while hydrating a Turbo page; a selection
-  // made against the replaced nodes disappears. Keep selecting until it sticks.
-  await expect
-    .poll(
-      async () => {
-        await selectRows(page, start, end);
-        return page.evaluate(() => window.getSelection()?.toString() ?? "");
-      },
-      { timeout: 30_000 },
-    )
-    .toContain("calculate");
-  await page.waitForTimeout(400);
-}
-
-async function selectRows(page: import("@playwright/test").Page, start: number, end: number) {
-  await page.evaluate(
-    ({ start, end }) => {
-      const rows = [...document.querySelectorAll<HTMLElement>(".react-code-lines .react-file-line")];
-      const first = rows[start - 1];
-      const last = rows[end - 1];
-      if (!first || !last) throw new Error("code rows not rendered");
-      const range = document.createRange();
-      range.setStart(first, 0);
-      range.setEnd(last, last.childNodes.length);
-      const selection = window.getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-      document.dispatchEvent(new Event("selectionchange"));
-    },
-    { start, end },
-  );
-}
-
 test("explains a selected function, retargets, and exposes structure, trace and learn", async ({ context, extensionId }) => {
   const page = await openGitHubFile(context);
-  await selectAndConfirm(page, 4, 7);
+  await selectLines(page, 4, 7);
 
   const panel = await openPanel(context, extensionId);
   await expect(panel.locator(".breadcrumb")).toContainText("main.py", { timeout: 60_000 });
@@ -95,7 +61,7 @@ test("explains a selected function, retargets, and exposes structure, trace and 
 
 test("tracks client-side navigation without a reload", async ({ context, extensionId }) => {
   const page = await openGitHubFile(context);
-  await selectAndConfirm(page, 4, 7);
+  await selectLines(page, 4, 7);
   await page.evaluate(() => {
     (window as unknown as { __glyphibeSpa: boolean }).__glyphibeSpa = true;
   });
@@ -122,7 +88,7 @@ test("tracks client-side navigation without a reload", async ({ context, extensi
 test("repository-wide analysis runs, cancels and resumes", async ({ context, extensionId }) => {
   test.skip(process.env.GLYPHIBE_REPO_E2E !== "1", "Requires available GitHub API quota (GLYPHIBE_REPO_E2E=1)");
   const page = await openGitHubFile(context);
-  await selectAndConfirm(page, 4, 7);
+  await selectLines(page, 4, 7);
   const panel = await openPanel(context, extensionId);
   await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
 
@@ -244,7 +210,7 @@ test("reads an authorized private repository and keeps its cache session-only", 
 
 test("offline repository fetch reports a retryable failure", async ({ context, extensionId }) => {
   const page = await openGitHubFile(context);
-  await selectAndConfirm(page, 4, 7);
+  await selectLines(page, 4, 7);
   const panel = await openPanel(context, extensionId);
   await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
 
@@ -258,7 +224,7 @@ test("offline repository fetch reports a retryable failure", async ({ context, e
 test("exhausted anonymous quota surfaces the rate-limit error", async ({ context, extensionId }) => {
   test.skip(process.env.GLYPHIBE_RATE_E2E !== "1", "Run while the anonymous GitHub API quota is exhausted");
   const page = await openGitHubFile(context);
-  await selectAndConfirm(page, 4, 7);
+  await selectLines(page, 4, 7);
   const panel = await openPanel(context, extensionId);
   await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
   await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();

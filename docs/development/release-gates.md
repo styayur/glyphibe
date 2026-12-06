@@ -14,7 +14,7 @@ commands are in the [extension acceptance record](extension-acceptance.md),
 | Browser/native analysis parity | Verified | `cargo test -p glyphibe-browser --test parity` passes on `tests/fixtures/python`; non-deterministic Louvain memberships excluded and documented |
 | WASM artifact loads outside a browser | Verified | `scripts/wasm-smoke.mjs`: schema 1, session, graph, explanation, search, neighbors, cycles, call edges, reset |
 | Extension typecheck, lint, unit tests, build | Verified | `tsc`, ESLint, Vitest 4/4, esbuild side panel 696.4 kB with 5,913,274-byte WASM |
-| Function Lens on a real GitHub page | Verified in Playwright Chromium 159 | Selection resolves `calculate`, source highlight, depth switch, Structure trace and Learn; 12.5 s test |
+| Function Lens on a real GitHub page | Verified in Playwright Chromium 159 | Selection resolves `calculate`, source highlight, depth switch, Structure trace and Learn; 3.9 s post-fix re-run (12.5 s first run) |
 | Turbo client-side navigation | Verified | Tree → blob without document reload |
 | Offline and rate-limit states | Verified | Offline repository request and exhausted-anonymous-quota error observed |
 | Repository-wide cancel/resume | NOT_VERIFIED | Attempt at 18:12 local hit the exhausted anonymous API quota; see acceptance record |
@@ -23,7 +23,7 @@ commands are in the [extension acceptance record](extension-acceptance.md),
 | Account switch, revoked/expired token, cross-account cache isolation | NOT_EXECUTED | Requires real credentials; code review only |
 | Manual install and native side panel in branded Chrome | NOT_EXECUTED | Chrome 137+ ignores `--load-extension`; automation uses the panel document as a tab |
 | Extension install/upgrade/reinstall lifecycle | NOT_EXECUTED | Not automatable here |
-| Browser performance baseline | Measured | Five runs: shell p50 90 ms/p95 177 ms, file analysis p50 119 ms/p95 120 ms, retarget p50 122 ms/p95 389 ms; environment-bound |
+| Browser performance baseline | Measured | Ten runs: shell p50 72 ms/p95 169 ms, file analysis p50 73 ms/p95 90 ms, retarget p50 117 ms/p95 149 ms on the post-fix run; environment-bound |
 | Idle CPU and memory | NOT_EXECUTED | Not instrumented |
 | Hostile repository input against the DOM reader | NOT_EXECUTED | Shared parser/path boundaries tested natively; DOM reader not fuzzed |
 | Dependency and license notices for the zip | Verified | Zip contains manifest at root, LICENSE, THIRD_PARTY_NOTICES; npm audit scope covers desktop lock, extension runtime packages are already inventoried |

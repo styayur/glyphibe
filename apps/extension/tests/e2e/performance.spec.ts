@@ -2,7 +2,7 @@
 // Records browser timings for the packaged extension. Numbers are written to
 // the Playwright output directory and are environment-bound, not targets.
 import { writeFile } from "node:fs/promises";
-import { expect, test } from "./fixtures";
+import { expect, selectLines, test } from "./fixtures";
 
 const BLOB_URL =
   process.env.GLYPHIBE_E2E_FILE ??
@@ -14,37 +14,12 @@ function percentile(values: number[], fraction: number): number {
   return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(fraction * sorted.length) - 1))];
 }
 
-async function selectRows(page: import("@playwright/test").Page, start: number, end: number) {
-  await page.evaluate(
-    ({ start, end }) => {
-      const rows = [...document.querySelectorAll<HTMLElement>(".react-code-lines .react-file-line")];
-      const first = rows[start - 1];
-      const last = rows[end - 1];
-      if (!first || !last) throw new Error("code rows not rendered");
-      const range = document.createRange();
-      range.setStart(first, 0);
-      range.setEnd(last, last.childNodes.length);
-      const selection = window.getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-      document.dispatchEvent(new Event("selectionchange"));
-    },
-    { start, end },
-  );
-}
-
 test("records panel, analysis and retarget timings", async ({ context, extensionId }, testInfo) => {
   test.skip(process.env.GLYPHIBE_PERF_E2E !== "1", "Performance sampling is a local run (GLYPHIBE_PERF_E2E=1)");
   const page = await context.newPage();
   await page.goto(BLOB_URL, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".react-code-lines .react-file-line", { timeout: 60_000 });
-  await selectRows(page, 4, 7);
-  // GitHub hydrates and replaces code nodes after load; keep selecting until the
-  // DOM selection survives long enough for the content script to report it.
-  await expect
-    .poll(async () => page.evaluate(() => window.getSelection()?.toString() ?? ""), { timeout: 30_000 })
-    .toContain("calculate");
-  await page.waitForTimeout(500);
+  await selectLines(page, 4, 7);
 
   const shell: number[] = [];
   const analysis: number[] = [];

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { test as base, chromium, type BrowserContext } from "@playwright/test";
+import { expect, test as base, chromium, type BrowserContext } from "@playwright/test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -32,4 +32,42 @@ export const test = base.extend<{ context: BrowserContext; extensionId: string }
   },
 });
 
-export { expect } from "@playwright/test";
+export { expect };
+
+export async function selectLines(
+  page: import("@playwright/test").Page,
+  start: number,
+  end: number,
+  expected = "calculate",
+): Promise<void> {
+  await page.bringToFront();
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      await page.evaluate(
+        ({ start, end }) => {
+          const rows = [...document.querySelectorAll<HTMLElement>(".react-code-lines .react-file-line")];
+          const first = rows[start - 1];
+          const last = rows[end - 1];
+          if (!first || !last) throw new Error("code rows not rendered");
+          const range = document.createRange();
+          range.setStart(first, 0);
+          range.setEnd(last, last.childNodes.length);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+          document.dispatchEvent(new Event("selectionchange"));
+        },
+        { start, end },
+      );
+      await expect
+        .poll(async () => page.evaluate(() => document.getSelection()?.getRangeAt(0)?.toString() ?? ""), { timeout: 6_000 })
+        .toContain(expected);
+      // Let the content script publish the selection before the panel opens.
+      await page.waitForTimeout(500);
+      return;
+    } catch {
+      // GitHub may be replacing nodes while hydrating; reselect.
+    }
+  }
+  throw new Error("could not keep a code selection on the GitHub page");
+}

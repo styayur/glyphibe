@@ -24,15 +24,26 @@ stable live GitHub page; CI runs the functional E2E suite instead.
 
 ## Results
 
+First run:
+
 | Measure | p50 | p95 | Samples |
 | --- | --- | --- | --- |
 | Panel shell visible | 90 ms | 177 ms | 177, 121, 90, 73, 88 |
 | File analysis ready (cold worker each run) | 119 ms | 120 ms | 120, 120, 119, 89, 116 |
 | Structure → explanation retarget | 122 ms | 389 ms | 389, 104, 138, 122, 115 |
 
+Re-run later on the same day, after rebuilding the kernel and extension with the
+range-selection fix, five fresh samples:
+
+| Measure | p50 | p95 | Samples |
+| --- | --- | --- | --- |
+| Panel shell visible | 72 ms | 169 ms | 169, 74, 64, 72, 61 |
+| File analysis ready (cold worker each run) | 73 ms | 90 ms | 90, 68, 73, 87, 69 |
+| Structure → explanation retarget | 117 ms | 149 ms | 149, 134, 103, 95, 117 |
+
 For this 36-line fixture the warm analysis target (<300 ms) and cold UI target
 (<1 s) are met with large margin, and the explanation target (<500 ms) is met for
-all five samples. These numbers do not generalize to large repositories. A
+all ten samples. These numbers do not generalize to large repositories. A
 repository-wide run fetches over the network and parses up to 2,000 files; its
 duration depends on GitHub, file count and machine load.
 
