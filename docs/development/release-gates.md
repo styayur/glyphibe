@@ -27,8 +27,8 @@ commands are in the [extension acceptance record](extension-acceptance.md),
 | Idle CPU and memory | NOT_EXECUTED | Not instrumented |
 | Hostile repository input against the DOM reader | NOT_EXECUTED | Shared parser/path boundaries tested natively; DOM reader not fuzzed |
 | Dependency and license notices for the zip | Verified | Zip contains manifest at root, LICENSE, THIRD_PARTY_NOTICES; npm audit scope covers desktop lock, extension runtime packages are already inventoried |
-| Native desktop/CLI/MCP regressions | Pending final run | Rust workspace tests and Clippy recorded below when complete |
-| Extension re-download and SHA-256 check | Pending | Performed after upload; checksums recorded in the release notes |
+| Native desktop/CLI/MCP regressions | Verified | Local `cargo fmt --check`, full-workspace Clippy and workspace tests passed on `a566fd4` (one network test ignored); hosted CI Rust matrix (ubuntu, macos, windows) and the Windows desktop build passed in run 47645852094 |
+| Extension re-download and SHA-256 check | Verified | Release v1.2.0: all 10 assets re-downloaded; `SHA256SUMS` matched its trusted local SHA-256 `416ab0ed…65882fc`, all 9 checksum records verified, and `verify_release_assets.py` passed the inventory, provenance, archive members and an offline CLI query on the downloaded executable |
 
 ## v1.0.0 release gates
 

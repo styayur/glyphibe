@@ -35,6 +35,14 @@ copied from the actual runs. Empty or `NOT_EXECUTED` cells are not passes.
 | Rate-limit handling | `exhausted anonymous quota surfaces the rate-limit error` | Passed while the anonymous quota was exhausted: repository analysis reported the rate-limit error |
 | Screenshots | `node scripts/capture.mjs` | Captured `docs/images/extension-explain.png`, `extension-structure.png`, `extension-github.png` from the packaged extension on the real page |
 
+Hosted CI on the merged tree `a566fd4` passed the browser-extension job
+(run [47645852094](https://github.com/styayur/glyphibe/actions/runs/47645852094/job/146070523456)):
+WASM build with wasi-sdk 34, browser/native parity, extension typecheck, lint,
+Vitest, esbuild and the four Playwright E2E tests under Xvfb. The packaged
+release zip `Glyphibe-1.2.0-chrome-extension.zip` (1,042,637 bytes, SHA-256
+`afb0706f…d198165`) was re-downloaded from Release v1.2.0 and matched the local
+checksum.
+
 Post-fix re-run on 2026-12-06 at 19:31 local after rebuilding the WASM and
 `dist`: 4 passed, 5 skipped (repository scope, token mode, private denial,
 private fetch and rate-limit gating, all enabled only by environment
