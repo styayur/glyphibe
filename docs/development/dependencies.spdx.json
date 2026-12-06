@@ -3,12 +3,12 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Glyphibe locked dependency inventory",
-  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/6d89af4301126c467428845cc118c1120db509c851cd1a92e91320518d03d3f4",
+  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/729d5335e12f7408b40f3aeeea56c8edaf75c8f801bcf831fe5a807337820836",
   "creationInfo": {
     "creators": [
       "Tool: glyphibe-audit-dependencies-1"
     ],
-    "created": "2026-12-06T11:33:29Z"
+    "created": "2026-12-06T11:48:43Z"
   },
   "packages": [
     {
@@ -6583,10 +6583,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-d4a4700c88d8e5329491c96c",
+      "SPDXID": "SPDXRef-420a991cd0d9747701a44d16",
       "name": "pin-project-lite",
-      "versionInfo": "0.2.18",
-      "downloadLocation": "https://crates.io/api/v1/crates/pin-project-lite/0.2.18/download",
+      "versionInfo": "0.2.19",
+      "downloadLocation": "https://crates.io/api/v1/crates/pin-project-lite/0.2.19/download",
       "filesAnalyzed": false,
       "licenseDeclared": "Apache-2.0 OR MIT",
       "licenseConcluded": "Apache-2.0",
@@ -6595,14 +6595,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:cargo/pin-project-lite@0.2.18"
+          "referenceLocator": "pkg:cargo/pin-project-lite@0.2.19"
         }
       ],
       "comment": "Scope=normal; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+          "checksumValue": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
         }
       ]
     },
@@ -20336,7 +20336,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -24041,7 +24041,7 @@
     {
       "spdxElementId": "SPDXRef-8c527eaa3590dc86a0ab9a80",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-8c527eaa3590dc86a0ab9a80",
@@ -24451,7 +24451,7 @@
     {
       "spdxElementId": "SPDXRef-911a9f78d81591484592edb2",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-911a9f78d81591484592edb2",
@@ -24806,7 +24806,7 @@
     {
       "spdxElementId": "SPDXRef-12ef3684638b8a5c808e8d46",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-c9f80b15c4e9a074fb22b2fa",
@@ -24926,7 +24926,7 @@
     {
       "spdxElementId": "SPDXRef-6482374db8bf03fa53350bcb",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-6482374db8bf03fa53350bcb",
@@ -24986,7 +24986,7 @@
     {
       "spdxElementId": "SPDXRef-5710c277853dffdc33663d63",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-5710c277853dffdc33663d63",
@@ -26801,7 +26801,7 @@
     {
       "spdxElementId": "SPDXRef-e5f9f7821890895f8c966590",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-e5f9f7821890895f8c966590",
@@ -27016,7 +27016,7 @@
     {
       "spdxElementId": "SPDXRef-4539f72ba6882471f96f68c8",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-4539f72ba6882471f96f68c8",
@@ -27281,7 +27281,7 @@
     {
       "spdxElementId": "SPDXRef-fad7fb02f72fb0d73d93f500",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-fad7fb02f72fb0d73d93f500",
@@ -29701,7 +29701,7 @@
     {
       "spdxElementId": "SPDXRef-6e2829cb597771a7b2df4498",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-6e2829cb597771a7b2df4498",
@@ -29731,7 +29731,7 @@
     {
       "spdxElementId": "SPDXRef-36c5c8e3aaa4261a674d1659",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-36c5c8e3aaa4261a674d1659",
@@ -29756,7 +29756,7 @@
     {
       "spdxElementId": "SPDXRef-45a043b2b595c7074fe493b7",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-45a043b2b595c7074fe493b7",
@@ -29936,7 +29936,7 @@
     {
       "spdxElementId": "SPDXRef-ad91ca4384d614f8a6ff81ed",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-ad91ca4384d614f8a6ff81ed",
@@ -29971,7 +29971,7 @@
     {
       "spdxElementId": "SPDXRef-40d8eb187624bef989182369",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-40d8eb187624bef989182369",
@@ -30016,7 +30016,7 @@
     {
       "spdxElementId": "SPDXRef-b9dbe0667f679910dd697cfd",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-d4a4700c88d8e5329491c96c"
+      "relatedSpdxElement": "SPDXRef-420a991cd0d9747701a44d16"
     },
     {
       "spdxElementId": "SPDXRef-b9dbe0667f679910dd697cfd",

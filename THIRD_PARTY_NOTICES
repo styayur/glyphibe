@@ -1870,7 +1870,7 @@ cargo:phf_shared@0.14.0
   Scope: normal
   Notice: third-party/licenses/0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38.txt (upstream LICENSE)
 
-cargo:pin-project-lite@0.2.18
+cargo:pin-project-lite@0.2.19
   Declared: Apache-2.0 OR MIT; selected: Apache-2.0
   Source: https://github.com/taiki-e/pin-project-lite
   Scope: normal

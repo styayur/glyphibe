@@ -2,12 +2,12 @@
   "schema_version": 1,
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "95fafb77ce29731fb5686b0df1380701b8f7e16a559ef8e1ed1190f246ad6a74",
+    "Cargo.lock": "21e65ac3666a47c19ca7721935e6dd1babf75e7b892c1f7a56622cbe8efee7ab",
     "apps/desktop/package-lock.json": "ec939c64999c5cd47d47f28e404dfbd5707388704acf3639b3ce66bddcf9fcfc"
   },
   "input_sha256": {
     "Cargo.toml": "d342686e7c0c6864d7fbd77c2008d34f9cc618348b157d5f47a3f1ed0bd88974",
-    "Cargo.lock": "95fafb77ce29731fb5686b0df1380701b8f7e16a559ef8e1ed1190f246ad6a74",
+    "Cargo.lock": "21e65ac3666a47c19ca7721935e6dd1babf75e7b892c1f7a56622cbe8efee7ab",
     "apps/desktop/src-tauri/Cargo.toml": "f41791ba5b642acf856451ed876a6b2c05935174b3518cb20b3dd8e6af19011b",
     "apps/desktop/package.json": "6d839a540be58633b42f9a2cf1056e16013b5b2f2b8e12d44bda0bb45d0a118a",
     "apps/desktop/package-lock.json": "ec939c64999c5cd47d47f28e404dfbd5707388704acf3639b3ce66bddcf9fcfc",
@@ -9696,13 +9696,13 @@
     {
       "ecosystem": "cargo",
       "name": "pin-project-lite",
-      "version": "0.2.18",
+      "version": "0.2.19",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/taiki-e/pin-project-lite",
-      "download": "https://crates.io/api/v1/crates/pin-project-lite/0.2.18/download",
+      "download": "https://crates.io/api/v1/crates/pin-project-lite/0.2.19/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+        "value": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
       },
       "scopes": [
         "normal"
@@ -9716,7 +9716,7 @@
       ],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:pin-project-lite@0.2.18",
+      "id": "cargo:pin-project-lite@0.2.19",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
