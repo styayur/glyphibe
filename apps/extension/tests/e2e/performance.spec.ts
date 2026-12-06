@@ -34,10 +34,17 @@ async function selectRows(page: import("@playwright/test").Page, start: number, 
 }
 
 test("records panel, analysis and retarget timings", async ({ context, extensionId }, testInfo) => {
+  test.skip(process.env.GLYPHIBE_PERF_E2E !== "1", "Performance sampling is a local run (GLYPHIBE_PERF_E2E=1)");
   const page = await context.newPage();
   await page.goto(BLOB_URL, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".react-code-lines .react-file-line", { timeout: 60_000 });
   await selectRows(page, 4, 7);
+  // GitHub hydrates and replaces code nodes after load; keep selecting until the
+  // DOM selection survives long enough for the content script to report it.
+  await expect
+    .poll(async () => page.evaluate(() => window.getSelection()?.toString() ?? ""), { timeout: 30_000 })
+    .toContain("calculate");
+  await page.waitForTimeout(500);
 
   const shell: number[] = [];
   const analysis: number[] = [];

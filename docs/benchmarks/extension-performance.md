@@ -4,6 +4,8 @@ Measured on 2026-12-06 with the packaged extension (`apps/extension/dist`,
 version 1.2.0) in Playwright's bundled Chromium 159 on Windows 10.0.26300 x64.
 Artifact: `apps/extension/test-results/performance-records-panel-analysis-and-retarget-timings/performance.json`,
 produced by `tests/e2e/performance.spec.ts` and retained from the actual run.
+The sampling test is opt-in locally (`GLYPHIBE_PERF_E2E=1`) because it needs a
+stable live GitHub page; CI runs the functional E2E suite instead.
 
 ## Method
 
