@@ -46,9 +46,9 @@ Artifacts:
   SHA-256 while retaining each package's original source location.
 
 The final local refresh after the v1.2.0 extension and frontend dependency
-updates contains **793 packages (528 Cargo, 265 npm), 434 referenced notice
+updates contains **790 packages (528 Cargo, 262 npm), 433 referenced notice
 texts, and zero unknown/disallowed license or missing-notice failures**. The
-referenced text occupies 1,423,497 bytes. `--check` passed against the final input hashes. These
+referenced text occupies 1,448,565 bytes. `--check` passed against the final input hashes. These
 figures describe this dependency snapshot and must be regenerated after changes.
 
 Some upstream packages omit a file named LICENSE. Recovery is recorded rather

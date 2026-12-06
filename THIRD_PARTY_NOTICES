@@ -3779,91 +3779,91 @@ npm:@rolldown/binding-android-arm-eabi@1.3.4
   Source: https://www.npmjs.com/package/@rolldown/binding-android-arm-eabi/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-android-arm64@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-android-arm64/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-darwin-arm64@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-darwin-arm64/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-darwin-x64@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-darwin-x64/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-freebsd-x64@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-freebsd-x64/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-linux-arm-gnueabihf@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-linux-arm-gnueabihf/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-linux-arm64-gnu@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-linux-arm64-gnu/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-linux-arm64-musl@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-linux-arm64-musl/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-linux-ppc64-gnu@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-linux-ppc64-gnu/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-linux-s390x-gnu@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-linux-s390x-gnu/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-linux-x64-gnu@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-linux-x64-gnu/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-linux-x64-musl@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-linux-x64-musl/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-openharmony-arm64@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-openharmony-arm64/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-wasm32-wasi@1.3.4
   Declared: MIT; selected: MIT
@@ -3877,14 +3877,14 @@ npm:@rolldown/binding-win32-arm64-msvc@1.3.4
   Source: https://www.npmjs.com/package/@rolldown/binding-win32-arm64-msvc/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/binding-win32-x64-msvc@1.3.4
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@rolldown/binding-win32-x64-msvc/v/1.3.4
   Scope: dev, optional
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream exact-parent-release:rolldown@1.3.4/LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream exact-parent-release:rolldown@1.3.4/THIRD-PARTY-LICENSE)
 
 npm:@rolldown/pluginutils@1.1.1
   Declared: MIT; selected: MIT
@@ -4060,7 +4060,7 @@ npm:@types/trusted-types@2.0.7
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@types/trusted-types/v/2.0.7
   Scope: normal, optional
-  Notice: third-party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt (upstream LICENSE)
+  Notice: third-party/licenses/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383.txt (upstream trusted-types/LICENSE)
 
 npm:@types/webxr@0.5.24
   Declared: MIT; selected: MIT
@@ -4114,7 +4114,7 @@ npm:@typescript-eslint/typescript-estree@8.74.0
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@typescript-eslint/typescript-estree/v/8.74.0
   Scope: dev
-  Notice: third-party/licenses/2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0.txt (upstream LICENSE)
+  Notice: third-party/licenses/2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0.txt (upstream package/LICENSE)
 
 npm:@typescript-eslint/utils@8.74.0
   Declared: MIT; selected: MIT
@@ -4216,8 +4216,8 @@ npm:@typescript/typescript-linux-x64@7.0.2
   Declared: Apache-2.0; selected: Apache-2.0
   Source: https://www.npmjs.com/package/@typescript/typescript-linux-x64/v/7.0.2
   Scope: dev, optional
-  Notice: third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt (upstream LICENSE)
-  Notice: third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt (upstream NOTICE.txt)
+  Notice: third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt (upstream package/LICENSE)
+  Notice: third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt (upstream package/NOTICE.txt)
 
 npm:@typescript/typescript-netbsd-arm64@7.0.2
   Declared: Apache-2.0; selected: Apache-2.0
@@ -4265,8 +4265,8 @@ npm:@typescript/typescript-win32-x64@7.0.2
   Declared: Apache-2.0; selected: Apache-2.0
   Source: https://www.npmjs.com/package/@typescript/typescript-win32-x64/v/7.0.2
   Scope: dev, optional
-  Notice: third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt (upstream package/LICENSE)
-  Notice: third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt (upstream package/NOTICE.txt)
+  Notice: third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt (upstream LICENSE)
+  Notice: third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt (upstream NOTICE.txt)
 
 npm:@typescript/typescript6@6.0.2
   Declared: Apache-2.0; selected: Apache-2.0
@@ -4476,9 +4476,9 @@ npm:dompurify@3.5.0
   Declared: (MPL-2.0 OR Apache-2.0); selected: MPL-2.0
   Source: https://www.npmjs.com/package/dompurify/v/3.5.0
   Scope: normal
-  Notice: third-party/licenses/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt (upstream LICENSE)
-  Notice: third-party/licenses/fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85.txt (upstream LICENSE-MPL)
-  Notice: third-party/licenses/5803fa925ae1703b9c752921c95a321570e6cabf06fcf2de895ddaf1687cebef.txt (upstream src/license_header)
+  Notice: third-party/licenses/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt (upstream package/LICENSE)
+  Notice: third-party/licenses/fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85.txt (upstream package/LICENSE-MPL)
+  Notice: third-party/licenses/5803fa925ae1703b9c752921c95a321570e6cabf06fcf2de895ddaf1687cebef.txt (upstream package/src/license_header)
 
 npm:es-module-lexer@2.3.2
   Declared: MIT; selected: MIT
@@ -4809,7 +4809,7 @@ npm:lightningcss-linux-x64-gnu@1.33.0
   Declared: MPL-2.0; selected: MPL-2.0
   Source: https://www.npmjs.com/package/lightningcss-linux-x64-gnu/v/1.33.0
   Scope: dev, optional
-  Notice: third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt (upstream LICENSE)
+  Notice: third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt (upstream package/LICENSE)
 
 npm:lightningcss-linux-x64-musl@1.33.0
   Declared: MPL-2.0; selected: MPL-2.0
@@ -4827,7 +4827,7 @@ npm:lightningcss-win32-x64-msvc@1.33.0
   Declared: MPL-2.0; selected: MPL-2.0
   Source: https://www.npmjs.com/package/lightningcss-win32-x64-msvc/v/1.33.0
   Scope: dev, optional
-  Notice: third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt (upstream package/LICENSE)
+  Notice: third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt (upstream LICENSE)
 
 npm:lightningcss@1.33.0
   Declared: MPL-2.0; selected: MPL-2.0
@@ -5084,7 +5084,7 @@ npm:rolldown@1.3.4
   Source: https://www.npmjs.com/package/rolldown/v/1.3.4
   Scope: dev
   Notice: third-party/licenses/23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734.txt (upstream LICENSE)
-  Notice: third-party/licenses/06ca95d152cebd84d9b67ca6db331a35918fc6a4958f7fb4c6f235a86f74f8e0.txt (upstream THIRD-PARTY-LICENSE)
+  Notice: third-party/licenses/a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c.txt (upstream THIRD-PARTY-LICENSE)
 
 npm:scheduler@0.28.0
   Declared: MIT; selected: MIT
@@ -5218,7 +5218,7 @@ npm:vite@8.4.0
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/vite/v/8.4.0
   Scope: dev
-  Notice: third-party/licenses/2766dec1874ab68acb200d6dd68c846482250d7fa245710eced29f6348c51d44.txt (upstream LICENSE.md)
+  Notice: third-party/licenses/a22152baa1aef74402443008e767e7c689a524c0909d19b0431d97f5ab066a13.txt (upstream LICENSE.md)
 
 npm:vitest@5.1.2
   Declared: MIT; selected: MIT
