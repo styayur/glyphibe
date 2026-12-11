@@ -4,7 +4,7 @@
   "target": "x86_64-apple-darwin",
   "method": "Cargo tree normal/build target closure, exact identities and lock entries from metadata; dev-only/disabled edges excluded; no advisory ignore list",
   "cargo_tree": [
-    "glyphibe-cli v1.3.0 (/glyphibe/source\\crates\\glyphibe-cli)",
+    "glyphibe-cli v1.3.2 (/glyphibe/source\\crates\\glyphibe-cli)",
     "anyhow v1.0.105",
     "clap v4.6.10",
     "clap_builder v4.6.10",
@@ -29,8 +29,8 @@
     "proc-macro2 v1.0.107 (*)",
     "quote v1.0.47 (*)",
     "unicode-ident v1.0.27",
-    "glyphibe-analysis v1.3.0 (/glyphibe/source\\crates\\glyphibe-analysis)",
-    "glyphibe-core v1.3.0 (/glyphibe/source\\crates\\glyphibe-core)",
+    "glyphibe-analysis v1.3.2 (/glyphibe/source\\crates\\glyphibe-analysis)",
+    "glyphibe-core v1.3.2 (/glyphibe/source\\crates\\glyphibe-core)",
     "anyhow v1.0.105",
     "rusqlite v0.41.1",
     "bitflags v2.13.2",
@@ -67,11 +67,11 @@
     "const-oid v0.10.3",
     "crypto-common v0.2.2",
     "hybrid-array v0.4.15 (*)",
-    "glyphibe-core v1.3.0 (/glyphibe/source\\crates\\glyphibe-core) (*)",
-    "glyphibe-explain v1.3.0 (/glyphibe/source\\crates\\glyphibe-explain)",
+    "glyphibe-core v1.3.2 (/glyphibe/source\\crates\\glyphibe-core) (*)",
+    "glyphibe-explain v1.3.2 (/glyphibe/source\\crates\\glyphibe-explain)",
     "anyhow v1.0.105",
-    "glyphibe-core v1.3.0 (/glyphibe/source\\crates\\glyphibe-core) (*)",
-    "glyphibe-knowledge v1.3.0 (/glyphibe/source\\crates\\glyphibe-knowledge)",
+    "glyphibe-core v1.3.2 (/glyphibe/source\\crates\\glyphibe-core) (*)",
+    "glyphibe-knowledge v1.3.2 (/glyphibe/source\\crates\\glyphibe-knowledge)",
     "anyhow v1.0.105",
     "reqwest v0.13.5",
     "base64 v0.23.1",
@@ -321,14 +321,14 @@
     "url v2.5.9 (*)",
     "serde v1.0.230 (*)",
     "serde_json v1.0.157 (*)",
-    "glyphibe-knowledge v1.3.0 (/glyphibe/source\\crates\\glyphibe-knowledge) (*)",
-    "glyphibe-learning v1.3.0 (/glyphibe/source\\crates\\glyphibe-learning)",
+    "glyphibe-knowledge v1.3.2 (/glyphibe/source\\crates\\glyphibe-knowledge) (*)",
+    "glyphibe-learning v1.3.2 (/glyphibe/source\\crates\\glyphibe-learning)",
     "anyhow v1.0.105",
-    "glyphibe-core v1.3.0 (/glyphibe/source\\crates\\glyphibe-core) (*)",
-    "glyphibe-knowledge v1.3.0 (/glyphibe/source\\crates\\glyphibe-knowledge) (*)",
-    "glyphibe-parser v1.3.0 (/glyphibe/source\\crates\\glyphibe-parser)",
+    "glyphibe-core v1.3.2 (/glyphibe/source\\crates\\glyphibe-core) (*)",
+    "glyphibe-knowledge v1.3.2 (/glyphibe/source\\crates\\glyphibe-knowledge) (*)",
+    "glyphibe-parser v1.3.2 (/glyphibe/source\\crates\\glyphibe-parser)",
     "anyhow v1.0.105",
-    "glyphibe-core v1.3.0 (/glyphibe/source\\crates\\glyphibe-core) (*)",
+    "glyphibe-core v1.3.2 (/glyphibe/source\\crates\\glyphibe-core) (*)",
     "ignore v0.4.35",
     "crossbeam-deque v0.8.8",
     "crossbeam-epoch v0.9.21",
@@ -353,6 +353,16 @@
     "same-file v1.0.6",
     "serde v1.0.230 (*)",
     "serde_json v1.0.157 (*)",
+    "toml_edit v0.25.17+spec-1.1.0",
+    "indexmap v2.14.2",
+    "equivalent v1.0.3",
+    "hashbrown v0.17.1",
+    "serde_core v1.0.230",
+    "toml_datetime v1.1.2+spec-1.1.0",
+    "toml_parser v1.1.7+spec-1.1.0",
+    "winnow v1.0.4",
+    "toml_writer v1.2.0+spec-1.1.0",
+    "winnow v1.0.4",
     "tree-sitter v0.27.2",
     "regex v1.13.1",
     "aho-corasick v1.1.5 (*)",
@@ -384,13 +394,13 @@
     "tree-sitter-language v0.1.9",
     "cc v1.12.0 (*)",
     "serde v1.0.230 (*)",
-    "glyphibe-mcp v1.3.0 (/glyphibe/source\\crates\\glyphibe-mcp)",
+    "glyphibe-mcp v1.3.2 (/glyphibe/source\\crates\\glyphibe-mcp)",
     "anyhow v1.0.105",
-    "glyphibe-core v1.3.0 (/glyphibe/source\\crates\\glyphibe-core) (*)",
-    "glyphibe-explain v1.3.0 (/glyphibe/source\\crates\\glyphibe-explain) (*)",
-    "glyphibe-knowledge v1.3.0 (/glyphibe/source\\crates\\glyphibe-knowledge) (*)",
-    "glyphibe-learning v1.3.0 (/glyphibe/source\\crates\\glyphibe-learning) (*)",
-    "glyphibe-parser v1.3.0 (/glyphibe/source\\crates\\glyphibe-parser) (*)",
+    "glyphibe-core v1.3.2 (/glyphibe/source\\crates\\glyphibe-core) (*)",
+    "glyphibe-explain v1.3.2 (/glyphibe/source\\crates\\glyphibe-explain) (*)",
+    "glyphibe-knowledge v1.3.2 (/glyphibe/source\\crates\\glyphibe-knowledge) (*)",
+    "glyphibe-learning v1.3.2 (/glyphibe/source\\crates\\glyphibe-learning) (*)",
+    "glyphibe-parser v1.3.2 (/glyphibe/source\\crates\\glyphibe-parser) (*)",
     "rmcp v3.9.0 (/glyphibe/source\\vendor\\rmcp)",
     "base64 v0.23.1",
     "futures v0.3.34",
@@ -404,10 +414,7 @@
     "futures-sink v0.3.34",
     "futures-task v0.3.34",
     "futures-util v0.3.34 (*)",
-    "indexmap v2.14.2",
-    "equivalent v1.0.3",
-    "hashbrown v0.17.1",
-    "serde_core v1.0.230",
+    "indexmap v2.14.2 (*)",
     "libc v0.2.191",
     "pastey v0.2.3 (proc-macro)",
     "pin-project-lite v0.2.19",
@@ -488,49 +495,49 @@
     "serde v1.0.230 (*)",
     "serde_json v1.0.157 (*)",
     "tokio v1.54.1 (*)",
-    "glyphibe-parser v1.3.0 (/glyphibe/source\\crates\\glyphibe-parser) (*)",
+    "glyphibe-parser v1.3.2 (/glyphibe/source\\crates\\glyphibe-parser) (*)",
     "serde_json v1.0.157 (*)",
     "tokio v1.54.1 (*)"
   ],
   "selected_packages": [
     {
       "name": "glyphibe-analysis",
-      "version": "1.3.0",
+      "version": "1.3.2",
       "source": null
     },
     {
       "name": "glyphibe-cli",
-      "version": "1.3.0",
+      "version": "1.3.2",
       "source": null
     },
     {
       "name": "glyphibe-core",
-      "version": "1.3.0",
+      "version": "1.3.2",
       "source": null
     },
     {
       "name": "glyphibe-explain",
-      "version": "1.3.0",
+      "version": "1.3.2",
       "source": null
     },
     {
       "name": "glyphibe-knowledge",
-      "version": "1.3.0",
+      "version": "1.3.2",
       "source": null
     },
     {
       "name": "glyphibe-learning",
-      "version": "1.3.0",
+      "version": "1.3.2",
       "source": null
     },
     {
       "name": "glyphibe-mcp",
-      "version": "1.3.0",
+      "version": "1.3.2",
       "source": null
     },
     {
       "name": "glyphibe-parser",
-      "version": "1.3.0",
+      "version": "1.3.2",
       "source": null
     },
     {
@@ -1299,6 +1306,26 @@
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {
+      "name": "toml_datetime",
+      "version": "1.1.2+spec-1.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "toml_edit",
+      "version": "0.25.17+spec-1.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "toml_parser",
+      "version": "1.1.7+spec-1.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "toml_writer",
+      "version": "1.2.0+spec-1.1.0",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
       "name": "tower-http",
       "version": "0.6.11",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
@@ -1424,6 +1451,11 @@
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {
+      "name": "winnow",
+      "version": "1.0.4",
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
       "name": "writeable",
       "version": "0.6.4",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
@@ -1477,12 +1509,12 @@
   "audit_exit_code": 0,
   "audit": {
     "database": {
-      "advisory-count": 1640,
+      "advisory-count": 1641,
       "last-commit": null,
       "last-updated": null
     },
     "lockfile": {
-      "dependency-count": 196
+      "dependency-count": 201
     },
     "settings": {
       "target_arch": [],

@@ -2,15 +2,15 @@
   "schema_version": 1,
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "6fb16f48b00661b64de7c6441ef794ea0eccf6086dd178bec034845257bc3dfa",
-    "apps/desktop/package-lock.json": "94568995f454dd1a4e945d5713ed4a95ec41fceb87c3616e661a50f2e5eef9ca"
+    "Cargo.lock": "30dab0e1684520ed7cb9c7a0363556f0baa32da54b59ad827e80523f8244db93",
+    "apps/desktop/package-lock.json": "e5bc0eac9bba55e5e8492357a2411be75a7381eb102b5cc11c2bc11b07b461de"
   },
   "input_sha256": {
-    "Cargo.toml": "7b3f3bf24a2d6775a26ab2897936d203c3777efdac25f865f255e84713ffcff6",
-    "Cargo.lock": "6fb16f48b00661b64de7c6441ef794ea0eccf6086dd178bec034845257bc3dfa",
-    "apps/desktop/src-tauri/Cargo.toml": "92fa8c78163142cffd2ac5d4957a340ad7276457116594e9ac3300e77eb97d2a",
-    "apps/desktop/package.json": "b89d4e8670b414d00e7f2105afcb0cd863d579eb3944195514627b124641604d",
-    "apps/desktop/package-lock.json": "94568995f454dd1a4e945d5713ed4a95ec41fceb87c3616e661a50f2e5eef9ca",
+    "Cargo.toml": "ae76c1543586d55e44f7d5aeab79e29e9cf6a2d3284793bc27a6083a6541cd5a",
+    "Cargo.lock": "30dab0e1684520ed7cb9c7a0363556f0baa32da54b59ad827e80523f8244db93",
+    "apps/desktop/src-tauri/Cargo.toml": "f1883c47cef47c11bed34229a39dd76c331408b1082ea102f9c8f512c9e079d0",
+    "apps/desktop/package.json": "1cc9cb894a502232a54538677c5282f46626c05bae175fd1c4d92f14930d6db1",
+    "apps/desktop/package-lock.json": "e5bc0eac9bba55e5e8492357a2411be75a7381eb102b5cc11c2bc11b07b461de",
     "crates/glyphibe-analysis/Cargo.toml": "73b3f25b34acdb017eb42d9a712eaf71e6ca154917acfce91e80cc0655afabee",
     "crates/glyphibe-browser/Cargo.toml": "3287e6dbf6b54b70ce8f3e150d487b9843466f4f99ff365a43120bab9e043d66",
     "crates/glyphibe-cli/Cargo.toml": "6c09215d609c85609516358874d1578268408c5bf33a5bad9209fe82feb932a4",
@@ -19,7 +19,7 @@
     "crates/glyphibe-knowledge/Cargo.toml": "296b74b3112785f0dfd8ec911968a8f52e783f5c30a011a71b6b68dffcd0c21a",
     "crates/glyphibe-learning/Cargo.toml": "2e06e222f3f3a586d02410047a0f00b5871783b39a33d5334093bde7735b4015",
     "crates/glyphibe-mcp/Cargo.toml": "baddf9fdf3710e65a249ca566326e40228e1cc770033f85be87c494cf58f6e46",
-    "crates/glyphibe-parser/Cargo.toml": "0db29d2335559ad870a214017d06683b7a20bd9f2e6114aa82aec301bebd26d8",
+    "crates/glyphibe-parser/Cargo.toml": "66590b5546637fa190113cf2dec3b5e2c8b19fd8fcda601a9cb9eb64cc41495a",
     "security/glib-provenance.json": "9cdd3f70003b264896a1352a9719d6aea3082d15b8c5a0a4eb100e7767bd16db",
     "security/rmcp-provenance.json": "7686799e827c891cddbe0506c8b96bf7f30de52e0913307b1f60572995ef4865",
     "security/glib-upstream-inventory.json": "f4a46ac2856dc556650e2570fd85bf8e151b2280f31f4b5736357c4980b05824",
