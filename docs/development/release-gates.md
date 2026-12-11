@@ -1,5 +1,39 @@
 # Release gates
 
+## v1.3.0 Lexis
+
+Evidence snapshot on 2026-12-11 from the working tree based on `723cc02`.
+Unless a row says otherwise, commands ran locally on Windows x64 with the GNU
+target because this host cannot link MSVC. `NOT_EXECUTED` and `NOT_VERIFIED` are
+not passes. The 25 numbered product scenarios are summarized in the
+[v1.3.0 acceptance matrix](v1.3.0-acceptance.md).
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Snapshot-bound SourceSpan and five scales | Verified locally | `crates/glyphibe-core/src/learning.rs`; one-based lines/columns, half-open UTF-8 bytes and UTF-16 conversion tests; [learning model](../architecture/learning-model.md) |
+| Token/line/block extraction does not enter the global graph | Verified locally | Lazy per-file cache in `glyphibe-learning`; learning tests; no graph mutation path |
+| Unique static symbol resolution, no same-name guessing | Verified locally | Shared `SymbolResolver`; parser 28/28 tests; declaration/reference semantic checks |
+| Bilingual D1–D4 explanations and disclosed limits | Verified locally | `crates/glyphibe-learning/src/explain.rs`; learning tests and block/line/token eval checks |
+| Chrome selection uses UTF-16 columns and physical line numbers | Verified locally and on live GitHub in Playwright Chromium | `apps/extension/tests/content-selection.test.ts`, 4/4 checks including emoji, multiline and partial renders; packaged extension selected `calculate` on line 4 of the live fixture with the exact token heading and source highlight |
+| Turbo navigation and panel rerender | Verified on live GitHub in Playwright Chromium | `tracks client-side navigation without a reload` passed in 7.9 s: tree → blob without a document reload |
+| Extension unit tests, typecheck, lint, build and local E2E | Verified locally | Vitest 8/8; `tsc --noEmit`; ESLint; esbuild side panel 705.5 kB with 6,467,046-byte WASM; Playwright 4 passed, 6 gated tests skipped, 0 failed in 16.0 s; [acceptance record](extension-acceptance.md#v130-lexis) |
+| WASM kernel behind the shared ABI, including learning methods | Verified locally | `cargo build --release --target wasm32-unknown-unknown`; `scripts/wasm-smoke.mjs` passes 24 checks covering graph and learning calls, including token resolution, D3 explanation, block anchor, bounded projection and observed-only evidence |
+| CLI `learn` on a repository position | Verified locally | `cargo run -p glyphibe-cli -- --repo tests/fixtures/python learn main.py --line 4 --column 4 --scale token --depth 2` returns a snapshot-bound token anchor with source span, scope note, candidates and bilingual explanation |
+| Authored semantic evaluation ≥250 checks | Verified with authored corpus | [learning evaluation](../benchmarks/learning-eval.md): 50 fixtures, 450 checks, pass; this is not third-party accuracy evidence |
+| Reproducible v1.2.0/v1.3.0 performance comparison | Measured locally | [Lexis comparison](../benchmarks/lexis.md), 30 interleaved samples over 300 generated files; local GNU binaries, not MSVC/hosted evidence |
+| Rust format, Clippy and workspace tests | Verified locally | `cargo fmt --check`, workspace Clippy `-D warnings`, full workspace tests 88 passed with one explicitly ignored network test; GNU target because this host cannot link MSVC; hosted CI pending |
+| Packaged extension build and checksum | Verified locally | `Glyphibe-1.3.0-chrome-extension.zip`, 1,212,169 bytes, SHA-256 `affb26cc…7f31c21`; 14 members with manifest at root, LICENSE and refreshed THIRD_PARTY_NOTICES; not yet re-downloaded from a Release |
+| Branded Chrome native side-panel acceptance | NOT_EXECUTED | Playwright Chromium opens the packaged panel document as a tab; Chrome 137+ ignores `--load-extension`, and manual branded-Chrome installation is not automated on this host |
+| Partial/truncated live page behavior | NOT_EXECUTED | DOM reader unit tests cover mapping, not a live truncated GitHub render |
+| Native copy, links, line-number and scroll preservation | NOT_EXECUTED | No live-page interaction recorded for v1.3.0 |
+| Private repository read-only token and revocation lifecycle | NOT_EXECUTED | No authorized private repository or test credential supplied |
+| Account switching and private cache isolation | NOT_EXECUTED | Requires real credentials |
+| Manual install/upgrade/reinstall and native side panel | NOT_EXECUTED | Cannot be automated on this host |
+| Hostile DOM fuzzing and idle CPU/memory/long run | NOT_EXECUTED | Not instrumented |
+| Learning screenshots from the final package | Verified locally | `node apps/extension/scripts/capture.mjs` captured token, block and Structure views plus the live page from the packaged extension on the live fixture; images are in `docs/images/extension-*.png` |
+| Dependency/license inventory refresh for this version | Pending | Existing MPL-2.0 notices apply; release packaging must re-audit the extension zip and hosted dependency jobs must pass |
+| PR review, hosted CI, tag, Stable release and re-download verification | Pending | Must pass before any v1.3.0 Stable publication claim |
+
 ## v1.2.0 browser extension and shared kernel
 
 Evidence snapshot on 2026-12-06 from branch `release/v1.2.0`. Details and exact

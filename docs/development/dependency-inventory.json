@@ -2,22 +2,23 @@
   "schema_version": 1,
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "21e65ac3666a47c19ca7721935e6dd1babf75e7b892c1f7a56622cbe8efee7ab",
-    "apps/desktop/package-lock.json": "ec939c64999c5cd47d47f28e404dfbd5707388704acf3639b3ce66bddcf9fcfc"
+    "Cargo.lock": "16db3176c9a3eedf7418e6cee47d4549d405d0a9288b918f09b2f0db76ce674e",
+    "apps/desktop/package-lock.json": "ea57b432ff820f5b008680fcc50cf161c0b486b202637ae34090c133f59a65ce"
   },
   "input_sha256": {
-    "Cargo.toml": "d342686e7c0c6864d7fbd77c2008d34f9cc618348b157d5f47a3f1ed0bd88974",
-    "Cargo.lock": "21e65ac3666a47c19ca7721935e6dd1babf75e7b892c1f7a56622cbe8efee7ab",
-    "apps/desktop/src-tauri/Cargo.toml": "f41791ba5b642acf856451ed876a6b2c05935174b3518cb20b3dd8e6af19011b",
-    "apps/desktop/package.json": "6d839a540be58633b42f9a2cf1056e16013b5b2f2b8e12d44bda0bb45d0a118a",
-    "apps/desktop/package-lock.json": "ec939c64999c5cd47d47f28e404dfbd5707388704acf3639b3ce66bddcf9fcfc",
+    "Cargo.toml": "da2049b9567f93d8b4b2a5618a2dcfae4628215e24788d8fb4e56577625464b0",
+    "Cargo.lock": "16db3176c9a3eedf7418e6cee47d4549d405d0a9288b918f09b2f0db76ce674e",
+    "apps/desktop/src-tauri/Cargo.toml": "0f0ea6d9965601ee1bc9d98fa08bda53ade00097e7522565db18058ce59f4982",
+    "apps/desktop/package.json": "0d16d92f2f7078e64178841755b53e5e35eb40de57bd39878dd9c8065eddb3c6",
+    "apps/desktop/package-lock.json": "ea57b432ff820f5b008680fcc50cf161c0b486b202637ae34090c133f59a65ce",
     "crates/glyphibe-analysis/Cargo.toml": "73b3f25b34acdb017eb42d9a712eaf71e6ca154917acfce91e80cc0655afabee",
-    "crates/glyphibe-browser/Cargo.toml": "cedf5b849d27580c26debc8601ea01c741c70323528078f8f9035ba203b2f2ab",
-    "crates/glyphibe-cli/Cargo.toml": "d3ef7b2585f6f77123388d26fc377957671165f874d63df13fca837ca4428175",
+    "crates/glyphibe-browser/Cargo.toml": "3287e6dbf6b54b70ce8f3e150d487b9843466f4f99ff365a43120bab9e043d66",
+    "crates/glyphibe-cli/Cargo.toml": "6c09215d609c85609516358874d1578268408c5bf33a5bad9209fe82feb932a4",
     "crates/glyphibe-core/Cargo.toml": "22498733ebab49c34d300b4f69cfe4f7ad0b343a12ab6150ebea7649fab66fdf",
     "crates/glyphibe-explain/Cargo.toml": "2aa86e67e12efa734c0222e6c270034558b85920d569360d3ef424c08c69bdd2",
     "crates/glyphibe-knowledge/Cargo.toml": "296b74b3112785f0dfd8ec911968a8f52e783f5c30a011a71b6b68dffcd0c21a",
-    "crates/glyphibe-mcp/Cargo.toml": "af2eda2359370c9ac96cd81da0a5d8cbedce129f776b5d633025ba6e53c363c6",
+    "crates/glyphibe-learning/Cargo.toml": "2e06e222f3f3a586d02410047a0f00b5871783b39a33d5334093bde7735b4015",
+    "crates/glyphibe-mcp/Cargo.toml": "baddf9fdf3710e65a249ca566326e40228e1cc770033f85be87c494cf58f6e46",
     "crates/glyphibe-parser/Cargo.toml": "0db29d2335559ad870a214017d06683b7a20bd9f2e6114aa82aec301bebd26d8",
     "security/glib-provenance.json": "9cdd3f70003b264896a1352a9719d6aea3082d15b8c5a0a4eb100e7767bd16db",
     "security/rmcp-provenance.json": "7686799e827c891cddbe0506c8b96bf7f30de52e0913307b1f60572995ef4865",
@@ -8720,6 +8721,7 @@
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [],
+      "notice_error": "TimeoutError: The read operation timed out",
       "notice_recovery": {
         "method": "published .cargo_vcs_info immutable commit",
         "repository": "https://github.com/madsmtm/objc2",
@@ -8755,6 +8757,7 @@
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [],
+      "notice_error": "URLError: <urlopen error _ssl.c:1129: The handshake operation timed out>",
       "notice_recovery": {
         "method": "published .cargo_vcs_info immutable commit",
         "repository": "https://github.com/madsmtm/objc2",
@@ -11356,6 +11359,7 @@
       "platform_conditions": [
         "cfg(target_os = \"android\")"
       ],
+      "notice_error": "URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1147)>",
       "notice_recovery": {
         "method": "published .cargo_vcs_info immutable commit",
         "repository": "https://github.com/rustls/rustls-platform-verifier",

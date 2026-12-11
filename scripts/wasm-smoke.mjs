@@ -70,5 +70,32 @@ expect(Array.isArray(cycles.cycles), "cycles accepted");
 const parity = call("graph", { includeEvidence: true });
 expect(parity.edges.some((edge) => edge.relation === "calls"), "call edges preserved");
 expect(!JSON.stringify(summary).includes('"sources":[{"'), "summary strips evidence source text");
+
+const capabilities = call("learning/capabilities", { path: "main.py" });
+expect(capabilities.language === "python" && capabilities.line, "learning capabilities returned");
+const token = call("learning/inspect", {
+  path: "main.py",
+  scale: "token",
+  line: 4,
+  column: 4,
+  unit: "utf16_code_unit",
+});
+expect(token.scale === "token" && token.primary.start_line === 4, "token anchor on the calculate declaration");
+expect(token.symbol?.name === "calculate", "token anchor resolves calculate without name guessing");
+const learningExplanation = call("learning/explain", { anchor: token, depth: 3, language: "en" });
+expect(learningExplanation.sections.length >= 3, "D3 explanation returned");
+expect(
+  learningExplanation.evidence.sources.some((span) => span.path === "main.py"),
+  "learning explanation cites its snapshot",
+);
+const related = call("learning/related", { anchor: token });
+expect(Array.isArray(related), "related objects returned");
+const block = call("learning/inspect", { path: "main.py", scale: "block", line: 5 });
+expect(block.scale === "block" && block.block_ids.length > 0, "block anchor from a line");
+const projection = call("learning/zoomOut", { anchor: block, limit: 10 });
+expect(projection.scale === "file" && projection.anchors.length === 1, "block zooms out to file");
+expect(projection.note.includes("bounded"), "projection discloses its bound");
+const evidence = call("learning/evidence", { anchor: token });
+expect(evidence.sources.length > 0 && evidence.note.includes("No runtime"), "evidence is observed-only");
 call("session/reset");
 expect(true, "session reset");

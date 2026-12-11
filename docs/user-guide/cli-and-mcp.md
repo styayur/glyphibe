@@ -11,6 +11,8 @@ glyphibe --repo path/to/repository graph --level 5 --plane architecture --limit 
 glyphibe --repo path/to/repository trace NODE_ID --direction downstream --hops 4
 glyphibe --repo path/to/repository impact NODE_ID --direction upstream --hops 3
 glyphibe --repo path/to/repository explain NODE_ID --depth 1 --language zh
+glyphibe --repo path/to/repository learn src/main.py --line 4 --column 4 --scale token --depth 3
+glyphibe --repo path/to/repository learn src/main.py --line 4 --scale block --depth 2
 glyphibe --repo path/to/repository map NODE_ID
 glyphibe --repo path/to/repository map NODE_ID --ancestors
 glyphibe --repo path/to/repository export --output graph.json

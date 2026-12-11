@@ -29,21 +29,32 @@ try {
   await page.waitForSelector(".react-code-lines .react-file-line", { timeout: 60_000 });
   await page.evaluate(() => {
     const rows = [...document.querySelectorAll(".react-code-lines .react-file-line")];
-    const range = document.createRange();
-    range.setStart(rows[3], 0);
-    range.setEnd(rows[6], rows[6].childNodes.length);
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    document.dispatchEvent(new Event("selectionchange"));
+    const row = rows[3];
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const index = node.textContent?.indexOf("calculate") ?? -1;
+      if (index < 0) continue;
+      const range = document.createRange();
+      range.setStart(node, index);
+      range.setEnd(node, index + "calculate".length);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event("selectionchange"));
+      return;
+    }
+    throw new Error("calculate token not rendered");
   });
 
   const panel = await context.newPage();
   await panel.setViewportSize({ width: 430, height: 900 });
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
-  await panel.getByText("calculate", { exact: true }).first().waitFor({ timeout: 60_000 });
+  await panel.locator(".object-head h2").filter({ hasText: "calculate" }).waitFor({ timeout: 60_000 });
   await mkdir(join(root, "../../docs/images"), { recursive: true });
   await panel.screenshot({ path: join(root, "../../docs/images/extension-explain.png") });
+  await panel.getByRole("radio", { name: "Block", exact: true }).click();
+  await panel.locator(".object-head h2").filter({ hasText: "function calculate" }).waitFor({ timeout: 30_000 });
+  await panel.screenshot({ path: join(root, "../../docs/images/extension-block.png") });
   await panel.getByRole("tab", { name: "Structure" }).click();
   await panel.screenshot({ path: join(root, "../../docs/images/extension-structure.png") });
   await page.screenshot({ path: join(root, "../../docs/images/extension-github.png") });

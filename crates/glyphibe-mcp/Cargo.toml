@@ -16,6 +16,8 @@ schemars.workspace = true
 tokio.workspace = true
 glyphibe-core = { path = "../glyphibe-core" }
 glyphibe-knowledge = { path = "../glyphibe-knowledge" }
+glyphibe-learning = { path = "../glyphibe-learning" }
+glyphibe-parser = { path = "../glyphibe-parser" }
 glyphibe-explain = { path = "../glyphibe-explain" }
 
 [lints]

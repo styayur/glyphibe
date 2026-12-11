@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
-use glyphibe_core::{Direction, Graph, IndexStore, Plane, Relation, fingerprint};
+use glyphibe_core::{
+    CoordinateUnit, Direction, Graph, IndexStore, Plane, Relation, Scale, fingerprint,
+};
+use glyphibe_learning::{ExplainRequest, LearningEngine, RegisterSource, TargetRequest};
 use glyphibe_parser::AnalyzeOptions;
 use serde_json::{Value, json};
 use std::{
@@ -77,6 +80,33 @@ enum Command {
         depth: u8,
         #[arg(long, default_value = "en")]
         language: String,
+    },
+    /// Understand a repository-relative source position at token, line, block, file or architecture scale.
+    Learn {
+        /// Repository-relative file path, for example src/lib.rs.
+        path: String,
+        /// One-based physical line. Omit for file or architecture scale.
+        #[arg(long)]
+        line: Option<usize>,
+        /// Zero-based column in UTF-8 bytes; used when a line is selected.
+        #[arg(long, default_value_t = 0)]
+        column: usize,
+        #[arg(long)]
+        end_line: Option<usize>,
+        #[arg(long)]
+        end_column: Option<usize>,
+        #[arg(long, value_enum)]
+        scale: Option<ScaleArg>,
+        /// 1=Intuition, 2=Syntax, 3=Mechanism, 4=Design.
+        #[arg(long, default_value_t = 2)]
+        depth: u8,
+        #[arg(long, default_value = "en")]
+        language: String,
+        /// Bounded repository scan for context; defaults accommodate this workspace.
+        #[arg(long, default_value_t = 1_000_000)]
+        max_nodes: usize,
+        #[arg(long, default_value_t = 20_000)]
+        max_files: usize,
     },
     /// Explore possible effects along dependency edges, without a risk percentage.
     Impact {
@@ -173,6 +203,25 @@ impl From<DirectionArg> for Direction {
             DirectionArg::Upstream => Self::Upstream,
             DirectionArg::Downstream => Self::Downstream,
             DirectionArg::Both => Self::Both,
+        }
+    }
+}
+#[derive(Clone, Copy, ValueEnum)]
+enum ScaleArg {
+    Token,
+    Line,
+    Block,
+    File,
+    Architecture,
+}
+impl From<ScaleArg> for Scale {
+    fn from(value: ScaleArg) -> Self {
+        match value {
+            ScaleArg::Token => Self::Token,
+            ScaleArg::Line => Self::Line,
+            ScaleArg::Block => Self::Block,
+            ScaleArg::File => Self::File,
+            ScaleArg::Architecture => Self::Architecture,
         }
     }
 }
@@ -386,6 +435,70 @@ async fn run(cli: Cli) -> Result<()> {
                 json!({"repository":graph.repository,"revision":graph.revision,"nodes":graph.nodes.len(),
                 "edges":graph.edges.len(),"stats":graph.stats,"diagnostics":graph.diagnostics}),
             )
+        }
+        Command::Learn {
+            path,
+            line,
+            column,
+            end_line,
+            end_column,
+            scale,
+            depth,
+            language,
+            max_nodes,
+            max_files,
+        } => {
+            if !(1..=4).contains(&depth) {
+                bail!("depth must be 1..4");
+            }
+            let options = AnalyzeOptions {
+                cache: Some(index.clone()),
+                max_graph_nodes: max_nodes,
+                max_files,
+                ..Default::default()
+            };
+            let (mut graph, resolver, sources) =
+                glyphibe_parser::analyze_with_learning(root, &options)?;
+            glyphibe_analysis::enrich(&mut graph, 1.0);
+            let learning_sources = sources
+                .into_iter()
+                .map(|file| RegisterSource {
+                    path: file.path,
+                    source: file.source,
+                    snapshot: None,
+                })
+                .collect();
+            let mut engine = LearningEngine::new(
+                graph.repository.clone(),
+                graph.revision.clone(),
+                resolver,
+                &graph,
+                learning_sources,
+            )?;
+            let anchor = engine.inspect(TargetRequest {
+                path,
+                scale: scale.map(Into::into),
+                line,
+                column: line.map(|_| column),
+                end_line,
+                end_column,
+                unit: Some(CoordinateUnit::Utf8Byte),
+                token_id: None,
+                block_id: None,
+            })?;
+            let explanation = engine.explain(ExplainRequest {
+                anchor: anchor.clone(),
+                depth,
+                language: Some(language),
+            })?;
+            let capabilities = engine.capabilities(glyphibe_learning::CapabilityRequest {
+                path: anchor.snapshot.path.clone(),
+            })?;
+            print_json(json!({
+                "anchor": anchor,
+                "explanation": explanation,
+                "capabilities": capabilities,
+            }))
         }
         Command::Mcp {
             command: McpCommand::Serve { allow_proposals },

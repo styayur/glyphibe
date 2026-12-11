@@ -1,0 +1,13 @@
+[package]
+name = "glyphibe-learning"
+description = "Snapshot-bound token, line and block comprehension over the shared Glyphibe kernel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+glyphibe-core = { path = "../glyphibe-core", default-features = false }
+glyphibe-parser = { path = "../glyphibe-parser", default-features = false }
+glyphibe-knowledge = { path = "../glyphibe-knowledge", default-features = false }

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-11T02:36:48.392Z",
+  "command": "glyphibe analyze <generated-python-corpus> --json",
+  "corpus": {
+    "files": 300,
+    "path": "D:/temp/glyphibe-bench/corpus",
+    "node_count": 11423
+  },
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v26.14.0",
+    "note": "Local Windows GNU-target executables; process startup and JSON output are included. Not hosted CI or MSVC evidence."
+  },
+  "baseline": {
+    "version": "1.2.0",
+    "samples": 30,
+    "p50_ms": 1595.83,
+    "p95_ms": 1676.31,
+    "min_ms": 1523.95,
+    "max_ms": 1696.09,
+    "mean_ms": 1602.85
+  },
+  "candidate": {
+    "version": "1.3.0",
+    "samples": 30,
+    "p50_ms": 1518.21,
+    "p95_ms": 1603.43,
+    "min_ms": 1441.8,
+    "max_ms": 1672.51,
+    "mean_ms": 1528.25
+  },
+  "overhead": {
+    "p50_percent": -4.9,
+    "p95_percent": -4.3
+  }
+}

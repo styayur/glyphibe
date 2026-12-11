@@ -34,6 +34,50 @@ export const test = base.extend<{ context: BrowserContext; extensionId: string }
 
 export { expect };
 
+export async function selectToken(
+  page: import("@playwright/test").Page,
+  line: number,
+  token: string,
+): Promise<void> {
+  await page.bringToFront();
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      await page.evaluate(
+        ({ line, token }) => {
+          const rows = [...document.querySelectorAll<HTMLElement>(".react-code-lines .react-file-line")];
+          const row = rows[line - 1];
+          if (!row) throw new Error("code row not rendered");
+          const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const index = node.textContent?.indexOf(token) ?? -1;
+            if (index < 0) continue;
+            const range = document.createRange();
+            range.setStart(node, index);
+            range.setEnd(node, index + token.length);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+            document.dispatchEvent(new Event("selectionchange"));
+            return;
+          }
+          throw new Error("token not found in row");
+        },
+        { line, token },
+      );
+      await expect
+        .poll(async () => page.evaluate(() => document.getSelection()?.getRangeAt(0)?.toString() ?? ""), {
+          timeout: 6_000,
+        })
+        .toBe(token);
+      await page.waitForTimeout(500);
+      return;
+    } catch {
+      // GitHub may be replacing nodes while hydrating; reselect.
+    }
+  }
+  throw new Error(`could not select ${token} on line ${line}`);
+}
+
 export async function selectLines(
   page: import("@playwright/test").Page,
   start: number,

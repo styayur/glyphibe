@@ -968,6 +968,577 @@
           "https://docs.python.org/3/faq/programming.html"
         ]
       }
+    },
+    {
+      "id": "constant",
+      "label": {
+        "en": "Constant",
+        "zh": "常量"
+      },
+      "description": {
+        "en": "A named value intended not to change after initialization. Constness is a language guarantee only where the language enforces it.",
+        "zh": "初始化后不再改变的有名值。只有语言实际执行约束时，常量性才是保证。"
+      },
+      "terms": [
+        "constant",
+        "const",
+        "immutable"
+      ],
+      "prerequisites": [
+        "variable"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "operator",
+      "label": {
+        "en": "Operator",
+        "zh": "运算符"
+      },
+      "description": {
+        "en": "A grammar-level symbol that combines or transforms values. Precedence, associativity and overloading determine grouping and possible behavior.",
+        "zh": "组合或变换值的语法符号。优先级、结合性与重载决定分组和可能行为。"
+      },
+      "terms": [
+        "operator",
+        "precedence"
+      ],
+      "prerequisites": [
+        "expression"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "assignment",
+      "label": {
+        "en": "Assignment",
+        "zh": "赋值"
+      },
+      "description": {
+        "en": "A statement or expression that writes a value into a storage location. The engine observes the write target but does not prove the runtime value.",
+        "zh": "把值写入存储位置的语句或表达式。引擎观察写入目标，但不证明运行时值。"
+      },
+      "terms": [
+        "assignment",
+        "write"
+      ],
+      "prerequisites": [
+        "variable",
+        "expression"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "compound-assignment",
+      "label": {
+        "en": "Compound assignment",
+        "zh": "复合赋值"
+      },
+      "description": {
+        "en": "An assignment that combines an operator with the current value, such as incrementing a variable. The read and write occur in one syntax form.",
+        "zh": "把运算符与当前值结合的赋值，例如自增。读取与写入发生在同一语法形式中。"
+      },
+      "terms": [
+        "compound assignment",
+        "increment"
+      ],
+      "prerequisites": [
+        "assignment",
+        "operator"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "literal",
+      "label": {
+        "en": "Literal",
+        "zh": "字面量"
+      },
+      "description": {
+        "en": "A value written directly in source syntax, such as a number, string, boolean or null. Its runtime interpretation may still depend on the language and context.",
+        "zh": "直接写在源码语法中的值，如数字、字符串、布尔或空值。其运行时解释仍可能依赖语言与上下文。"
+      },
+      "terms": [
+        "literal",
+        "value"
+      ],
+      "prerequisites": [
+        "expression"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "string",
+      "label": {
+        "en": "String",
+        "zh": "字符串"
+      },
+      "description": {
+        "en": "A literal or value representing text. Quote and escape rules belong to the language; syntax highlighting is not a proof of runtime content.",
+        "zh": "表示文本的字面量或值。引号与转义规则属于语言；语法高亮不是运行时内容的证明。"
+      },
+      "terms": [
+        "string",
+        "text"
+      ],
+      "prerequisites": [
+        "literal"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "number",
+      "label": {
+        "en": "Number",
+        "zh": "数字"
+      },
+      "description": {
+        "en": "A numeric literal or value. The engine observes its spelling, not its machine representation, precision or unit.",
+        "zh": "数字字面量或值。引擎观察其拼写，不推断机器表示、精度或单位。"
+      },
+      "terms": [
+        "number",
+        "numeric"
+      ],
+      "prerequisites": [
+        "literal"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "boolean",
+      "label": {
+        "en": "Boolean",
+        "zh": "布尔值"
+      },
+      "description": {
+        "en": "A truth value represented by a language literal. Conditions often consume booleans, but truthiness rules vary by language.",
+        "zh": "由语言字面量表示的真理值。条件通常使用布尔值，但真值规则因语言而异。"
+      },
+      "terms": [
+        "boolean",
+        "true",
+        "false"
+      ],
+      "prerequisites": [
+        "literal"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "null",
+      "label": {
+        "en": "Null and absence",
+        "zh": "空值"
+      },
+      "description": {
+        "en": "A literal or value representing absence. Null-like values may be spelled differently and may interact with optional or undefined values.",
+        "zh": "表示缺失的字面量或值。类似空值可能拼写不同，并可能与可选值或未定义值交互。"
+      },
+      "terms": [
+        "null",
+        "nil",
+        "none",
+        "undefined"
+      ],
+      "prerequisites": [
+        "literal"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement",
+      "label": {
+        "en": "Statement",
+        "zh": "语句"
+      },
+      "description": {
+        "en": "A syntactic unit that expresses an action, declaration or control directive inside a block. One physical line may contain several statements.",
+        "zh": "在块中表达动作、声明或控制指令的语法单元。一个物理行可能包含多条语句。"
+      },
+      "terms": [
+        "statement",
+        "line"
+      ],
+      "prerequisites": [
+        "expression"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "block",
+      "label": {
+        "en": "Block",
+        "zh": "代码块"
+      },
+      "description": {
+        "en": "A syntactic region that groups statements, often introducing scope. Functions, classes, branches, loops and handlers are block kinds.",
+        "zh": "将语句分组的语法区域，通常引入作用域。函数、类、分支、循环与处理器都是块类型。"
+      },
+      "terms": [
+        "block",
+        "scope region"
+      ],
+      "prerequisites": [
+        "statement",
+        "scope"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "method",
+      "label": {
+        "en": "Method",
+        "zh": "方法"
+      },
+      "description": {
+        "en": "A callable definition associated with a type or object. Static resolution depends on uniquely knowing the receiver and definition.",
+        "zh": "与类型或对象关联的可调用定义。静态解析依赖接收者与定义的唯一已知性。"
+      },
+      "terms": [
+        "method",
+        "member function"
+      ],
+      "prerequisites": [
+        "function",
+        "class"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "property",
+      "label": {
+        "en": "Property",
+        "zh": "属性"
+      },
+      "description": {
+        "en": "A named member read or written through an object. Static syntax does not prove the runtime shape or property lookup path.",
+        "zh": "通过对象读取或写入的成员。静态语法不能证明运行时形状或属性查找路径。"
+      },
+      "terms": [
+        "property",
+        "member"
+      ],
+      "prerequisites": [
+        "variable",
+        "class"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "import",
+      "label": {
+        "en": "Import",
+        "zh": "导入"
+      },
+      "description": {
+        "en": "A declaration that brings names or modules from another unit into the current scope. An unresolved import is not a proven dependency.",
+        "zh": "把其他单元的名称或模块引入当前作用域的声明。未解析导入不是已证明的依赖。"
+      },
+      "terms": [
+        "import",
+        "use"
+      ],
+      "prerequisites": [
+        "module"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "control-flow",
+      "label": {
+        "en": "Control flow",
+        "zh": "控制流"
+      },
+      "description": {
+        "en": "The order in which statements can execute, including sequence, branches, loops and early exits. Static control flow is not an execution trace.",
+        "zh": "语句可能执行的顺序，包括顺序、分支、循环与提前退出。静态控制流不是执行轨迹。"
+      },
+      "terms": [
+        "control flow",
+        "flow"
+      ],
+      "prerequisites": [
+        "statement",
+        "condition"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "branching",
+      "label": {
+        "en": "Branching",
+        "zh": "分支"
+      },
+      "description": {
+        "en": "A choice between alternative statement groups, usually guarded by conditions. Mutually exclusive branches must not be flattened into one sequence.",
+        "zh": "由条件保护、在备选语句组之间选择。互斥分支不得压平为一个顺序。"
+      },
+      "terms": [
+        "branch",
+        "if",
+        "else"
+      ],
+      "prerequisites": [
+        "control-flow",
+        "condition"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "exception-handling",
+      "label": {
+        "en": "Exception handling",
+        "zh": "异常处理"
+      },
+      "description": {
+        "en": "Syntax for throwing and catching exceptional paths. Static handlers show possible syntax paths, not which exception will occur at runtime.",
+        "zh": "抛出与捕获异常路径的语法。静态处理器展示可能的语法路径，而非运行时一定发生的异常。"
+      },
+      "terms": [
+        "exception",
+        "throw",
+        "catch"
+      ],
+      "prerequisites": [
+        "error",
+        "control-flow"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "closure",
+      "label": {
+        "en": "Closure",
+        "zh": "闭包"
+      },
+      "description": {
+        "en": "A function value that can capture names from an enclosing scope. Capture rules and lifetimes depend on the language.",
+        "zh": "可捕获外层作用域名称的函数值。捕获规则与生命周期依赖语言。"
+      },
+      "terms": [
+        "closure",
+        "capture"
+      ],
+      "prerequisites": [
+        "function",
+        "scope"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "ownership",
+      "label": {
+        "en": "Ownership",
+        "zh": "所有权"
+      },
+      "description": {
+        "en": "A language model that assigns responsibility for a value, as in Rust. This engine reports ownership syntax but does not reimplement a borrow checker.",
+        "zh": "为值分配责任的语言模型，例如 Rust。本引擎报告所有权语法，但不重新实现借用检查器。"
+      },
+      "terms": [
+        "ownership",
+        "move"
+      ],
+      "prerequisites": [
+        "variable",
+        "scope"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "borrow",
+      "label": {
+        "en": "Borrowing and references",
+        "zh": "借用与引用"
+      },
+      "description": {
+        "en": "A way to access a value without taking ownership, often with aliasing and lifetime rules. Static syntax alone does not prove borrow validity.",
+        "zh": "在不取得所有权的情况下访问值，通常伴随别名与生命周期规则。仅凭静态语法不能证明借用有效。"
+      },
+      "terms": [
+        "borrow",
+        "reference",
+        "lifetime"
+      ],
+      "prerequisites": [
+        "ownership",
+        "variable"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "iteration",
+      "label": {
+        "en": "Iteration",
+        "zh": "迭代"
+      },
+      "description": {
+        "en": "Repeated execution of a statement group, usually driven by a loop construct. Iteration syntax does not reveal how many times a body runs.",
+        "zh": "语句组的重复执行，通常由循环结构驱动。迭代语法不揭示循环体运行次数。"
+      },
+      "terms": [
+        "iteration",
+        "repeat"
+      ],
+      "prerequisites": [
+        "loop",
+        "control-flow"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "data-flow",
+      "label": {
+        "en": "Data flow",
+        "zh": "数据流"
+      },
+      "description": {
+        "en": "The visible movement of values between reads, writes and calls. This engine provides a bounded local view, not full alias or interprocedural analysis.",
+        "zh": "读取、写入与调用之间可见的值流动。本引擎提供有界局部视图，不做完整别名或过程间分析。"
+      },
+      "terms": [
+        "data flow",
+        "read",
+        "write"
+      ],
+      "prerequisites": [
+        "variable",
+        "statement"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
     }
   ],
   "patterns": [
@@ -1246,6 +1817,1431 @@
         "references": [
           "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS"
         ]
+      }
+    },
+    {
+      "id": "role-keyword",
+      "syntax_kinds": [
+        "role:keyword"
+      ],
+      "concepts": [
+        "control-flow"
+      ],
+      "description": {
+        "en": "Grammar keywords introduce control, binding or declaration forms.",
+        "zh": "语法关键字引入控制、绑定或声明形式。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-identifier",
+      "syntax_kinds": [
+        "role:identifier",
+        "identifier"
+      ],
+      "concepts": [
+        "variable",
+        "scope"
+      ],
+      "description": {
+        "en": "Identifiers name bindings or references; resolution requires scope evidence.",
+        "zh": "标识符命名绑定或引用；解析需要作用域证据。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-type-identifier",
+      "syntax_kinds": [
+        "role:type_identifier",
+        "type_identifier"
+      ],
+      "concepts": [
+        "type"
+      ],
+      "description": {
+        "en": "Type identifiers name types or contracts at the syntax level.",
+        "zh": "类型标识符在语法层命名类型或契约。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-function-name",
+      "syntax_kinds": [
+        "role:function_name"
+      ],
+      "concepts": [
+        "function"
+      ],
+      "description": {
+        "en": "Function names identify callable definitions or call sites.",
+        "zh": "函数名标识可调用定义或调用点。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-method-name",
+      "syntax_kinds": [
+        "role:method_name",
+        "method_definition"
+      ],
+      "concepts": [
+        "method"
+      ],
+      "description": {
+        "en": "Method names attach callable behavior to a receiver type.",
+        "zh": "方法名把可调用行为附加到接收者类型。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-parameter",
+      "syntax_kinds": [
+        "role:parameter",
+        "parameter"
+      ],
+      "concepts": [
+        "parameter"
+      ],
+      "description": {
+        "en": "Parameters declare the input names of a callable block.",
+        "zh": "参数声明可调用块的输入名称。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-local-variable",
+      "syntax_kinds": [
+        "role:local_variable"
+      ],
+      "concepts": [
+        "variable",
+        "scope"
+      ],
+      "description": {
+        "en": "Local variables are names visible within a bounded scope.",
+        "zh": "局部变量是在有界作用域内可见的名称。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-member",
+      "syntax_kinds": [
+        "role:member",
+        "field_identifier",
+        "property_identifier"
+      ],
+      "concepts": [
+        "property"
+      ],
+      "description": {
+        "en": "Member and property names are read through a receiver.",
+        "zh": "成员与属性名通过接收者读取。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-import-name",
+      "syntax_kinds": [
+        "role:import_name"
+      ],
+      "concepts": [
+        "import",
+        "dependency"
+      ],
+      "description": {
+        "en": "Imported names connect the current unit to another module.",
+        "zh": "导入名称把当前单元连接到其他模块。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-operator",
+      "syntax_kinds": [
+        "role:operator",
+        "operator"
+      ],
+      "concepts": [
+        "operator"
+      ],
+      "description": {
+        "en": "Operators group and transform values according to language rules.",
+        "zh": "运算符按语言规则分组和变换值。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-number-literal",
+      "syntax_kinds": [
+        "role:number_literal",
+        "integer_literal",
+        "float_literal"
+      ],
+      "concepts": [
+        "number",
+        "literal"
+      ],
+      "description": {
+        "en": "Numeric literals embed numeric syntax directly.",
+        "zh": "数字字面量直接嵌入数字语法。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-string-literal",
+      "syntax_kinds": [
+        "role:string_literal",
+        "string",
+        "string_literal"
+      ],
+      "concepts": [
+        "string",
+        "literal"
+      ],
+      "description": {
+        "en": "String literals embed text syntax directly.",
+        "zh": "字符串字面量直接嵌入文本语法。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-boolean-literal",
+      "syntax_kinds": [
+        "role:boolean_literal",
+        "true",
+        "false",
+        "boolean_literal"
+      ],
+      "concepts": [
+        "boolean",
+        "literal"
+      ],
+      "description": {
+        "en": "Boolean literals express truth values.",
+        "zh": "布尔字面量表达真理值。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-null-literal",
+      "syntax_kinds": [
+        "role:null_literal",
+        "null",
+        "none",
+        "nil"
+      ],
+      "concepts": [
+        "null",
+        "literal"
+      ],
+      "description": {
+        "en": "Null-like literals express absence in language-specific ways.",
+        "zh": "类似空值的字面量以语言特定方式表达缺失。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-comment",
+      "syntax_kinds": [
+        "role:comment",
+        "comment"
+      ],
+      "concepts": [
+        "statement"
+      ],
+      "description": {
+        "en": "Comments are non-executable text and are treated as untrusted.",
+        "zh": "注释是不可执行文本，被视为不可信。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "role-punctuation",
+      "syntax_kinds": [
+        "role:punctuation"
+      ],
+      "concepts": [
+        "statement"
+      ],
+      "description": {
+        "en": "Punctuation delimits syntax such as argument lists and blocks.",
+        "zh": "标点界定参数列表与代码块等语法。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "keyword-control",
+      "syntax_kinds": [
+        "if",
+        "else",
+        "elif",
+        "match",
+        "switch",
+        "case"
+      ],
+      "concepts": [
+        "branching",
+        "control-flow"
+      ],
+      "description": {
+        "en": "Conditional keywords introduce branch syntax.",
+        "zh": "条件关键字引入分支语法。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "keyword-iteration",
+      "syntax_kinds": [
+        "for",
+        "while",
+        "loop"
+      ],
+      "concepts": [
+        "iteration",
+        "control-flow"
+      ],
+      "description": {
+        "en": "Iteration keywords introduce loop syntax.",
+        "zh": "迭代关键字引入循环语法。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "keyword-exception",
+      "syntax_kinds": [
+        "try",
+        "catch",
+        "except",
+        "finally",
+        "throw",
+        "raise"
+      ],
+      "concepts": [
+        "exception-handling"
+      ],
+      "description": {
+        "en": "Exception keywords introduce throw and handler syntax.",
+        "zh": "异常关键字引入抛出与处理语法。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "keyword-function",
+      "syntax_kinds": [
+        "fn",
+        "def",
+        "function",
+        "func"
+      ],
+      "concepts": [
+        "function"
+      ],
+      "description": {
+        "en": "Function keywords introduce callable definitions.",
+        "zh": "函数关键字引入可调用定义。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "keyword-binding",
+      "syntax_kinds": [
+        "let",
+        "const",
+        "var",
+        "static"
+      ],
+      "concepts": [
+        "variable",
+        "constant"
+      ],
+      "description": {
+        "en": "Binding keywords introduce named storage.",
+        "zh": "绑定关键字引入有名存储。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "keyword-type",
+      "syntax_kinds": [
+        "class",
+        "struct",
+        "interface",
+        "enum",
+        "trait"
+      ],
+      "concepts": [
+        "type",
+        "class"
+      ],
+      "description": {
+        "en": "Type keywords introduce type or class definitions.",
+        "zh": "类型关键字引入类型或类定义。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "keyword-import",
+      "syntax_kinds": [
+        "import",
+        "from",
+        "use",
+        "require"
+      ],
+      "concepts": [
+        "import",
+        "module"
+      ],
+      "description": {
+        "en": "Import keywords connect modules.",
+        "zh": "导入关键字连接模块。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "keyword-return",
+      "syntax_kinds": [
+        "return"
+      ],
+      "concepts": [
+        "return"
+      ],
+      "description": {
+        "en": "Return keywords leave a callable block.",
+        "zh": "返回关键字离开可调用块。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "keyword-async",
+      "syntax_kinds": [
+        "async",
+        "await"
+      ],
+      "concepts": [
+        "async"
+      ],
+      "description": {
+        "en": "Async keywords mark asynchronous syntax.",
+        "zh": "异步关键字标记异步语法。"
+      },
+      "evidence": "Tree-sitter leaf kind or Glyphibe lexical role observed in the parsed snapshot.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-declaration",
+      "syntax_kinds": [
+        "statement:declaration"
+      ],
+      "concepts": [
+        "statement",
+        "variable"
+      ],
+      "description": {
+        "en": "Semantic statement kind `declaration` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `declaration`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-assignment",
+      "syntax_kinds": [
+        "statement:assignment"
+      ],
+      "concepts": [
+        "assignment",
+        "data-flow"
+      ],
+      "description": {
+        "en": "Semantic statement kind `assignment` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `assignment`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-expression",
+      "syntax_kinds": [
+        "statement:expression"
+      ],
+      "concepts": [
+        "expression"
+      ],
+      "description": {
+        "en": "Semantic statement kind `expression` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `expression`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-call",
+      "syntax_kinds": [
+        "statement:call"
+      ],
+      "concepts": [
+        "call-chain"
+      ],
+      "description": {
+        "en": "Semantic statement kind `call` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `call`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-return",
+      "syntax_kinds": [
+        "statement:return"
+      ],
+      "concepts": [
+        "return"
+      ],
+      "description": {
+        "en": "Semantic statement kind `return` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `return`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-throw",
+      "syntax_kinds": [
+        "statement:throw"
+      ],
+      "concepts": [
+        "exception-handling"
+      ],
+      "description": {
+        "en": "Semantic statement kind `throw` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `throw`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-break",
+      "syntax_kinds": [
+        "statement:break"
+      ],
+      "concepts": [
+        "control-flow"
+      ],
+      "description": {
+        "en": "Semantic statement kind `break` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `break`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-continue",
+      "syntax_kinds": [
+        "statement:continue"
+      ],
+      "concepts": [
+        "control-flow"
+      ],
+      "description": {
+        "en": "Semantic statement kind `continue` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `continue`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-conditional",
+      "syntax_kinds": [
+        "statement:conditional"
+      ],
+      "concepts": [
+        "branching",
+        "control-flow"
+      ],
+      "description": {
+        "en": "Semantic statement kind `conditional` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `conditional`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-loop",
+      "syntax_kinds": [
+        "statement:loop"
+      ],
+      "concepts": [
+        "iteration",
+        "control-flow"
+      ],
+      "description": {
+        "en": "Semantic statement kind `loop` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `loop`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-try",
+      "syntax_kinds": [
+        "statement:try"
+      ],
+      "concepts": [
+        "exception-handling"
+      ],
+      "description": {
+        "en": "Semantic statement kind `try` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `try`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-import",
+      "syntax_kinds": [
+        "statement:import"
+      ],
+      "concepts": [
+        "import"
+      ],
+      "description": {
+        "en": "Semantic statement kind `import` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `import`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-export",
+      "syntax_kinds": [
+        "statement:export"
+      ],
+      "concepts": [
+        "import",
+        "module"
+      ],
+      "description": {
+        "en": "Semantic statement kind `export` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `export`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-comment",
+      "syntax_kinds": [
+        "statement:comment"
+      ],
+      "concepts": [
+        "statement"
+      ],
+      "description": {
+        "en": "Semantic statement kind `comment` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `comment`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "statement-empty",
+      "syntax_kinds": [
+        "statement:empty"
+      ],
+      "concepts": [
+        "statement"
+      ],
+      "description": {
+        "en": "Semantic statement kind `empty` derived from parsed statement roots.",
+        "zh": "由已解析语句根得出的语义语句类型 `empty`。"
+      },
+      "evidence": "Glyphibe statement classification over tree-sitter roots.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "block-module",
+      "syntax_kinds": [
+        "block:module"
+      ],
+      "concepts": [
+        "module",
+        "block"
+      ],
+      "description": {
+        "en": "Structural block kind `module` derived from syntax nesting.",
+        "zh": "由语法嵌套得出的结构块类型 `module`。"
+      },
+      "evidence": "Glyphibe block classification over tree-sitter nodes.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "block-function",
+      "syntax_kinds": [
+        "block:function"
+      ],
+      "concepts": [
+        "function",
+        "block"
+      ],
+      "description": {
+        "en": "Structural block kind `function` derived from syntax nesting.",
+        "zh": "由语法嵌套得出的结构块类型 `function`。"
+      },
+      "evidence": "Glyphibe block classification over tree-sitter nodes.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "block-method",
+      "syntax_kinds": [
+        "block:method"
+      ],
+      "concepts": [
+        "method",
+        "block"
+      ],
+      "description": {
+        "en": "Structural block kind `method` derived from syntax nesting.",
+        "zh": "由语法嵌套得出的结构块类型 `method`。"
+      },
+      "evidence": "Glyphibe block classification over tree-sitter nodes.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "block-class",
+      "syntax_kinds": [
+        "block:class"
+      ],
+      "concepts": [
+        "class",
+        "block"
+      ],
+      "description": {
+        "en": "Structural block kind `class` derived from syntax nesting.",
+        "zh": "由语法嵌套得出的结构块类型 `class`。"
+      },
+      "evidence": "Glyphibe block classification over tree-sitter nodes.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "block-lambda",
+      "syntax_kinds": [
+        "block:lambda"
+      ],
+      "concepts": [
+        "closure",
+        "block"
+      ],
+      "description": {
+        "en": "Structural block kind `lambda` derived from syntax nesting.",
+        "zh": "由语法嵌套得出的结构块类型 `lambda`。"
+      },
+      "evidence": "Glyphibe block classification over tree-sitter nodes.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "block-closure",
+      "syntax_kinds": [
+        "block:closure"
+      ],
+      "concepts": [
+        "closure",
+        "block"
+      ],
+      "description": {
+        "en": "Structural block kind `closure` derived from syntax nesting.",
+        "zh": "由语法嵌套得出的结构块类型 `closure`。"
+      },
+      "evidence": "Glyphibe block classification over tree-sitter nodes.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "block-conditional",
+      "syntax_kinds": [
+        "block:conditional"
+      ],
+      "concepts": [
+        "branching",
+        "block"
+      ],
+      "description": {
+        "en": "Structural block kind `conditional` derived from syntax nesting.",
+        "zh": "由语法嵌套得出的结构块类型 `conditional`。"
+      },
+      "evidence": "Glyphibe block classification over tree-sitter nodes.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "block-loop",
+      "syntax_kinds": [
+        "block:loop"
+      ],
+      "concepts": [
+        "iteration",
+        "block"
+      ],
+      "description": {
+        "en": "Structural block kind `loop` derived from syntax nesting.",
+        "zh": "由语法嵌套得出的结构块类型 `loop`。"
+      },
+      "evidence": "Glyphibe block classification over tree-sitter nodes.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "block-exception-handler",
+      "syntax_kinds": [
+        "block:exception-handler"
+      ],
+      "concepts": [
+        "exception-handling",
+        "block"
+      ],
+      "description": {
+        "en": "Structural block kind `exception-handler` derived from syntax nesting.",
+        "zh": "由语法嵌套得出的结构块类型 `exception-handler`。"
+      },
+      "evidence": "Glyphibe block classification over tree-sitter nodes.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "block-scope",
+      "syntax_kinds": [
+        "block:scope"
+      ],
+      "concepts": [
+        "scope",
+        "block"
+      ],
+      "description": {
+        "en": "Structural block kind `scope` derived from syntax nesting.",
+        "zh": "由语法嵌套得出的结构块类型 `scope`。"
+      },
+      "evidence": "Glyphibe block classification over tree-sitter nodes.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-operator",
+      "syntax_kinds": [
+        "operator",
+        "binary_expression",
+        "unary_expression",
+        "augmented_assignment"
+      ],
+      "concepts": [
+        "operator",
+        "compound-assignment"
+      ],
+      "description": {
+        "en": "Operators combine or update values in expressions.",
+        "zh": "运算符在表达式中组合或更新值。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-assignment",
+      "syntax_kinds": [
+        "assignment",
+        "augmented_assignment",
+        "variable_declarator",
+        "let_declaration"
+      ],
+      "concepts": [
+        "assignment",
+        "compound-assignment",
+        "variable"
+      ],
+      "description": {
+        "en": "Assignments write names or members.",
+        "zh": "赋值写入名称或成员。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-call",
+      "syntax_kinds": [
+        "call",
+        "call_expression",
+        "new_expression"
+      ],
+      "concepts": [
+        "call-chain",
+        "function"
+      ],
+      "description": {
+        "en": "Call syntax invokes a callable expression.",
+        "zh": "调用语法调用可调用表达式。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-parameter",
+      "syntax_kinds": [
+        "parameters",
+        "formal_parameters",
+        "parameter",
+        "typed_parameter"
+      ],
+      "concepts": [
+        "parameter"
+      ],
+      "description": {
+        "en": "Parameter lists declare callable inputs.",
+        "zh": "参数列表声明可调用输入。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-string",
+      "syntax_kinds": [
+        "string",
+        "string_literal",
+        "raw_string_literal",
+        "template_string"
+      ],
+      "concepts": [
+        "string",
+        "literal"
+      ],
+      "description": {
+        "en": "String syntax embeds text.",
+        "zh": "字符串语法嵌入文本。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-number",
+      "syntax_kinds": [
+        "integer",
+        "float",
+        "integer_literal",
+        "float_literal",
+        "number"
+      ],
+      "concepts": [
+        "number",
+        "literal"
+      ],
+      "description": {
+        "en": "Numeric syntax embeds numbers.",
+        "zh": "数字语法嵌入数字。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-comment",
+      "syntax_kinds": [
+        "comment",
+        "line_comment",
+        "block_comment"
+      ],
+      "concepts": [
+        "statement"
+      ],
+      "description": {
+        "en": "Comments are parsed but non-executable.",
+        "zh": "注释被解析但不可执行。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-identifier",
+      "syntax_kinds": [
+        "identifier",
+        "field_identifier",
+        "property_identifier",
+        "shorthand_property_identifier"
+      ],
+      "concepts": [
+        "variable",
+        "property"
+      ],
+      "description": {
+        "en": "Identifier syntax names bindings or members.",
+        "zh": "标识符语法命名绑定或成员。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-branch",
+      "syntax_kinds": [
+        "if_statement",
+        "if_expression",
+        "else_clause",
+        "elif_clause",
+        "match_statement",
+        "switch_statement"
+      ],
+      "concepts": [
+        "branching",
+        "control-flow"
+      ],
+      "description": {
+        "en": "Branch syntax creates alternative paths.",
+        "zh": "分支语法创建备选路径。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-loop",
+      "syntax_kinds": [
+        "for_statement",
+        "for_expression",
+        "for_in_statement",
+        "while_statement",
+        "while_expression",
+        "loop_expression"
+      ],
+      "concepts": [
+        "iteration",
+        "control-flow"
+      ],
+      "description": {
+        "en": "Loop syntax repeats a body.",
+        "zh": "循环语法重复执行块。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-exception",
+      "syntax_kinds": [
+        "try_statement",
+        "try_expression",
+        "except_clause",
+        "catch_clause",
+        "finally_clause",
+        "throw_statement",
+        "raise_statement"
+      ],
+      "concepts": [
+        "exception-handling"
+      ],
+      "description": {
+        "en": "Exception syntax models throw and handler paths.",
+        "zh": "异常语法建模抛出与处理路径。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "syntax-rust-ownership",
+      "syntax_kinds": [
+        "let_declaration",
+        "reference_expression",
+        "borrow_expression",
+        "move_expression"
+      ],
+      "concepts": [
+        "ownership",
+        "borrow"
+      ],
+      "description": {
+        "en": "Rust binding and reference syntax exposes ownership-shaped operations.",
+        "zh": "Rust 绑定与引用语法暴露所有权相关操作。"
+      },
+      "evidence": "Tree-sitter syntax kinds observed without runtime execution.",
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "original",
+        "original": true,
+        "references": []
       }
     }
   ]

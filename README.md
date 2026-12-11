@@ -1,15 +1,21 @@
 # Glyphibe
 
-Understand code in its context. Glyphibe is a Chrome extension that reads the
-GitHub file you are looking at and explains it locally: the selected function,
-its evidence, its relationships, possible impact and the concepts behind it. It
-works on public repositories without a token and on private repositories with a
-read-only token you supply.
+**Every token, every line, every block, every file, every architecture.
+Understand code at every scale.**
 
-Source version **1.2.0**. Downloads and their approval status are listed in
+Glyphibe is a Chrome extension for reading unfamiliar source on GitHub. Select a
+word, get an evidence-backed explanation of that token, then move outward to its
+line, enclosing block, file and repository position. Dynamic calls, macro and
+reflection limits, partial pages and unproven bindings are stated instead of
+guessed. Source analysis is local: no model, no API key, no cloud, no telemetry.
+
+Version **1.3.0 “Lexis”** focuses on token, line and block comprehension while
+keeping the existing file and architecture navigation. Downloads and their
+approval status are listed in
 [GitHub Releases](https://github.com/styayur/glyphibe/releases). The
-[release gates](docs/development/release-gates.md) separate completed checks,
-remaining work and limitations. [中文说明](README.zh-CN.md).
+[release gates](docs/development/release-gates.md) and
+[acceptance matrix](docs/development/v1.3.0-acceptance.md) separate completed
+checks, remaining work and limitations. [中文说明](README.zh-CN.md).
 
 <p>
 <img src="docs/images/extension-explain.png" alt="Packaged extension explaining the selected calculate function on GitHub" width="24%">
@@ -18,32 +24,40 @@ remaining work and limitations. [中文说明](README.zh-CN.md).
 <img src="docs/images/native-frontier.png" alt="Installed desktop Frontier showing a real two-function calling neighborhood" width="24%">
 </p>
 
-The first two images are captures of the packaged extension's side-panel document
-running against the real GitHub page; automation opens that document as a tab
-because Chrome exposes no automation surface for the native side panel. The last
-two are captures of the actual installed Windows desktop app. All use the
-project's original public test fixture. See the
+The first two images are captures of the packaged v1.3.0 extension's side-panel
+document running against the real GitHub page, showing token and Structure
+views; the same run also recorded the
+[block learning view](docs/images/extension-block.png). The last two are captures
+of the actual installed Windows desktop app. All use the project's original
+public test fixture. See the
 [extension acceptance record](docs/development/extension-acceptance.md).
 
 ## The extension (primary surface)
 
-- **Lens** – select lines on a GitHub file; the side panel resolves the enclosing
-  function and explains it with source line numbers, observed vs inferred
-  evidence and four depths. Click a node to highlight its exact lines in the page.
-- **Context** – search the file or the whole repository, follow calls and
-  references across files, inspect a bounded graph, trace calls and query
-  directional impact reachability. Repository analysis is incremental,
-  cancelable and retryable, and reports its coverage honestly.
+- **Learn by selection** – select a token on a GitHub file. The panel identifies
+  the syntax token, its role and one provable static binding, then explains it at
+  four depths. Scale and zoom controls move from token to line, block, file and
+  architecture without losing the snapshot.
+- **Honest anchors** – every anchor carries a `complete`, `partial`, `ambiguous`,
+  `unknown` or `stale` status, exact one-based source spans and the snapshot
+  content hash. A partial GitHub render is never reported as a complete file; a
+  later rendered range is never renumbered as line 1.
+- **Evidence and limits** – explanations separate observed syntax from inferred
+  structure, cite source spans and disclose capped CFG and projection bounds.
+  Same-name identifiers are never assumed to be the same symbol.
+- **Context** – search the file or repository, follow calls and references, inspect
+  a bounded graph, trace calls and query directional impact. Repository analysis
+  is incremental, cancelable and retryable with coverage disclosure.
 - Light/dark/system theme, English/Chinese UI, side-panel layout that follows
   GitHub Turbo navigation without a reload.
-- **Local only** – the shared Rust kernel is compiled to WebAssembly and runs in
-  a dedicated worker. No model, no API key, no cloud, no telemetry, no source
-  upload. The extension does not execute analyzed code or install its
-  dependencies.
+- **Local only** – the shared Rust kernel runs as WebAssembly in a dedicated
+  worker. The extension does not execute analyzed code or install its
+  dependencies. Read-only tokens for private repositories stay in the extension's
+  trusted context, never in the page.
 
 Install from the release zip: enable Developer mode at `chrome://extensions`,
 choose **Load unpacked** and select the extracted
-`Glyphibe-1.2.0-chrome-extension.zip` folder. Chrome 116 or newer. See the
+`Glyphibe-1.3.0-chrome-extension.zip` folder. Chrome 116 or newer. See the
 [extension guide](docs/user-guide/browser-extension.md) for installation,
 tokens, private repositories, caching and limits.
 
@@ -53,7 +67,7 @@ The same kernel drives the native products:
 
 - **Desktop** – Tauri app with Frontier, Dense, Cluster and 3D Galaxy views,
   six architecture levels, explanation plane, knowledge and teaching.
-- **CLI** – `glyphibe analyze|graph|search|trace|explain|impact|kb|export|doctor`,
+- **CLI** – `glyphibe analyze|graph|search|trace|explain|impact|learn|kb|export|doctor`,
   bounded scanning and external SQLite caches.
 - **MCP** – standard stdio server exposing named read tools scoped to one chosen
   repository; proposal writes only with an explicit flag.
@@ -62,13 +76,13 @@ Windows x64 release files:
 
 | File | Use |
 |---|---|
-| `Glyphibe-1.2.0-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
-| `Glyphibe_1.2.0_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
-| `Glyphibe-1.2.0-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
-| `Glyphibe-1.2.0-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
+| `Glyphibe-1.3.0-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
+| `Glyphibe_1.3.0_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
+| `Glyphibe-1.3.0-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
+| `Glyphibe-1.3.0-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
 
 Keep the included `licenses` directory. The separate CLI executable should be
-accompanied by `Glyphibe-1.2.0-licenses.zip`. Desktop requires Microsoft
+accompanied by `Glyphibe-1.3.0-licenses.zip`. Desktop requires Microsoft
 WebView2; the CLI requires the
 [Microsoft Visual C++ v14 x64 Runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 Native packages are unsigned and Windows may display publisher/SmartScreen
@@ -109,14 +123,17 @@ npm run tauri -- dev
 
 The checked-in `apps/extension/dist` is a build output; rebuild before packaging.
 See the [architecture](docs/architecture/browser-extension.md) for the WASM ABI
-and worker boundaries, and [performance](docs/benchmarks/extension-performance.md)
-for measured browser timings.
+and worker boundaries, [learning model](docs/architecture/learning-model.md) for
+snapshots and anchors, [performance](docs/benchmarks/extension-performance.md)
+for measured browser timings, and the [v1.2/v1.3 comparison](docs/benchmarks/lexis.md).
 
 ## First use
 
 1. Open a supported file on GitHub. Click the Glyphibe icon to open the side
-   panel. Select code lines to target a function.
-2. Read **Explain** with evidence and source lines; switch depth with 1–4.
+   panel and select a word or line.
+2. Read the token, line or block explanation with evidence and source spans;
+   switch depth with 1–4 and zoom across token, line, block, file and
+   architecture. See the [learning guide](docs/user-guide/learning.md).
 3. Use **Structure** to search and jump between nodes, **Trace** for bounded
    calls and impact, **Learn** for original bilingual concept questions.
 4. Choose **Analyze the whole repository** for cross-file context, or **Cancel**
@@ -158,6 +175,7 @@ Broader platform and installation claims require recorded validation.
 Original code and original default knowledge use MPL-2.0. Dependencies retain
 their licenses: [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES),
 [inventory](docs/development/dependency-inventory.json),
-[research](docs/research/competitive-analysis.md). Restricted reference source
-was not copied. Read [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md)
+[research](docs/research/competitive-analysis.md) and the
+[multiscale reading research record](docs/research/multiscale-reading.md).
+Restricted reference source was not copied. Read [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md)
 and [SUPPORT.md](SUPPORT.md).
