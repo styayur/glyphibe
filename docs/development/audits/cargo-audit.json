@@ -1,11 +1,11 @@
 {
   "database": {
-    "advisory-count": 1596,
-    "last-commit": "9f3c50ad6a9b0dd1c74c5a15e16df52c7e29604c",
-    "last-updated": "2026-12-02T10:17:49+01:00"
+    "advisory-count": 1640,
+    "last-commit": "b6bd079d7ce4e1ea314929f0f34728f9a4bef488",
+    "last-updated": "2026-12-10T09:44:54+01:00"
   },
   "lockfile": {
-    "dependency-count": 536
+    "dependency-count": 538
   },
   "settings": {
     "target_arch": [],
@@ -45,7 +45,7 @@
             },
             {
               "name": "serde",
-              "version": "1.0.229",
+              "version": "1.0.230",
               "source": "registry+https://github.com/rust-lang/crates.io-index"
             },
             {
