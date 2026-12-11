@@ -2,12 +2,12 @@
   "schema_version": 1,
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "16db3176c9a3eedf7418e6cee47d4549d405d0a9288b918f09b2f0db76ce674e",
+    "Cargo.lock": "93655cdc94568333d8cb641e310f2f6976f3f07986024e4944d6dadeea103e86",
     "apps/desktop/package-lock.json": "ea57b432ff820f5b008680fcc50cf161c0b486b202637ae34090c133f59a65ce"
   },
   "input_sha256": {
     "Cargo.toml": "da2049b9567f93d8b4b2a5618a2dcfae4628215e24788d8fb4e56577625464b0",
-    "Cargo.lock": "16db3176c9a3eedf7418e6cee47d4549d405d0a9288b918f09b2f0db76ce674e",
+    "Cargo.lock": "93655cdc94568333d8cb641e310f2f6976f3f07986024e4944d6dadeea103e86",
     "apps/desktop/src-tauri/Cargo.toml": "0f0ea6d9965601ee1bc9d98fa08bda53ade00097e7522565db18058ce59f4982",
     "apps/desktop/package.json": "0d16d92f2f7078e64178841755b53e5e35eb40de57bd39878dd9c8065eddb3c6",
     "apps/desktop/package-lock.json": "ea57b432ff820f5b008680fcc50cf161c0b486b202637ae34090c133f59a65ce",
@@ -8721,7 +8721,6 @@
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [],
-      "notice_error": "TimeoutError: The read operation timed out",
       "notice_recovery": {
         "method": "published .cargo_vcs_info immutable commit",
         "repository": "https://github.com/madsmtm/objc2",
@@ -8757,7 +8756,6 @@
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [],
-      "notice_error": "URLError: <urlopen error _ssl.c:1129: The handshake operation timed out>",
       "notice_recovery": {
         "method": "published .cargo_vcs_info immutable commit",
         "repository": "https://github.com/madsmtm/objc2",
@@ -11359,7 +11357,6 @@
       "platform_conditions": [
         "cfg(target_os = \"android\")"
       ],
-      "notice_error": "URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1147)>",
       "notice_recovery": {
         "method": "published .cargo_vcs_info immutable commit",
         "repository": "https://github.com/rustls/rustls-platform-verifier",
@@ -12192,13 +12189,13 @@
     {
       "ecosystem": "cargo",
       "name": "serde_json",
-      "version": "1.0.154",
+      "version": "1.0.157",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/serde-rs/json",
-      "download": "https://crates.io/api/v1/crates/serde_json/1.0.154/download",
+      "download": "https://crates.io/api/v1/crates/serde_json/1.0.157/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+        "value": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
       },
       "scopes": [
         "build",
@@ -12212,7 +12209,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:serde_json@1.0.154",
+      "id": "cargo:serde_json@1.0.157",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
