@@ -20,13 +20,13 @@ at `main` (the project's original MPL-2.0 fixture).
 | TypeScript | `npm run typecheck` | Passed |
 | ESLint | `npm run lint` | Passed |
 | Unit tests | `npm test` | 2 files, 8 tests passed (graph projection and UTF-16 content-selection mapping including emoji, multiline and partial renders) |
-| Build | `npm run build` | Passed; side panel 705.5 kB, WASM 6,467,046 bytes |
-| Package | `SEVEN_ZIP=… npm run package` | `Glyphibe-1.3.0-chrome-extension.zip`, 1,212,169 bytes, 14 files; manifest at root plus LICENSE and THIRD_PARTY_NOTICES; SHA-256 `affb26cc212daa99a11354e8c44575bcbeb1539278631e78483e2a82c7f31c21` |
-| Live token learning | Playwright `explains a selected function…` | Passed (5.1 s): exact `calculate` selection on line 4, token heading, source highlight, depth switch, Structure → factorial, Explain retarget, Trace, Learn |
-| Turbo navigation | `tracks client-side navigation without a reload` | Passed (7.9 s): tree → blob without a document reload |
-| Offline retry | `offline repository fetch reports a retryable failure` | Passed (4.8 s): offline repository request reports "could not be reached" with a Retry button |
+| Build | `npm run build` | Passed; side panel 705.5 kB, WASM 6,467,012 bytes after the serde security update |
+| Package | `SEVEN_ZIP=… npm run package` | `Glyphibe-1.3.0-chrome-extension.zip`, 1,212,199 bytes, 14 files; manifest at root plus LICENSE and THIRD_PARTY_NOTICES; SHA-256 `251e2f61a6d072be18376c74a60f706ed3ef2458d5001280b54bf8e79d7f15ef` |
+| Live token learning | Playwright `explains a selected function…` | Passed (7.9 s): exact `calculate` selection on line 4, token heading, source highlight, depth switch, Structure → factorial, Explain retarget, Trace, Learn |
+| Turbo navigation | `tracks client-side navigation without a reload` | Passed (3.7 s): tree → blob without a document reload |
+| Offline retry | `offline repository fetch reports a retryable failure` | Passed (4.0 s): offline repository request reports "could not be reached" with a Retry button |
 | Packaged version | `settings expose the packaged version` | Passed (0.8 s): Settings shows `Glyphibe 1.3.0` |
-| Full local E2E | `npm run test:e2e` | 4 passed, 6 skipped, 0 failed in 16.0 s on the final build; the six gated tests require API quota, a real token, an authorized private repository, or timing instrumentation |
+| Full local E2E | `npm run test:e2e` | 4 passed, 6 skipped, 0 failed in 20.5 s on the final build; the six gated tests require API quota, a real token, an authorized private repository, or timing instrumentation |
 | Screenshots | `node scripts/capture.mjs` | Captured `docs/images/extension-explain.png`, `extension-block.png`, `extension-structure.png` and `extension-github.png` from the packaged extension on the live fixture; the block capture switches to the Block scale and shows `function calculate` |
 
 The full suite was run against the final rebuilt WASM and `dist`. One earlier run
