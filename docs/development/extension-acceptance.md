@@ -1,5 +1,28 @@
 # Extension acceptance record
 
+## v1.3.1 Assurance
+
+Observed on 2026-12-11 from branch `assurance/v1.3.1` (version 1.3.1), using the
+rebuilt packaged `apps/extension/dist` and Playwright Chromium 159 against the
+live GitHub fixture. The WASM kernel was built with Rust 1.98.1, the GNU host
+toolchain and D:/LLVM clang. Branded Chrome and the native side panel remain
+unexecuted.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| WASM kernel smoke | `node scripts/wasm-smoke.mjs` | Passed 24 checks, including learning calls and the bounded projection |
+| TypeScript / ESLint | `npm run typecheck`, `npm run lint` | Passed |
+| Unit tests | `npm test` | 4 files, 22 tests passed: graph 4, cache 6, security 4, content selection 8 |
+| Build | `GLYPHIBE_WASM=… npm run build` | Passed; side panel 706.7 kB, `kernel.wasm` 6,468,691 bytes |
+| Live E2E | `npm run test:e2e` (headed) | 4 passed, 6 skipped, 0 failed in 23.4 s: token→line→block→token, Source highlight, Structure/Trace/Learn, Turbo navigation, offline retry, Settings shows `Glyphibe 1.3.1` |
+| Gated E2E | same | Skipped: repository cancel/resume, token mode, private denial, authorized private repository, exhausted quota, performance sampling |
+| Browser performance | `GLYPHIBE_PERF_E2E=1 … -g "records panel"` | 5 runs: shell p50 60 ms, analysis p50 76 ms, retarget p50 100 ms |
+| Branded Chrome probe | `GLYPHIBE_BROWSER_CHANNEL=chrome … -g "settings expose"` | Failed after 30 s: Chrome 159 started no extension service worker from `--load-extension` |
+| Native side panel | manual | `NOT_EXECUTED`; checklist in [chrome-native-validation.md](chrome-native-validation.md) |
+
+The v1.3.0 screenshots were not recaptured for 1.3.1; the images in
+`docs/images/extension-*.png` remain v1.3.0 captures.
+
 ## v1.3.0 Lexis
 
 Observed on 2026-12-11 from the working tree based on `723cc02`, using the

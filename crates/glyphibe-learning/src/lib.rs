@@ -218,6 +218,33 @@ impl LearningEngine {
         self.sources.get(path).map(|source| &source.snapshot)
     }
 
+    /// Client-supplied anchors are untrusted input. Projection and evidence
+    /// must never apply coordinates from a different parsed snapshot.
+    fn ensure_anchor_snapshot(&self, anchor: &LearningAnchor) -> Result<()> {
+        if anchor.snapshot.repository.is_empty()
+            || anchor.snapshot.revision.is_empty()
+            || anchor.snapshot.path.is_empty()
+            || anchor.snapshot.content_hash.is_empty()
+        {
+            bail!("anchor snapshot identity is incomplete");
+        }
+        let loaded = self.sources.get(&anchor.snapshot.path).with_context(|| {
+            format!(
+                "file {} is not loaded in this session",
+                anchor.snapshot.path
+            )
+        })?;
+        if anchor.snapshot.repository != self.repository
+            || anchor.snapshot.revision != self.revision
+            || anchor.snapshot.content_hash != loaded.snapshot.content_hash
+        {
+            bail!(
+                "anchor belongs to a different source snapshot; inspect the current source again"
+            );
+        }
+        Ok(())
+    }
+
     fn ensure_file(&mut self, path: &str) -> Result<()> {
         let loaded = self
             .sources
@@ -602,6 +629,7 @@ impl LearningEngine {
     }
 
     pub fn project(&mut self, request: ProjectRequest) -> Result<ScaleProjection> {
+        self.ensure_anchor_snapshot(&request.anchor)?;
         let path = request.anchor.snapshot.path.clone();
         self.ensure_file(&path)?;
         let file = self.file(&path)?;
@@ -716,6 +744,7 @@ impl LearningEngine {
     }
 
     pub fn evidence(&mut self, anchor: &LearningAnchor) -> Result<LearningEvidence> {
+        self.ensure_anchor_snapshot(anchor)?;
         let path = anchor.snapshot.path.clone();
         self.ensure_file(&path)?;
         let file = self.file(&path)?;
@@ -754,6 +783,7 @@ impl LearningEngine {
     }
 
     pub fn related(&mut self, anchor: &LearningAnchor) -> Result<Vec<RelatedObject>> {
+        self.ensure_anchor_snapshot(anchor)?;
         let path = anchor.snapshot.path.clone();
         self.ensure_file(&path)?;
         let file = self.file(&path)?;
@@ -1237,5 +1267,45 @@ mod tests {
             })
             .unwrap_err();
         assert!(error.to_string().contains("changed"));
+    }
+
+    #[test]
+    fn anchor_from_a_replaced_snapshot_is_rejected() {
+        let mut engine = engine("a.py", "x = 1\nprint(x)\n");
+        let request = TargetRequest {
+            path: "a.py".into(),
+            scale: Some(Scale::Token),
+            line: Some(2),
+            column: Some(6),
+            end_line: None,
+            end_column: None,
+            unit: Some(CoordinateUnit::Utf16CodeUnit),
+            token_id: None,
+            block_id: None,
+        };
+        let anchor = engine.inspect(request.clone()).unwrap();
+        let old_token = anchor.token_id.clone().expect("token anchor");
+
+        engine
+            .register_source(RegisterSource {
+                path: "a.py".into(),
+                source: "x = 2\nprint(x)\n".into(),
+                snapshot: None,
+            })
+            .unwrap();
+        let fresh = engine.inspect(request).unwrap();
+        assert_ne!(anchor.id, fresh.id);
+        assert_ne!(old_token, fresh.token_id.clone().unwrap());
+
+        let project = engine
+            .project(ProjectRequest {
+                anchor: anchor.clone(),
+                target: Scale::Line,
+                limit: None,
+            })
+            .unwrap_err();
+        assert!(project.to_string().contains("different source snapshot"));
+        assert!(engine.evidence(&anchor).is_err());
+        assert!(engine.related(&anchor).is_err());
     }
 }

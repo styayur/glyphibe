@@ -687,6 +687,7 @@ pub fn anchor_id(scale: Scale, snapshot: &SnapshotId, key: &str) -> String {
         &snapshot.repository,
         &snapshot.revision,
         &snapshot.path,
+        &snapshot.content_hash,
         key,
     ])
 }

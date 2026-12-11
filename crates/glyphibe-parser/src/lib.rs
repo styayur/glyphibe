@@ -28,10 +28,13 @@ use std::{fs, time::Instant};
 use tree_sitter::{Language, Node as Syntax, ParseOptions, Parser};
 
 #[cfg(feature = "fs")]
-const CACHE_VERSION: &str = "parser-9";
+const CACHE_VERSION: &str = "parser-10";
 const AST_BUDGET: usize = 150_000;
 const MAX_SCOPE_BYTES: usize = 16 * 1024;
 const MAX_DECLARATION_DEPTH: usize = 256;
+// Deeply nested expressions make per-node source positions cost O(depth); the
+// walk stops descending rather than turning one hostile line into quadratic work.
+const MAX_AST_DEPTH: usize = 1024;
 
 #[derive(Clone)]
 pub struct AnalyzeOptions {
@@ -698,10 +701,23 @@ fn parse_source(path: &str, source: &str, options: &AnalyzeOptions) -> Result<Pa
         String::new(),
         String::new(),
         false,
+        0usize,
     )];
     let mut occurrences: BTreeMap<String, usize> = BTreeMap::new();
     let mut visited = 0;
-    while let Some((node, mut parent, mut scope, mut owner, in_parameters)) = stack.pop() {
+    let mut depth_reported = false;
+    while let Some((node, mut parent, mut scope, mut owner, in_parameters, depth)) = stack.pop() {
+        if depth > MAX_AST_DEPTH {
+            if !depth_reported {
+                depth_reported = true;
+                out.diagnostics.push(Diagnostic {
+                    code: "ast_depth".into(),
+                    message: "Syntax nesting budget exceeded; deeper nodes omitted".into(),
+                    path: Some(path.into()),
+                });
+            }
+            continue;
+        }
         if scope.len() > MAX_SCOPE_BYTES
             || scope.match_indices("::").count() >= MAX_DECLARATION_DEPTH
         {
@@ -1072,7 +1088,14 @@ fn parse_source(path: &str, source: &str, options: &AnalyzeOptions) -> Result<Pa
         let mut cursor = node.walk();
         let children: Vec<_> = node.named_children(&mut cursor).collect();
         for child in children.into_iter().rev() {
-            stack.push((child, parent.clone(), scope.clone(), owner.clone(), params));
+            stack.push((
+                child,
+                parent.clone(),
+                scope.clone(),
+                owner.clone(),
+                params,
+                depth + 1,
+            ));
         }
     }
     Ok(out)

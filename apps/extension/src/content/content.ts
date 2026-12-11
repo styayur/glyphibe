@@ -36,7 +36,18 @@ const state = {
   listenerInstalled: false,
   lastLineCount: -1,
   lastReportAt: 0,
+  reportTimer: null as number | null,
 };
+
+export function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    // A malformed percent escape belongs to an untrusted URL; keep its text
+    // instead of letting the whole adapter throw.
+    return value;
+  }
+}
 
 function pageKind(pathname: string): PageKind {
   const parts = pathname.split("/").filter(Boolean);
@@ -48,7 +59,7 @@ function pageKind(pathname: string): PageKind {
 }
 
 function parseLocation(): { owner: string; repo: string; ref: string; path: string; kind: PageKind } | null {
-  const parts = location.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  const parts = location.pathname.split("/").filter(Boolean).map(safeDecode);
   if (parts.length < 2) return null;
   const [owner, repo, mode, ...rest] = parts;
   const kind = pageKind(location.pathname);
@@ -207,18 +218,18 @@ export function readCodeLines(): { text: string; partial: boolean } {
   return { text: lines.slice(0, last).join("\n"), partial };
 }
 
-function rowAtNode(node: Node | null): CodeRow | null {
+function rowAtNode(rows: CodeRow[], node: Node | null): CodeRow | null {
   const element = node instanceof Element ? node : node?.parentElement ?? null;
   const codeLine = element?.closest<HTMLElement>(".react-file-line");
   if (codeLine) {
-    const row = codeRows().find((candidate) => candidate.code === codeLine);
+    const row = rows.find((candidate) => candidate.code === codeLine);
     if (row) return row;
   }
   const numbered = element?.closest<HTMLElement>("[data-line-number]");
   if (!numbered) return null;
   const number = Number(numbered.dataset.lineNumber);
   if (!Number.isFinite(number) || number < 1) return null;
-  return codeRows().find((row) => row.number === number) ?? null;
+  return rows.find((row) => row.number === number) ?? null;
 }
 
 /** UTF-16 code-unit offset from the start of one rendered line. */
@@ -240,8 +251,11 @@ function columnWithin(row: CodeRow | null, node: Node, offset: number, end: bool
 
 export function selectionInfo(range: Range): SelectionInfo | null {
   if (range.collapsed || !isCodeContainer(range.commonAncestorContainer)) return null;
-  const startRow = rowAtNode(range.startContainer);
-  const endRow = rowAtNode(range.endContainer);
+  // Read the rendered rows once: a selection report must not rescan the whole
+  // document several times while a drag is in progress.
+  const rows = codeRows();
+  const startRow = rowAtNode(rows, range.startContainer);
+  const endRow = rowAtNode(rows, range.endContainer);
   if (!startRow && !endRow) return null;
   const first = startRow ?? endRow!;
   const last = endRow ?? startRow!;
@@ -267,7 +281,12 @@ export function selectionInfo(range: Range): SelectionInfo | null {
 function selectedLines(): SelectionInfo | null {
   const selection = window.getSelection();
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
-  return selectionInfo(selection.getRangeAt(0));
+  try {
+    return selectionInfo(selection.getRangeAt(0));
+  } catch {
+    // Detached or mid-mutation ranges are untrusted DOM state; map nothing.
+    return null;
+  }
 }
 
 function languageFor(path: string | null, embeddedLanguage: string | null): string | null {
@@ -323,7 +342,11 @@ function buildContext(): PageSnapshot | null {
 
 function currentSnapshot(): PageSnapshot | null {
   if (state.snapshot && state.snapshot.context.url === location.href) return state.snapshot;
-  state.snapshot = buildContext();
+  try {
+    state.snapshot = buildContext();
+  } catch {
+    state.snapshot = null;
+  }
   return state.snapshot;
 }
 
@@ -345,12 +368,21 @@ function onUrlChanged(): void {
   report();
 }
 
+function scheduleReport(delay = 120): void {
+  if (state.reportTimer !== null) return;
+  state.reportTimer = window.setTimeout(() => {
+    state.reportTimer = null;
+    report();
+  }, delay);
+}
+
 function installNavigationWatch(): void {
   if (state.listenerInstalled) return;
   state.listenerInstalled = true;
   document.addEventListener("selectionchange", () => {
     state.snapshot = null;
-    report();
+    // Dragging a selection emits many events; coalesce full-source reports.
+    scheduleReport();
   });
   document.addEventListener(
     "pointerdown",

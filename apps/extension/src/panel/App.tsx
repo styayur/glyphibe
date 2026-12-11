@@ -3,11 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   AuthStatus,
   BackgroundEvent,
+  CacheIdentity,
   CachedRepository,
   CoverageReport,
   GitHubContext,
   SourceBundle,
 } from "../shared/protocol";
+import { bundleCacheIdentity, fileCacheIdentity, repositoryCacheIdentity } from "../shared/cache";
 import type { ConceptRecord, GraphNode, GraphSummary, Impact, IndexedGraph } from "../shared/graph";
 import { indexGraph, nodeAt } from "../shared/graph";
 import type {
@@ -342,7 +344,7 @@ export function App() {
   );
 
   const runAnalysis = useCallback(
-    async (target: GitHubContext, nextScope: Scope, fromCache = false) => {
+    async (target: GitHubContext, nextScope: Scope) => {
       const token = ++generation.current;
       const key = `${contextKey(target)}#${nextScope}`;
       analysisKeyRef.current = key;
@@ -357,10 +359,32 @@ export function App() {
       setImpact(null);
       try {
         let bundle: SourceBundle | null = null;
-        if (fromCache) {
-          const bucket = `${target.owner}/${target.repo}@${target.commit ?? target.ref ?? ""}#${nextScope}`;
-          const cached = await request<{ value: { bundle: SourceBundle } | null }>({ type: "cache/get", bucket });
+        let identity: CacheIdentity | null = null;
+        if (nextScope === "file" && target.owner && target.repo && target.path && target.source) {
+          identity = await fileCacheIdentity(
+            target.owner,
+            target.repo,
+            target.commit ?? target.ref ?? "",
+            target.path,
+            target.source,
+          );
+        } else if (nextScope === "repo" && target.owner && target.repo) {
+          identity = repositoryCacheIdentity(target.owner, target.repo, target.commit ?? "");
+        }
+        let fromCache = false;
+        if (identity) {
+          const cached = await request<{ value: { bundle: SourceBundle } | null }>({ type: "cache/get", identity });
           bundle = cached.value?.bundle ?? null;
+          if (bundle) {
+            fromCache = true;
+            bundle = {
+              ...bundle,
+              coverage: {
+                ...bundle.coverage,
+                diagnostics: [...bundle.coverage.diagnostics, { code: "cache", message: t.cacheHit }],
+              },
+            };
+          }
         }
         if (!bundle) {
           bundle = await request<SourceBundle>({ type: "source/fetch", context: target, scope: nextScope });
@@ -441,14 +465,16 @@ export function App() {
             void inspectLearning(nextTarget, depthRef.current);
           })
           .catch(() => undefined);
-        if (bundle.files.reduce((sum, file) => sum + file.source.length, 0) < 16 * 1024 * 1024) {
-          const bucket = `${bundle.repository}@${bundle.revision}#${nextScope}`;
-          void request({
-            type: "cache/put",
-            bucket,
-            value: { bundle },
-            visibility: bundle.private ? "private" : "public",
-          }).catch(() => undefined);
+        if (!fromCache && bundle.files.reduce((sum, file) => sum + file.source.length, 0) < 16 * 1024 * 1024) {
+          const putIdentity = identity ?? (await bundleCacheIdentity(bundle, nextScope, target.path));
+          if (putIdentity) {
+            void request({
+              type: "cache/put",
+              identity: putIdentity,
+              value: { bundle },
+              visibility: bundle.private ? "private" : "public",
+            }).catch(() => undefined);
+          }
         }
       } catch (error) {
         if (token !== generation.current) return;

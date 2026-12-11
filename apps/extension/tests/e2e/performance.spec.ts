@@ -32,7 +32,7 @@ test("records panel, analysis and retarget timings", async ({ context, extension
     await panel.locator(".topbar").waitFor({ state: "visible" });
     shell.push(Date.now() - opened);
 
-    await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 120_000 });
+    await expect(panel.locator(".object-head h2")).toContainText("calculate", { timeout: 120_000 });
     const timing = await panel.locator(".status .timing").innerText();
     const match = /(\d+)\s*ms/.exec(timing);
     if (!match) throw new Error(`unexpected timing text: ${timing}`);
@@ -45,7 +45,7 @@ test("records panel, analysis and retarget timings", async ({ context, extension
     await expect(row).toBeVisible({ timeout: 15_000 });
     await row.click();
     await panel.getByRole("tab", { name: "Explain" }).click();
-    await expect(panel.locator(".object-head h2")).toHaveText("factorial", { timeout: 15_000 });
+    await expect(panel.locator(".object-head h2")).toContainText("factorial", { timeout: 15_000 });
     retarget.push(Date.now() - started);
 
     await panel.close();

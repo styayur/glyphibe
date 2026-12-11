@@ -2,15 +2,15 @@
   "schema_version": 1,
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "37a4ed3ba4eacb3c727bb35b9064292fa1f8b23008ad1e6a3c0fc99a819337cb",
-    "apps/desktop/package-lock.json": "ea57b432ff820f5b008680fcc50cf161c0b486b202637ae34090c133f59a65ce"
+    "Cargo.lock": "6fb16f48b00661b64de7c6441ef794ea0eccf6086dd178bec034845257bc3dfa",
+    "apps/desktop/package-lock.json": "94568995f454dd1a4e945d5713ed4a95ec41fceb87c3616e661a50f2e5eef9ca"
   },
   "input_sha256": {
-    "Cargo.toml": "da2049b9567f93d8b4b2a5618a2dcfae4628215e24788d8fb4e56577625464b0",
-    "Cargo.lock": "37a4ed3ba4eacb3c727bb35b9064292fa1f8b23008ad1e6a3c0fc99a819337cb",
-    "apps/desktop/src-tauri/Cargo.toml": "0f0ea6d9965601ee1bc9d98fa08bda53ade00097e7522565db18058ce59f4982",
-    "apps/desktop/package.json": "0d16d92f2f7078e64178841755b53e5e35eb40de57bd39878dd9c8065eddb3c6",
-    "apps/desktop/package-lock.json": "ea57b432ff820f5b008680fcc50cf161c0b486b202637ae34090c133f59a65ce",
+    "Cargo.toml": "7b3f3bf24a2d6775a26ab2897936d203c3777efdac25f865f255e84713ffcff6",
+    "Cargo.lock": "6fb16f48b00661b64de7c6441ef794ea0eccf6086dd178bec034845257bc3dfa",
+    "apps/desktop/src-tauri/Cargo.toml": "92fa8c78163142cffd2ac5d4957a340ad7276457116594e9ac3300e77eb97d2a",
+    "apps/desktop/package.json": "b89d4e8670b414d00e7f2105afcb0cd863d579eb3944195514627b124641604d",
+    "apps/desktop/package-lock.json": "94568995f454dd1a4e945d5713ed4a95ec41fceb87c3616e661a50f2e5eef9ca",
     "crates/glyphibe-analysis/Cargo.toml": "73b3f25b34acdb017eb42d9a712eaf71e6ca154917acfce91e80cc0655afabee",
     "crates/glyphibe-browser/Cargo.toml": "3287e6dbf6b54b70ce8f3e150d487b9843466f4f99ff365a43120bab9e043d66",
     "crates/glyphibe-cli/Cargo.toml": "6c09215d609c85609516358874d1578268408c5bf33a5bad9209fe82feb932a4",

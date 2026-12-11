@@ -9,13 +9,16 @@ line, enclosing block, file and repository position. Dynamic calls, macro and
 reflection limits, partial pages and unproven bindings are stated instead of
 guessed. Source analysis is local: no model, no API key, no cloud, no telemetry.
 
-Version **1.3.0 “Lexis”** focuses on token, line and block comprehension while
-keeping the existing file and architecture navigation. Downloads and their
-approval status are listed in
+Version **1.3.1 “Assurance”** keeps the v1.3.0 Lexis cognitive model and hardens
+it: snapshot-bound cache identity, forged-anchor rejection, a bounded deep-AST
+parser, strict message-sender validation and hostile-input regression tests.
+Downloads and their approval status are listed in
 [GitHub Releases](https://github.com/styayur/glyphibe/releases). The
 [release gates](docs/development/release-gates.md) and
-[acceptance matrix](docs/development/v1.3.0-acceptance.md) separate completed
-checks, remaining work and limitations. [中文说明](README.zh-CN.md).
+[v1.3.1 assurance report](docs/development/assurance-acceptance.md) separate
+executed checks, remaining work and limitations; the branded Chrome native
+side-panel and private-credential gates remain open.
+[中文说明](README.zh-CN.md).
 
 <p>
 <img src="docs/images/extension-explain.png" alt="Packaged extension explaining the selected calculate function on GitHub" width="24%">
@@ -57,7 +60,7 @@ public test fixture. See the
 
 Install from the release zip: enable Developer mode at `chrome://extensions`,
 choose **Load unpacked** and select the extracted
-`Glyphibe-1.3.0-chrome-extension.zip` folder. Chrome 116 or newer. See the
+`Glyphibe-1.3.1-chrome-extension.zip` folder. Chrome 116 or newer. See the
 [extension guide](docs/user-guide/browser-extension.md) for installation,
 tokens, private repositories, caching and limits.
 
@@ -76,13 +79,13 @@ Windows x64 release files:
 
 | File | Use |
 |---|---|
-| `Glyphibe-1.3.0-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
-| `Glyphibe_1.3.0_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
-| `Glyphibe-1.3.0-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
-| `Glyphibe-1.3.0-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
+| `Glyphibe-1.3.1-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
+| `Glyphibe_1.3.1_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
+| `Glyphibe-1.3.1-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
+| `Glyphibe-1.3.1-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
 
 Keep the included `licenses` directory. The separate CLI executable should be
-accompanied by `Glyphibe-1.3.0-licenses.zip`. Desktop requires Microsoft
+accompanied by `Glyphibe-1.3.1-licenses.zip`. Desktop requires Microsoft
 WebView2; the CLI requires the
 [Microsoft Visual C++ v14 x64 Runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 Native packages are unsigned and Windows may display publisher/SmartScreen
