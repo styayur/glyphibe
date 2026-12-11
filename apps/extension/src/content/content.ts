@@ -16,6 +16,7 @@ const LANGUAGE_BY_EXTENSION: Record<string, string> = {
   mts: "typescript",
   cts: "typescript",
   tsx: "tsx",
+  toml: "toml",
 };
 
 interface EmbeddedSymbol {
@@ -75,6 +76,28 @@ function parseLocation(): { owner: string; repo: string; ref: string; path: stri
     path = rest.slice(refName.split("/").length).join("/");
   }
   return { owner, repo, ref, path, kind };
+}
+
+/** GitHub line anchors (#L10, #L10-L20, optionally with 1-based columns). */
+export function lineAnchor(): {
+  start: number;
+  end: number;
+  startColumn: number | null;
+  endColumn: number | null;
+} | null {
+  const match = /^#L(\d+)(?:C(\d+))?(?:-L(\d+)(?:C(\d+))?)?$/i.exec(location.hash);
+  if (!match) return null;
+  const start = Number(match[1]);
+  const end = match[3] ? Number(match[3]) : start;
+  if (!Number.isInteger(start) || start < 1 || !Number.isInteger(end) || end < start) return null;
+  const column = (value: string | undefined) =>
+    value == null ? null : Math.max(0, Number(value) - 1);
+  return {
+    start,
+    end,
+    startColumn: column(match[2]),
+    endColumn: column(match[4]),
+  };
 }
 
 let embeddedCache: { href: string; value: ReturnType<typeof readEmbeddedFresh> } | null = null;
@@ -299,6 +322,7 @@ function languageFor(path: string | null, embeddedLanguage: string | null): stri
   if (normalized === "javascript" || normalized === "jsx") return "javascript";
   if (normalized === "typescript") return "typescript";
   if (normalized === "tsx") return "tsx";
+  if (normalized === "toml") return "toml";
   return null;
 }
 
@@ -314,6 +338,7 @@ function buildContext(): PageSnapshot | null {
   const code = parsed.kind === "file" ? readCodeLines() : { text: "", partial: false };
   const source = code.text.length ? code.text : null;
   const selection = parsed.kind === "file" ? selectedLines() : null;
+  const anchor = parsed.kind === "file" ? lineAnchor() : null;
   const context: GitHubContext = {
     kind: parsed.kind,
     owner,
@@ -321,10 +346,11 @@ function buildContext(): PageSnapshot | null {
     ref: embedded?.refInfo?.name ?? parsed.ref ?? null,
     commit: embedded?.refInfo?.currentOid ?? null,
     path: parsed.kind === "file" ? path || null : path || null,
-    startLine: selection?.startLine ?? null,
-    endLine: selection?.endLine ?? null,
-    startColumn: selection?.startColumn ?? null,
-    endColumn: selection?.endColumn ?? null,
+    startLine: selection?.startLine ?? anchor?.start ?? null,
+    endLine: selection?.endLine ?? anchor?.end ?? null,
+    startColumn: selection?.startColumn ?? anchor?.startColumn ?? null,
+    endColumn: selection?.endColumn ?? anchor?.endColumn ?? null,
+    selectionKind: selection ? "selection" : anchor ? "anchor" : null,
     url: location.href,
     source,
     sourcePartial: code.partial || Boolean(embedded?.blob?.truncated),

@@ -25,6 +25,8 @@ export type TokenRole =
   | "null_literal"
   | "comment"
   | "punctuation"
+  | "config_key"
+  | "config_value"
   | "unknown";
 
 export type SymbolKind =
@@ -54,6 +56,7 @@ export type StatementKind =
   | "export"
   | "comment"
   | "empty"
+  | "config_entry"
   | "unknown";
 
 export type BlockKind =
@@ -67,7 +70,121 @@ export type BlockKind =
   | "loop"
   | "exception_handler"
   | "scope"
+  | "table"
   | "unknown";
+
+export interface LearningToken {
+  id: string;
+  text: string;
+  role: TokenRole;
+  span: SourceSpan;
+  syntax_kind: string;
+  parent_kind: string;
+  is_declaration: boolean;
+  is_reference: boolean;
+  symbol: SymbolRef | null;
+  block_id: string | null;
+  statement_ids: string[];
+  note: string;
+}
+
+export interface LearningStatement {
+  id: string;
+  kind: StatementKind;
+  span: SourceSpan;
+  lines: number[];
+  block_id: string | null;
+  text: string;
+  condition: string | null;
+  limitation: string;
+}
+
+export interface LearningBlock {
+  id: string;
+  kind: BlockKind;
+  name: string;
+  span: SourceSpan;
+  parent: string | null;
+  children: string[];
+  statement_ids: string[];
+  parameters: string[];
+  locals: string[];
+  limitation: string;
+}
+
+export type AnalysisScopeKind =
+  | "selection"
+  | "line_range"
+  | "enclosing_block"
+  | "file"
+  | "repository";
+export type DocumentKind = "source_code" | "config_document";
+export type AnalysisProfile = "focused" | "full_file" | "repository_projection";
+export type ExpansionReason =
+  | "enclosing_block"
+  | "declaration_context"
+  | "import_context"
+  | "referenced_symbol"
+  | "control_flow_context"
+  | "configuration_table"
+  | "other_explicit_reason";
+
+export interface AnalysisScopeRequest {
+  path: string;
+  scope: AnalysisScopeKind;
+  start_line?: number;
+  start_column?: number;
+  end_line?: number;
+  end_column?: number;
+  unit?: CoordinateUnit;
+}
+
+export interface RequestedRange {
+  start_line: number;
+  start_column: number;
+  end_line: number;
+  end_column: number;
+  unit: CoordinateUnit;
+}
+
+export interface EffectiveRange {
+  start_line: number;
+  start_column: number;
+  end_line: number;
+  end_column: number;
+  start_byte: number;
+  end_byte: number;
+  reasons: ExpansionReason[];
+  note: string;
+}
+
+export interface AnalysisCoverage {
+  requested_lines: number;
+  effective_lines: number;
+  parsed_lines: number;
+  analyzed_tokens: number;
+  analyzed_statements: number;
+  analyzed_blocks: number;
+  complete: boolean;
+  notes: string[];
+}
+
+export interface RangeAnalysis {
+  schema_version: number;
+  snapshot: SnapshotId;
+  document_kind: DocumentKind;
+  language: string;
+  scope: AnalysisScopeKind;
+  profile: AnalysisProfile;
+  requested: RequestedRange;
+  effective: EffectiveRange[];
+  coverage: AnalysisCoverage;
+  anchors: LearningAnchor[];
+  tokens: LearningToken[];
+  statements: LearningStatement[];
+  blocks: LearningBlock[];
+  limitations: string[];
+}
 
 export type RelatedRelation =
   | "contains"

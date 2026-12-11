@@ -13,10 +13,14 @@ import { bundleCacheIdentity, fileCacheIdentity, repositoryCacheIdentity } from 
 import type { ConceptRecord, GraphNode, GraphSummary, Impact, IndexedGraph } from "../shared/graph";
 import { indexGraph, nodeAt } from "../shared/graph";
 import type {
+  AnalysisScopeKind,
+  AnalysisScopeRequest,
   Capabilities,
+  EffectiveRange,
   LearningAnchor,
   LearningExplanation,
   LearningTarget,
+  RangeAnalysis,
   RelatedObject,
   Scale,
   ScaleProjection,
@@ -27,6 +31,7 @@ import { KernelClient } from "./kernel-client";
 import { RequestError, connectPanel, request } from "./api";
 import { Chip, Empty, Section, Spinner } from "./bits";
 import { LearningView } from "./LearningView";
+import { RangeView } from "./RangeView";
 import { StructureView } from "./StructureView";
 import { TraceView } from "./TraceView";
 import { LearnView } from "./LearnView";
@@ -158,6 +163,13 @@ export function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [version, setVersion] = useState("1.2.0");
   const [notice, setNotice] = useState<string | null>(null);
+  const [rangeScope, setRangeScope] = useState<AnalysisScopeKind>("selection");
+  const [rangeStart, setRangeStart] = useState("");
+  const [rangeEnd, setRangeEnd] = useState("");
+  const [range, setRange] = useState<RangeAnalysis | null>(null);
+  const [rangeStatus, setRangeStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [rangeError, setRangeError] = useState<string | null>(null);
+  const [rangeElapsedMs, setRangeElapsedMs] = useState<number | null>(null);
 
   const kernel = useRef(new KernelClient((message) => setAnalysis((state) => ({ ...state, status: "error", error: message })))).current;
   const generation = useRef(0);
@@ -169,6 +181,9 @@ export function App() {
   const anchorRef = useRef<LearningAnchor | null>(null);
   const learnSequence = useRef(0);
   const lastSelectionKey = useRef<string | null>(null);
+  const rangeSequence = useRef(0);
+  const rangePrefillKey = useRef<string | null>(null);
+  const rangeAutoKey = useRef<string | null>(null);
   depthRef.current = depth;
   languageRef.current = language;
   graphRef.current = analysis.graph;
@@ -343,11 +358,78 @@ export function App() {
     [inspectLearning],
   );
 
+  const runRangeAnalysis = useCallback(
+    async (nextScope: AnalysisScopeKind, startText: string, endText: string) => {
+      const current = contextRef.current;
+      if (!current?.path) return;
+      const needsLines =
+        nextScope === "selection" || nextScope === "line_range" || nextScope === "enclosing_block";
+      let start = Number(startText);
+      let end = endText.trim() ? Number(endText) : start;
+      if (needsLines) {
+        if (!Number.isInteger(start) || start < 1 || !Number.isInteger(end) || end < start) {
+          setRangeError(t.rangeInvalid);
+          setRangeStatus("error");
+          return;
+        }
+      }
+      const analysisRequest: AnalysisScopeRequest = {
+        path: current.path,
+        scope: nextScope,
+        unit: "utf16_code_unit",
+      };
+      if (nextScope === "selection") {
+        if (current.startLine == null) {
+          setRangeError(t.rangeNoSelection);
+          setRangeStatus("error");
+          return;
+        }
+        start = current.startLine;
+        end = current.endLine ?? current.startLine;
+      }
+      if (needsLines) {
+        analysisRequest.start_line = start;
+        analysisRequest.end_line = end;
+      }
+      if (nextScope === "selection") {
+        analysisRequest.start_column = current.startColumn ?? 0;
+        if (current.endColumn != null) analysisRequest.end_column = current.endColumn;
+      }
+      const sequence = ++rangeSequence.current;
+      const started = performance.now();
+      setRangeStatus("loading");
+      setRangeError(null);
+      try {
+        const result = await kernel.call<RangeAnalysis>("learning/range", analysisRequest);
+        if (sequence !== rangeSequence.current) return;
+        setRange(result);
+        setRangeStatus("ready");
+        setRangeElapsedMs(performance.now() - started);
+        const requested =
+          result.effective.find((item) => item.reasons.includes("other_explicit_reason")) ??
+          result.effective[0];
+        if (requested) {
+          void request({
+            type: "context/highlight",
+            startLine: requested.start_line,
+            endLine: requested.end_line,
+          }).catch(() => undefined);
+        }
+      } catch (error) {
+        if (sequence !== rangeSequence.current) return;
+        setRangeStatus("error");
+        setRangeError(error instanceof Error ? error.message : t.learningError);
+      }
+    },
+    [kernel, t.learningError, t.rangeInvalid, t.rangeNoSelection],
+  );
+
   const runAnalysis = useCallback(
     async (target: GitHubContext, nextScope: Scope) => {
       const token = ++generation.current;
       const key = `${contextKey(target)}#${nextScope}`;
       analysisKeyRef.current = key;
+      await request({ type: "source/cancel" }).catch(() => undefined);
       kernel.cancel();
       learnSequence.current += 1;
       anchorRef.current = null;
@@ -355,6 +437,11 @@ export function App() {
       const started = performance.now();
       setAnalysis({ ...emptyAnalysis, status: "loading", key });
       setLearning(emptyLearning);
+      rangeSequence.current += 1;
+      rangeAutoKey.current = null;
+      setRange(null);
+      setRangeStatus("idle");
+      setRangeError(null);
       setSelectedId(null);
       setImpact(null);
       try {
@@ -407,7 +494,8 @@ export function App() {
           await kernel.call("session/add", { files: bundle.files.slice(index, index + 40) });
         }
         const finished = await kernel.call<{ nodes: number; edges: number }>("session/finish", { resolution: 1.0, maxFiles: 2_000, maxFileBytes: 2_097_152, maxTotalBytes: 268_435_456 });
-        if (token !== generation.current || finished.nodes === 0) return;
+        if (token !== generation.current) return;
+        if (finished.nodes === 0 && !bundle.files.some((file) => file.path.endsWith(".toml"))) return;
         const summary = await kernel.call<GraphSummary>("graph", { includeEvidence: false });
         if (token !== generation.current) return;
         const indexed = indexGraph(summary);
@@ -540,6 +628,68 @@ export function App() {
     lastSelectionKey.current = key;
     void inspectLearning(target, depthRef.current);
   }, [context, analysis.status, inspectLearning]);
+
+  // Range-first scope inputs follow the page anchor or selection, but a manual
+  // edit is never overwritten by an unrelated state update.
+  useEffect(() => {
+    if (!context?.path) {
+      rangePrefillKey.current = null;
+      return;
+    }
+    const key = [
+      context.url,
+      context.startLine ?? "",
+      context.endLine ?? "",
+      context.startColumn ?? "",
+      context.endColumn ?? "",
+    ].join("|");
+    if (rangePrefillKey.current === key) return;
+    rangePrefillKey.current = key;
+    if (context.startLine != null) {
+      const columnAnchor =
+        context.selectionKind === "anchor" &&
+        context.startColumn != null &&
+        context.endColumn != null;
+      const asSelection = context.selectionKind !== "anchor" || columnAnchor;
+      setRangeScope(asSelection ? "selection" : "line_range");
+      setRangeStart(String(context.startLine));
+      setRangeEnd(String(context.endLine ?? context.startLine));
+    } else {
+      setRangeScope("line_range");
+      setRangeStart("1");
+      setRangeEnd("1");
+    }
+  }, [context]);
+
+  // A valid page selection is the highest-priority scope and is analyzed
+  // without requiring repository-wide work.
+  useEffect(() => {
+    if (
+      analysis.status !== "ready" ||
+      !context?.path ||
+      context.startLine == null
+    ) {
+      return;
+    }
+    const lineAnchor = context.selectionKind === "anchor";
+    if (rangeScope === "selection" && lineAnchor && context.endColumn == null) return;
+    if (rangeScope !== "selection" && !(rangeScope === "line_range" && lineAnchor)) return;
+    const key = [
+      analysis.key ?? "",
+      context.path,
+      context.startLine,
+      context.endLine ?? "",
+      context.startColumn ?? "",
+      context.endColumn ?? "",
+    ].join(":");
+    if (rangeAutoKey.current === key) return;
+    rangeAutoKey.current = key;
+    void runRangeAnalysis(
+      rangeScope,
+      String(context.startLine),
+      String(context.endLine ?? context.startLine),
+    );
+  }, [analysis.status, analysis.key, context, rangeScope, runRangeAnalysis]);
 
   // Concepts linked by the current learning explanation.
   useEffect(() => {
@@ -691,6 +841,7 @@ export function App() {
 
   const cancel = useCallback(() => {
     generation.current += 1;
+    void request({ type: "source/cancel" }).catch(() => undefined);
     kernel.cancel();
     setNotice(t.cancelled);
     setAnalysis((state) => ({ ...state, status: "idle" }));
@@ -800,6 +951,89 @@ export function App() {
           </div>
 
           {analysis.status === "loading" && <Spinner label={t.loadingKernel} />}
+
+          {analysis.status === "ready" && (
+            <Section title={t.analysisScope}>
+              <div className="range-controls">
+                <select
+                  aria-label={t.analysisScope}
+                  value={rangeScope}
+                  disabled={rangeStatus === "loading"}
+                  onChange={(event) => setRangeScope(event.target.value as AnalysisScopeKind)}
+                >
+                  <option value="selection">{t.scopeSelection}</option>
+                  <option value="line_range">{t.scopeLineRange}</option>
+                  <option value="enclosing_block">{t.scopeBlock}</option>
+                  <option value="file">{t.scopeCurrentFile}</option>
+                  <option value="repository">{t.scopeRepository}</option>
+                </select>
+                {(rangeScope === "selection" || rangeScope === "line_range" || rangeScope === "enclosing_block") && (
+                  <>
+                    <label>
+                      {t.startLine}
+                      <input
+                        type="number"
+                        min={1}
+                        value={rangeStart}
+                        disabled={rangeScope === "selection"}
+                        onChange={(event) => setRangeStart(event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      {t.endLine}
+                      <input
+                        type="number"
+                        min={1}
+                        value={rangeEnd}
+                        disabled={rangeScope === "selection"}
+                        onChange={(event) => setRangeEnd(event.target.value)}
+                      />
+                    </label>
+                  </>
+                )}
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={rangeStatus === "loading"}
+                  onClick={() => void runRangeAnalysis(rangeScope, rangeStart, rangeEnd)}
+                >
+                  {t.analyzeRange}
+                </button>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    if (context.startLine == null) {
+                      setRangeError(t.rangeNoSelection);
+                      return;
+                    }
+                    setRangeScope("selection");
+                    setRangeStart(String(context.startLine));
+                    setRangeEnd(String(context.endLine ?? context.startLine));
+                    setRangeError(null);
+                  }}
+                >
+                  {t.fillSelection}
+                </button>
+              </div>
+              {rangeError && <p className="note error-text">{rangeError}</p>}
+              {rangeStatus === "loading" && <Spinner label={t.analyzing} />}
+              {rangeStatus === "ready" && rangeElapsedMs != null && (
+                <span className="timing">
+                  {t.analysisMs} {Math.round(rangeElapsedMs)} ms
+                </span>
+              )}
+              {range && (
+                <RangeView
+                  analysis={range}
+                  language={language}
+                  onReveal={(item: EffectiveRange) =>
+                    revealSpan(context.path ?? "", item.start_line, item.end_line)
+                  }
+                />
+              )}
+            </Section>
+          )}
 
           {analysis.status === "idle" && context.source && (
             <div className="error-panel">

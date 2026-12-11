@@ -16,11 +16,19 @@ import type {
 import { bundleDigest, cacheKey } from "../shared/cache";
 import { isRateLimited } from "../shared/github-errors";
 import { isExtensionPage, isGitHubContentScript } from "../shared/trust";
+import {
+  ByteBudget,
+  SourceBudgetError,
+  readUtf8Stream,
+  utf8Bytes,
+  type FetchedText,
+  type StreamOptions,
+} from "../shared/stream";
 
 const API = "https://api.github.com";
 const RAW = "https://raw.githubusercontent.com";
 const DB_VERSION = 2;
-const SUPPORTED = /\.(py|rs|js|mjs|cjs|jsx|ts|mts|cts|tsx)$/i;
+const SUPPORTED = /\.(py|rs|js|mjs|cjs|jsx|ts|mts|cts|tsx|toml)$/i;
 const LFS_MARKER = "version https://git-lfs.github.com/spec/v1";
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_FILES_DEFAULT = 300;
@@ -121,6 +129,7 @@ async function github(path: string, init: RequestInit = {}, accept = "applicatio
   try {
     response = await fetch(path.startsWith("http") ? path : `${API}${path}`, { ...init, headers, cache: "no-store" });
   } catch {
+    if (init.signal?.aborted) throw new GitHubError(FAILURE("cancelled", "Source retrieval was cancelled"));
     throw new GitHubError(FAILURE("network", "GitHub could not be reached; check the connection"));
   }
   if (response.ok) return response;
@@ -183,8 +192,8 @@ async function validateToken(token: string): Promise<TokenState> {
   };
 }
 
-async function repoInfo(owner: string, repo: string): Promise<{ private: boolean; defaultBranch: string }> {
-  const response = await github(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`);
+async function repoInfo(owner: string, repo: string, signal?: AbortSignal): Promise<{ private: boolean; defaultBranch: string }> {
+  const response = await github(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, signal ? { signal } : {});
   const body = (await response.json()) as { private?: boolean; default_branch?: string };
   return { private: Boolean(body.private), defaultBranch: body.default_branch ?? "main" };
 }
@@ -196,44 +205,63 @@ interface TreeEntry {
   mode?: string;
 }
 
-async function fetchTree(owner: string, repo: string, ref: string): Promise<{ entries: TreeEntry[]; truncated: boolean }> {
+async function fetchTree(owner: string, repo: string, ref: string, signal?: AbortSignal): Promise<{ entries: TreeEntry[]; truncated: boolean }> {
   const response = await github(
     `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(ref)}?recursive=1`,
+    signal ? { signal } : {},
   );
   const body = (await response.json()) as { tree?: TreeEntry[]; truncated?: boolean };
   return { entries: body.tree ?? [], truncated: Boolean(body.truncated) };
 }
 
-async function fetchFile(owner: string, repo: string, ref: string, path: string, isPrivate: boolean): Promise<string | null> {
+async function fetchFile(
+  owner: string,
+  repo: string,
+  ref: string,
+  path: string,
+  isPrivate: boolean,
+  options: StreamOptions,
+): Promise<FetchedText | null> {
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   const response = isPrivate
     ? await github(
         `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`,
-        {},
+        options.signal ? { signal: options.signal } : {},
         "application/vnd.github.raw",
       )
     : await (async () => {
         if (state.token) {
           return github(
             `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`,
-            {},
+            options.signal ? { signal: options.signal } : {},
             "application/vnd.github.raw",
           );
         }
         const raw = await fetch(`${RAW}/${owner}/${repo}/${encodeURIComponent(ref)}/${encodedPath}`, {
           cache: "no-store",
+          signal: options.signal,
         }).catch(() => null);
         if (!raw) throw new GitHubError(FAILURE("network", "githubusercontent could not be reached"));
         if (raw.status === 404) throw new GitHubError(FAILURE("not_found", "File not found at this revision"));
         if (!raw.ok) throw new GitHubError(FAILURE("network", `githubusercontent responded with ${raw.status}`));
         return raw;
       })();
-  const text = await response.text();
-  if (text.length > MAX_FILE_BYTES) {
-    throw new GitHubError(FAILURE("budget", `This file exceeds the ${MAX_FILE_BYTES} byte analysis budget`));
+  let fetched: FetchedText;
+  try {
+    fetched = await readUtf8Stream(response, options);
+  } catch (error) {
+    if (error instanceof SourceBudgetError) {
+      const code = error.kind === "invalid_utf8" ? "unsupported" : error.kind;
+      throw new GitHubError(FAILURE(code, error.message));
+    }
+    if (options.signal?.aborted) throw new GitHubError(FAILURE("cancelled", "Source retrieval was cancelled"));
+    throw error;
   }
-  if (text.startsWith(LFS_MARKER)) return null;
-  return text;
+  if (fetched.text.startsWith(LFS_MARKER)) {
+    options.budget?.release(fetched.bytes);
+    return null;
+  }
+  return fetched;
 }
 
 async function mapLimit<T, R>(items: T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
@@ -253,6 +281,21 @@ function isBinaryPath(path: string): boolean {
   return /\.(png|jpe?g|gif|webp|ico|bmp|pdf|zip|gz|tgz|tar|woff2?|ttf|otf|wasm|mp4|mp3|wav|so|dll|exe|bin)$/i.test(path);
 }
 
+// A panel has one analysis in flight. Cancellation must reach the network,
+// otherwise a retry races the abandoned download and both compete for quota.
+let activeSourceAbort: AbortController | null = null;
+
+function beginSource(): AbortController {
+  activeSourceAbort?.abort();
+  const controller = new AbortController();
+  activeSourceAbort = controller;
+  return controller;
+}
+
+function endSource(controller: AbortController): void {
+  if (activeSourceAbort === controller) activeSourceAbort = null;
+}
+
 async function fetchSource(context: GitHubContext, scope: "file" | "repo", budgetFiles?: number): Promise<SourceBundle> {
   if (!context.owner || !context.repo) throw new GitHubError(FAILURE("not_github", "Open a GitHub file to start"));
   const owner = context.owner;
@@ -262,6 +305,12 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
   // exhausted.
   if (scope === "file" && context.path && context.source && context.language) {
     const source = context.source;
+    const sourceBytes = utf8Bytes(source);
+    if (sourceBytes > MAX_FILE_BYTES) {
+      throw new GitHubError(
+        FAILURE("budget", `This file exceeds the ${MAX_FILE_BYTES} byte analysis budget`),
+      );
+    }
     const visible: SourceBundle = {
       repository: `${owner}/${repo}`,
       revision: context.commit ?? context.ref ?? "",
@@ -274,7 +323,7 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
         requestedFiles: 1,
         analyzedFiles: 1,
         skippedFiles: 0,
-        sourceBytes: source.length,
+        sourceBytes,
         truncatedTree: false,
         diagnostics: [],
         complete: !context.sourcePartial,
@@ -282,7 +331,9 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
     };
     return visible;
   }
-  const info = await repoInfo(owner, repo);
+  const controller = beginSource();
+  try {
+  const info = await repoInfo(owner, repo, controller.signal);
   const ref = context.commit ?? context.ref ?? info.defaultBranch ?? "";
   const diagnostics: SourceBundle["coverage"]["diagnostics"] = [];
   const base = {
@@ -305,10 +356,16 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
     if (!context.path) throw new GitHubError(FAILURE("unsupported", "This page is not a file view"));
     if (context.source && context.language) {
       const source = context.source;
+      const sourceBytes = utf8Bytes(source);
+      if (sourceBytes > MAX_FILE_BYTES) {
+        throw new GitHubError(
+          FAILURE("budget", `This file exceeds the ${MAX_FILE_BYTES} byte analysis budget`),
+        );
+      }
       base.files = [{ path: context.path, source }];
       base.coverage.requestedFiles = 1;
       base.coverage.analyzedFiles = 1;
-      base.coverage.sourceBytes = source.length;
+      base.coverage.sourceBytes = sourceBytes;
       base.visibleOnly = true;
       return base;
     }
@@ -318,25 +375,28 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
       base.files = [];
       return base;
     }
-    const source = await fetchFile(owner, repo, ref, context.path, info.private);
+    const fetched: FetchedText | null = await fetchFile(owner, repo, ref, context.path, info.private, {
+      maxBytes: MAX_FILE_BYTES,
+      signal: controller.signal,
+    });
     base.coverage.requestedFiles = 1;
-    if (source === null) {
+    if (fetched === null) {
       diagnostics.push({ code: "lfs_pointer", message: "Git LFS content is not downloaded or analyzed" });
       base.coverage.skippedFiles = 1;
       base.coverage.complete = false;
       base.files = [];
       return base;
     }
-    base.files = [{ path: context.path, source }];
+    base.files = [{ path: context.path, source: fetched.text }];
     base.coverage.analyzedFiles = 1;
-    base.coverage.sourceBytes = source.length;
+    base.coverage.sourceBytes = fetched.bytes;
     return base;
   }
 
   if (info.private && !state.token) {
     throw new GitHubError(FAILURE("auth_required", "Repository-wide analysis of a private repository needs read-only authorization"));
   }
-  const tree = await fetchTree(owner, repo, ref);
+  const tree = await fetchTree(owner, repo, ref, controller.signal);
   base.coverage.truncatedTree = tree.truncated;
   if (tree.truncated) diagnostics.push({ code: "tree_truncated", message: "GitHub truncated the recursive tree; coverage is partial" });
   let submodules = 0;
@@ -356,8 +416,8 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
     candidates.push(entry);
   }
   if (submodules) diagnostics.push({ code: "submodules_skipped", message: `${submodules} submodule(s) were not traversed` });
-  const budget = Math.max(1, Math.min(budgetFiles ?? MAX_FILES_DEFAULT, 2_000));
-  const chosen = candidates.slice(0, budget);
+  const fileBudget = Math.max(1, Math.min(budgetFiles ?? MAX_FILES_DEFAULT, 2_000));
+  const chosen = candidates.slice(0, fileBudget);
   if (chosen.length < candidates.length) {
     diagnostics.push({
       code: "budget",
@@ -366,38 +426,54 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
     base.coverage.complete = false;
   }
   base.coverage.requestedFiles = candidates.length;
-  let bytes = 0;
   const files: SourceBundle["files"] = [];
   let aborted = false;
+  let budgetHit = false;
+  const sourceBudget = new ByteBudget(MAX_TOTAL_BYTES);
   await mapLimit(chosen, 6, async (entry) => {
-    if (aborted || bytes > MAX_TOTAL_BYTES) return;
-    try {
-      const source = await fetchFile(owner, repo, ref, entry.path, info.private);
-      if (source === null) {
+      if (aborted) return;
+      try {
+        const fetched = await fetchFile(owner, repo, ref, entry.path, info.private, {
+          maxBytes: MAX_FILE_BYTES,
+          budget: sourceBudget,
+          signal: controller.signal,
+        });
+        if (fetched === null) {
+          base.coverage.skippedFiles += 1;
+          return;
+        }
+        files.push({ path: entry.path, source: fetched.text });
+      } catch (error) {
+        if (controller.signal.aborted) throw new GitHubError(FAILURE("cancelled", "Repository analysis was cancelled"));
+        if (error instanceof GitHubError && error.info.code === "rate_limited") {
+          aborted = true;
+          controller.abort();
+          throw error;
+        }
+        if (error instanceof GitHubError && error.info.code === "budget") {
+          aborted = true;
+          controller.abort();
+          base.coverage.complete = false;
+          if (!budgetHit) {
+            budgetHit = true;
+            diagnostics.push({
+              code: "budget",
+              message: "Cumulative UTF-8 source budget reached; remaining files were skipped",
+            });
+          }
+          return;
+        }
         base.coverage.skippedFiles += 1;
-        return;
       }
-      bytes += source.length;
-      if (bytes > MAX_TOTAL_BYTES) {
-        aborted = true;
-        base.coverage.complete = false;
-        diagnostics.push({ code: "budget", message: "Cumulative source budget reached; remaining files were skipped" });
-        return;
-      }
-      files.push({ path: entry.path, source });
-    } catch (error) {
-      if (error instanceof GitHubError && error.info.code === "rate_limited") {
-        aborted = true;
-        throw error;
-      }
-      base.coverage.skippedFiles += 1;
-    }
-  });
+    });
   files.sort((a, b) => a.path.localeCompare(b.path));
   base.files = files;
   base.coverage.analyzedFiles = files.length;
-  base.coverage.sourceBytes = bytes;
+  base.coverage.sourceBytes = sourceBudget.total;
   return base;
+  } finally {
+    endSource(controller);
+  }
 }
 
 // ---------- IndexedDB cache ----------
@@ -574,6 +650,9 @@ async function handle(request: PanelRequest): Promise<unknown> {
     }
     case "source/fetch":
       return fetchSource(request.context, request.scope, request.budgetFiles);
+    case "source/cancel":
+      activeSourceAbort?.abort();
+      return { cancelled: activeSourceAbort !== null };
     case "auth/set": {
       const token = request.token.trim();
       if (!token) throw new GitHubError(FAILURE("auth_invalid", "Token is empty"));
