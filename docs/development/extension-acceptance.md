@@ -47,7 +47,23 @@ and the targeted rerun passed. The recorded result above is the final run.
 - Native copy, link navigation, line-number operations and scroll preservation on
   a live page; partial/truncated page behavior beyond unit-level DOM mapping.
 - Hostile DOM fuzzing, idle CPU/memory profiling and long-run stability.
-- Extension install/upgrade/reinstall lifecycle.
+- Extension install/upgrade/reinstall lifecycle. A scripted silent fresh
+  install, launch and uninstall of the native installer is recorded below, but
+  upgrade, disable and reinstall were not exercised.
+
+### v1.3.0 publication verification
+
+Hosted CI run 48716469818 passed every job on `1d245c2`, including the
+browser-extension job (WASM build with wasi-sdk, parity, typecheck, lint,
+Vitest and Playwright). Release v1.3.0 was published as Stable, and all ten
+assets were re-downloaded into an empty directory: the trusted `SHA256SUMS`
+hash and all nine checksum records matched, and the extension zip again
+reported 1,212,199 bytes and SHA-256
+`251e2f61a6d072be18376c74a60f706ed3ef2458d5001280b54bf8e79d7f15ef`.
+`verify_release_assets.py --run-cli` passed against the downloaded set. The
+extension zip was packaged on Windows, so its `THIRD_PARTY_NOTICES` carries
+CRLF line endings; after newline normalization it is identical to the reviewed
+source file, and the assembler recorded `legal_comparison: lf-normalized`.
 
 ## v1.2.0
 

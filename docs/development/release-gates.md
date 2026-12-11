@@ -2,11 +2,11 @@
 
 ## v1.3.0 Lexis
 
-Evidence snapshot on 2026-12-11 from the working tree based on `723cc02`.
-Unless a row says otherwise, commands ran locally on Windows x64 with the GNU
-target because this host cannot link MSVC. `NOT_EXECUTED` and `NOT_VERIFIED` are
-not passes. The 25 numbered product scenarios are summarized in the
-[v1.3.0 acceptance matrix](v1.3.0-acceptance.md).
+Evidence snapshot on 2026-12-11 from source commit `1d245c2` (tag `v1.3.0`,
+published Stable). Unless a row says otherwise, commands ran locally on Windows
+x64 with the GNU target because this host cannot link MSVC. `NOT_EXECUTED` and
+`NOT_VERIFIED` are not passes. The 25 numbered product scenarios are summarized
+in the [v1.3.0 acceptance matrix](v1.3.0-acceptance.md).
 
 | Gate | Status | Evidence |
 | --- | --- | --- |
@@ -16,23 +16,24 @@ not passes. The 25 numbered product scenarios are summarized in the
 | Bilingual D1–D4 explanations and disclosed limits | Verified locally | `crates/glyphibe-learning/src/explain.rs`; learning tests and block/line/token eval checks |
 | Chrome selection uses UTF-16 columns and physical line numbers | Verified locally and on live GitHub in Playwright Chromium | `apps/extension/tests/content-selection.test.ts`, 4/4 checks including emoji, multiline and partial renders; packaged extension selected `calculate` on line 4 of the live fixture with the exact token heading and source highlight |
 | Turbo navigation and panel rerender | Verified on live GitHub in Playwright Chromium | `tracks client-side navigation without a reload` passed in 7.9 s: tree → blob without a document reload |
-| Extension unit tests, typecheck, lint, build and local E2E | Verified locally | Vitest 8/8; `tsc --noEmit`; ESLint; esbuild side panel 705.5 kB with 6,467,012-byte WASM after the serde security update; Playwright 4 passed, 6 gated tests skipped, 0 failed in 20.5 s; [acceptance record](extension-acceptance.md#v130-lexis) |
+| Extension unit tests, typecheck, lint, build and local E2E | Verified locally and in hosted CI | Vitest 8/8; `tsc --noEmit`; ESLint; esbuild side panel 705.5 kB with 6,467,012-byte WASM after the serde security update; Playwright 4 passed, 6 gated tests skipped, 0 failed in 20.5 s. Hosted run 48716469818 passed the browser-extension job on `1d245c2`; [acceptance record](extension-acceptance.md#v130-lexis) |
 | WASM kernel behind the shared ABI, including learning methods | Verified locally | `cargo build --release --target wasm32-unknown-unknown`; `scripts/wasm-smoke.mjs` passes 24 checks covering graph and learning calls, including token resolution, D3 explanation, block anchor, bounded projection and observed-only evidence |
 | CLI `learn` on a repository position | Verified locally | `cargo run -p glyphibe-cli -- --repo tests/fixtures/python learn main.py --line 4 --column 4 --scale token --depth 2` returns a snapshot-bound token anchor with source span, scope note, candidates and bilingual explanation |
 | Authored semantic evaluation ≥250 checks | Verified with authored corpus | [learning evaluation](../benchmarks/learning-eval.md): 50 fixtures, 450 checks, pass; this is not third-party accuracy evidence |
 | Reproducible v1.2.0/v1.3.0 performance comparison | Measured locally | [Lexis comparison](../benchmarks/lexis.md), 30 interleaved samples over 300 generated files; local GNU binaries, not MSVC/hosted evidence |
-| Rust format, Clippy and workspace tests | Verified locally | `cargo fmt --check`, workspace Clippy `-D warnings`, full workspace tests 88 passed with one explicitly ignored network test; GNU target because this host cannot link MSVC; hosted CI pending |
-| Packaged extension build and checksum | Verified locally | `Glyphibe-1.3.0-chrome-extension.zip`, 1,212,199 bytes, SHA-256 `251e2f61…d7f15ef`; 14 members with manifest at root, LICENSE and refreshed THIRD_PARTY_NOTICES; rebuilt with the advisory-patched kernel; not yet re-downloaded from a Release |
+| Rust format, Clippy and workspace tests | Verified locally and in hosted CI | `cargo fmt --check`, workspace Clippy `-D warnings`, full workspace tests 88 passed with one explicitly ignored network test; GNU target because this host cannot link MSVC. Hosted run 48716469818 passed the ubuntu, windows and macos Rust jobs on `1d245c2` |
+| Packaged extension build and checksum | Verified locally and by Release re-download | `Glyphibe-1.3.0-chrome-extension.zip`, 1,212,199 bytes, SHA-256 `251e2f61…d7f15ef`; 14 members with manifest at root, LICENSE and refreshed THIRD_PARTY_NOTICES; rebuilt with the advisory-patched kernel; re-downloaded from published Release v1.3.0 with the same SHA-256 |
 | Branded Chrome native side-panel acceptance | NOT_EXECUTED | Playwright Chromium opens the packaged panel document as a tab; Chrome 137+ ignores `--load-extension`, and manual branded-Chrome installation is not automated on this host |
 | Partial/truncated live page behavior | NOT_EXECUTED | DOM reader unit tests cover mapping, not a live truncated GitHub render |
 | Native copy, links, line-number and scroll preservation | NOT_EXECUTED | No live-page interaction recorded for v1.3.0 |
 | Private repository read-only token and revocation lifecycle | NOT_EXECUTED | No authorized private repository or test credential supplied |
 | Account switching and private cache isolation | NOT_EXECUTED | Requires real credentials |
-| Manual install/upgrade/reinstall and native side panel | NOT_EXECUTED | Cannot be automated on this host |
+| Silent NSIS install/launch/uninstall lifecycle | Verified locally | Downloaded `Glyphibe_1.3.0_x64-setup.exe` (SHA-256 `ed83ac0e…260fe7d`): silent install exit 0, 585 files, registry `Glyphibe` 1.3.0, desktop process responsive with window title `Glyphibe`, silent uninstall exit 0 removing program files and the uninstall entry while preserving app data |
+| Manual install/upgrade/reinstall and native side panel | NOT_EXECUTED | Scripted silent lifecycle above is not manual GUI interaction; native side panel cannot be automated on this host |
 | Hostile DOM fuzzing and idle CPU/memory/long run | NOT_EXECUTED | Not instrumented |
 | Learning screenshots from the final package | Verified locally | `node apps/extension/scripts/capture.mjs` captured token, block and Structure views plus the live page from the packaged extension on the live fixture; images are in `docs/images/extension-*.png` |
-| Dependency/license inventory refresh for this version | Pending | Existing MPL-2.0 notices apply; release packaging must re-audit the extension zip and hosted dependency jobs must pass |
-| PR review, hosted CI, tag, Stable release and re-download verification | Pending | Must pass before any v1.3.0 Stable publication claim |
+| Dependency/license inventory refresh for this version | Verified locally and in hosted CI | 790 packages (528 Cargo, 262 npm), 432 notice texts, zero unknown/disallowed licenses or missing notices, `--check` passed; selected target closures report zero vulnerabilities/warnings. Hosted run 48716469818 passed the dependency and license audit job on `1d245c2` |
+| PR review, hosted CI, tag, Stable release and re-download verification | Verified | PR #47 merged after all six required checks passed on `0d13c04`; tag `v1.3.0` points to `1d245c2`; run 48716469818 passed every job on that commit; all 10 published assets were re-downloaded, trusted `SHA256SUMS` SHA-256 `2aacf345…9d96da2` matched, 9/9 records verified, and `verify_release_assets.py --run-cli` passed offline CLI execution. Release published 2026-12-11 as Stable and Latest |
 
 ## v1.2.0 browser extension and shared kernel
 
