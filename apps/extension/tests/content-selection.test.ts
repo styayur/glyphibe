@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { readCodeLines, safeDecode, selectionInfo } from "../src/content/content";
+import { lineAnchor, readCodeLines, safeDecode, selectionInfo } from "../src/content/content";
 
 function mount(rows: { line: number; text: string }[]) {
   document.body.innerHTML = `
@@ -80,6 +80,18 @@ describe("GitHub code-line adapter", () => {
   it("keeps malformed URL escapes as text instead of throwing", () => {
     expect(safeDecode("%E0%A4%A")).toBe("%E0%A4%A");
     expect(safeDecode("caf%C3%A9.py")).toBe("café.py");
+  });
+
+  it("parses line anchors and converts 1-based columns to UTF-16 offsets", () => {
+    history.replaceState(null, "", "#L10");
+    expect(lineAnchor()).toEqual({ start: 10, end: 10, startColumn: null, endColumn: null });
+    history.replaceState(null, "", "#L10-L20");
+    expect(lineAnchor()).toEqual({ start: 10, end: 20, startColumn: null, endColumn: null });
+    history.replaceState(null, "", "#L10C3-L20C8");
+    expect(lineAnchor()).toEqual({ start: 10, end: 20, startColumn: 2, endColumn: 7 });
+    history.replaceState(null, "", "#L20-L10");
+    expect(lineAnchor()).toBeNull();
+    history.replaceState(null, "", "");
   });
 
   it("does not renumber a hostile line number sequence", () => {

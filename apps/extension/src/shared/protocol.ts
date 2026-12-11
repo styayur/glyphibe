@@ -20,6 +20,8 @@ export interface GitHubContext {
   startColumn?: number | null;
   /** Zero-based UTF-16 code-unit column of the selection end. */
   endColumn?: number | null;
+  /** Whether start/end came from a live page selection or a URL line anchor. */
+  selectionKind?: "selection" | "anchor" | null;
   url: string;
   /** Visible source text when a code view is present. */
   source: string | null;
@@ -109,6 +111,7 @@ export type PanelRequest =
   | { type: "context/subscribe" }
   | { type: "context/request" }
   | { type: "source/fetch"; context: GitHubContext; scope: "file" | "repo"; budgetFiles?: number }
+  | { type: "source/cancel" }
   | { type: "context/highlight"; startLine: number | null; endLine: number | null }
   | { type: "auth/set"; token: string }
   | { type: "auth/clear" }
@@ -137,6 +140,7 @@ export interface ApiError {
     | "network"
     | "unsupported"
     | "budget"
+    | "cancelled"
     | "internal";
   message: string;
   retryAfter?: number;

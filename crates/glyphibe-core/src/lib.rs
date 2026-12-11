@@ -2,10 +2,12 @@
 //! A single evidence-bearing graph shared by all Glyphibe interfaces.
 mod learning;
 mod query;
+mod scope;
 #[cfg(feature = "store")]
 mod store;
 pub use learning::*;
 pub use query::*;
+pub use scope::*;
 #[cfg(feature = "store")]
 pub use store::*;
 

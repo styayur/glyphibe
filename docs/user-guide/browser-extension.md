@@ -6,8 +6,8 @@ evidence-bearing side panel: token, line and block learning, structure, trace an
 concept learning. The extension never sends source to a model or a third-party
 service.
 
-Source version **1.3.1**, manifest version 3, minimum Chrome 116. The release
-asset is `Glyphibe-1.3.1-chrome-extension.zip`; the zip has `manifest.json` at
+Source version **1.3.2**, manifest version 3, minimum Chrome 116. The release
+asset is `Glyphibe-1.3.2-chrome-extension.zip`; the zip has `manifest.json` at
 its root.
 
 ## Install from the release zip
@@ -15,9 +15,9 @@ its root.
 The package is not published in the Chrome Web Store. Install it as an
 unpacked developer-mode extension:
 
-1. Download `Glyphibe-1.3.1-chrome-extension.zip` and `SHA256SUMS` from
+1. Download `Glyphibe-1.3.2-chrome-extension.zip` and `SHA256SUMS` from
    [Releases](https://github.com/styayur/glyphibe/releases).
-2. Verify with `Get-FileHash .\Glyphibe-1.3.1-chrome-extension.zip -Algorithm SHA256`
+2. Verify with `Get-FileHash .\Glyphibe-1.3.2-chrome-extension.zip -Algorithm SHA256`
    and compare the full hash with the `SHA256SUMS` entry.
 3. Extract the zip to a folder you keep; do not delete it while the extension is
    loaded.
@@ -50,6 +50,30 @@ content hash. A partially rendered page stays `partial` and a later visible rang
 is never relabelled as line 1. The panel follows GitHub Turbo navigation without
 a page reload.
 
+## Range-first analysis
+
+The panel has an **Analysis scope** control: Selection, Line range, Enclosing
+block, Current file and Repository projection, with Start/End line inputs,
+**Analyze** and **Use page selection**.
+
+- A live GitHub selection fills the range and is preferred when analysis starts.
+- A GitHub URL anchor such as `#L10` or `#L10-L20` prefills the range; columns in
+  `#L10C3-L12C8` are read as well.
+- Invalid or out-of-file lines are rejected before any analysis. Opening a file
+  alone never starts repository-wide analysis.
+- Results separate the requested range from named context. Each context row says
+  why it exists (`enclosing_block`, `import_context`, `referenced_symbol`,
+  `configuration_table`, …) and can be revealed in the page. `complete` means the
+  request is fully covered by a complete snapshot; otherwise the panel says
+  partial and why.
+- Switching scope or editing the range cancels the stale result: an older
+  response cannot overwrite a newer request.
+
+`.codeforge.toml` files are shown as configuration documents: tables, keys and
+values with exact lines. A "configuration document" chip and the notice that
+declared programs and scripts are never executed accompany the result. JSON and
+YAML are not supported and are reported as unsupported.
+
 ## Scope
 
 - **File** (default) analyzes the visible file. The content script reads the
@@ -60,9 +84,14 @@ a page reload.
   submodules, LFS pointers, binaries and unsupported languages are disclosed in
   the coverage line and skipped, not silently analyzed.
 
-Only Python, Rust, JavaScript and TypeScript/TSX are parsed. The repository
-budget is bounded and cancelable; after cancel, **Retry** starts a fresh
-analysis.
+Only Python, Rust, JavaScript, TypeScript/TSX and TOML configuration documents
+are parsed. Repository source is read as a stream: limits apply to actual UTF-8
+bytes, the reader is cancelled as soon as a per-file or cumulative budget is
+crossed, and a server that understates `Content-Length` cannot bypass the
+budget. The repository budget is bounded and cancelable; after cancel, **Retry**
+starts a fresh analysis. Selecting a range does not make the network download
+only those lines: repository scope still fetches whole supported files, and the
+panel never claims otherwise.
 
 ## Authorization
 
@@ -90,6 +119,11 @@ analysis.
   compiled to WebAssembly. No source leaves the browser.
 - Public results may be stored in IndexedDB keyed by repository, revision and
   scope. The cache view lists entries and can delete one or purge all.
+- Within a session, parsed syntax and range analyses are cached in memory. A
+  range entry is tied to the file content hash, observed lines, requested range,
+  context policy, analysis profile and parser version; changing the source or
+  range creates a different entry. These caches disappear when the extension
+  session ends and are never reused across accounts.
 - Private results are not written to IndexedDB by default. Enabling
   **Persistent private cache** in Settings is an explicit opt-in and stores
   decrypted private analysis on this device; leave it off on shared machines.

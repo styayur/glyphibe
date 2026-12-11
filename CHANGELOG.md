@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.3.2 — Performance
+
+Publication status and approved downloadable assets are recorded in GitHub
+Releases.
+
+- Range-first analysis (`learning/range`): selection, line range, enclosing
+  block, explicit file and repository projection. Requested range, effective
+  ranges, expansion reasons (`enclosing_block`, `import_context`,
+  `referenced_symbol`, …), coverage and profile are separate fields. Context is
+  never presented as the user's selection, and partial snapshots never become
+  complete analysis.
+- The extension panel accepts start/end lines, pre-fills from a GitHub
+  `#L10`/`#L10-L20` anchor (including 1-based `C` columns), prefers a live
+  selection, refuses to start repository-wide analysis implicitly and shows
+  scope, completeness, cache use and budget state.
+- Requested and effective range columns follow the caller's declared coordinate
+  unit (UTF-16 code units, characters or UTF-8 bytes); byte offsets are no longer
+  returned for a UTF-16 request.
+- Graph and learning share a content-hash-keyed Tree cache, so the default file
+  flow no longer parses the same source twice. Control flow is built lazily at
+  mechanism depth and reuses the cached tree.
+- Range cache identity binds the snapshot content hash and observed ranges, the
+  requested range, context policy, analysis profile, parser version and scope
+  schema. Replacing a source evicts its entries; large full-file results are not
+  cached.
+- `.codeforge.toml` and other TOML documents are configuration documents: table,
+  key and value tokens, config-entry statements and table blocks with exact
+  spans. Declared programs, arguments and scripts are never executed. The
+  Calligra fixed-SHA fixture is covered by an acceptance test.
+- Source fetching streams through a `ReadableStream` reader, counts real UTF-8
+  bytes, pre-checks `Content-Length`, cancels immediately when a file or shared
+  repository budget is crossed, decodes UTF-8 in streaming mode and reports
+  invalid UTF-8 instead of replacement characters.
+- Cancelling an analysis now aborts the service-worker source fetch from its
+  first network call, including repository info and tree requests. A retry no
+  longer downloads alongside the abandoned analysis. A 300-file repository can
+  still stall in the unbounded WASM graph summary; that repository-scale defect
+  is recorded as `FAILED`/`NOT_VERIFIED` in the acceptance record.
+- Regression tests: Calligra TOML ranges, Python/Rust/JS/TS/TSX range cases,
+  range-cache reuse/invalidation, TOML duplicate/empty/nested/datetime/multiline/
+  partial cases and streaming budget/concurrency/cancellation cases.
+- Performance evidence and remaining `NOT_EXECUTED` gates are recorded in
+  `docs/benchmarks/range-performance.md` and
+  `docs/development/v1.3.2-acceptance.md`.
+
 ## 1.3.1 — Assurance
 
 Publication status and approved downloadable assets are recorded in GitHub

@@ -67,6 +67,20 @@ test("explains a selected function, retargets, and exposes structure, trace and 
   await panel.locator(".learn input.search").fill("recursion");
 });
 
+test("prefills a line range from a GitHub URL anchor", async ({ context, extensionId }) => {
+  const page = await context.newPage();
+  await page.goto(`${BLOB_URL}#L4-L7`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".react-code-lines .react-file-line", { timeout: 60_000 });
+
+  const panel = await openPanel(context, extensionId);
+  const scope = panel.getByRole("combobox", { name: "Analysis scope" });
+  await expect(scope).toHaveValue("line_range", { timeout: 60_000 });
+  const lines = panel.locator(".range-controls input[type=number]");
+  await expect(lines.nth(0)).toHaveValue("4");
+  await expect(lines.nth(1)).toHaveValue("7");
+  await expect(panel.locator(".range-controls + .timing")).toBeVisible({ timeout: 60_000 });
+});
+
 test("tracks client-side navigation without a reload", async ({ context, extensionId }) => {
   const page = await openGitHubFile(context);
   await selectToken(page, 4, "calculate");
@@ -249,5 +263,5 @@ test("exhausted anonymous quota surfaces the rate-limit error", async ({ context
 test("settings expose the packaged version", async ({ context, extensionId }) => {
   const panel = await openPanel(context, extensionId);
   await panel.getByRole("button", { name: "Settings" }).click();
-  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.1");
+  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.2");
 });

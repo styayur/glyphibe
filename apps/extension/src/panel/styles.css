@@ -177,6 +177,22 @@ select {
   background: transparent;
   cursor: pointer;
 }
+.range-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.range-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.range-controls input {
+  width: 84px;
+}
 .chips {
   display: flex;
   gap: 6px;

@@ -4,17 +4,20 @@
 //! The engine keeps syntax caches for files a person actually reads. Tokens,
 //! statements and flow edges never enter the repository graph.
 mod explain;
+mod scope;
 
 use anyhow::{Context, Result, bail};
 use glyphibe_core::{
     AnchorStatus, BlockKind, Capabilities, CoordinateUnit, EvidenceKind, Graph, KnowledgeRef,
     LearningAnchor, LearningBlock, LearningEvidence, LearningFile, LearningToken, NodeKind,
-    RelatedObject, RelatedRelation, Scale, ScaleProjection, SourceSnapshot, SourceSpan,
-    StatementKind, SymbolKind, TokenRole, anchor_id, line_span, position_to_byte,
+    RangeAnalysis, RelatedObject, RelatedRelation, Scale, ScaleProjection, SourceSnapshot,
+    SourceSpan, StatementKind, SymbolKind, TokenRole, anchor_id, line_span, position_to_byte,
 };
 use glyphibe_parser::{
-    SymbolResolver, learning_capabilities, parse_learning_file, supported_language,
+    LearningOptions, SymbolResolver, config_language, learning_capabilities,
+    parse_learning_file_with, parse_learning_flow, supported_language,
 };
+use scope::RangeCacheKey;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -151,6 +154,8 @@ pub struct LearningEngine {
     resolver: SymbolResolver,
     sources: BTreeMap<String, LoadedSource>,
     cache: BTreeMap<String, LearningFile>,
+    range_cache: BTreeMap<RangeCacheKey, RangeAnalysis>,
+    flow_ready: BTreeSet<String>,
     graph: GraphIndex,
 }
 
@@ -170,6 +175,8 @@ impl LearningEngine {
             resolver,
             sources: BTreeMap::new(),
             cache: BTreeMap::new(),
+            range_cache: BTreeMap::new(),
+            flow_ready: BTreeSet::new(),
             graph: GraphIndex::build(graph),
         };
         for source in sources {
@@ -204,6 +211,8 @@ impl LearningEngine {
             bail!("learning source budget exceeded");
         }
         self.cache.remove(&value.path);
+        self.flow_ready.remove(&value.path);
+        self.range_cache.retain(|key, _| key.path != value.path);
         self.sources.insert(
             value.path,
             LoadedSource {
@@ -216,6 +225,11 @@ impl LearningEngine {
 
     pub fn snapshot(&self, path: &str) -> Option<&SourceSnapshot> {
         self.sources.get(path).map(|source| &source.snapshot)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn range_cache_len(&self) -> usize {
+        self.range_cache.len()
     }
 
     /// Client-supplied anchors are untrusted input. Projection and evidence
@@ -256,7 +270,48 @@ impl LearningEngine {
         {
             return Ok(());
         }
-        let file = parse_learning_file(
+        let file = parse_learning_file_with(
+            &self.repository,
+            &self.revision,
+            path,
+            &loaded.source,
+            &self.resolver,
+            Some(loaded.snapshot),
+            LearningOptions {
+                include_control_flow: false,
+            },
+        )?;
+        if self.cache.len() >= MAX_CACHED_FILES
+            && !self.cache.contains_key(path)
+            && let Some(oldest) = self.cache.keys().next().cloned()
+        {
+            self.cache.remove(&oldest);
+            self.flow_ready.remove(&oldest);
+            self.range_cache.retain(|key, _| key.path != oldest);
+        }
+        self.flow_ready.remove(path);
+        self.cache.insert(path.to_owned(), file);
+        Ok(())
+    }
+
+    /// Control flow is built only when mechanism/design depth needs it.
+    fn ensure_flow(&mut self, path: &str) -> Result<()> {
+        if self.flow_ready.contains(path) {
+            return Ok(());
+        }
+        let Some(file) = self.cache.get(path) else {
+            bail!("file {path} has no learning index");
+        };
+        if file.language == "toml" {
+            self.flow_ready.insert(path.to_owned());
+            return Ok(());
+        }
+        let loaded = self
+            .sources
+            .get(path)
+            .with_context(|| format!("file {path} is not loaded in this session"))?
+            .clone();
+        let flow = parse_learning_flow(
             &self.repository,
             &self.revision,
             path,
@@ -264,13 +319,10 @@ impl LearningEngine {
             &self.resolver,
             Some(loaded.snapshot),
         )?;
-        if self.cache.len() >= MAX_CACHED_FILES
-            && !self.cache.contains_key(path)
-            && let Some(oldest) = self.cache.keys().next().cloned()
-        {
-            self.cache.remove(&oldest);
+        if let Some(file) = self.cache.get_mut(path) {
+            file.control_flow = flow;
         }
-        self.cache.insert(path.to_owned(), file);
+        self.flow_ready.insert(path.to_owned());
         Ok(())
     }
 
@@ -773,6 +825,11 @@ impl LearningEngine {
     }
 
     pub fn capabilities(&self, request: CapabilityRequest) -> Result<Capabilities> {
+        if self.sources.contains_key(&request.path)
+            && let Some(language) = config_language(&request.path)
+        {
+            return Ok(learning_capabilities(language));
+        }
         let language = self
             .sources
             .get(&request.path)
@@ -1028,6 +1085,8 @@ pub fn role_code(role: TokenRole) -> &'static str {
         TokenRole::NullLiteral => "null_literal",
         TokenRole::Comment => "comment",
         TokenRole::Punctuation => "punctuation",
+        TokenRole::ConfigKey => "config_key",
+        TokenRole::ConfigValue => "config_value",
         TokenRole::Unknown => "unknown",
     }
 }
@@ -1049,6 +1108,7 @@ pub fn statement_code(kind: StatementKind) -> &'static str {
         StatementKind::Export => "export",
         StatementKind::Comment => "comment",
         StatementKind::Empty => "empty",
+        StatementKind::ConfigEntry => "config_entry",
         StatementKind::Unknown => "unknown",
     }
 }
@@ -1065,6 +1125,7 @@ pub fn block_code(kind: BlockKind) -> &'static str {
         BlockKind::Loop => "loop",
         BlockKind::ExceptionHandler => "exception_handler",
         BlockKind::Scope => "scope",
+        BlockKind::Table => "table",
         BlockKind::Unknown => "unknown",
     }
 }

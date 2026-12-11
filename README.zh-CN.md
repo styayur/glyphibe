@@ -7,12 +7,15 @@ Glyphibe 是一个用于阅读陌生 GitHub 源码的 Chrome 扩展：选中一�
 调用、宏与反射限制、部分页面和未能证明的绑定都会被明确标注，而不是猜测。源码
 分析在本地完成：无模型、无 API Key、无云端、无遥测。
 
-版本 **1.3.1「Assurance」**保留 v1.3.0 Lexis 认知模型并加固工程边界：快照绑定的
-缓存身份、伪造锚点拒绝、有界深度 AST 解析、严格的消息发送方校验，以及恶意输入
-回归测试。已发布产物及其审批状态见
+版本 **1.3.2「Performance」**保留 v1.3.0 Lexis 模型与 v1.3.1 安全边界，并将
+范围优先分析设为默认：选中内容、行范围或语法块只分析请求范围，附近上下文以命名
+扩展理由单独呈现。配置文档（`.codeforge.toml`）按数据解析；源码下载按真实 UTF-8
+字节预算流式读取并可立即取消；范围缓存绑定快照、请求范围、上下文策略、分析档位
+与解析器版本。已发布产物及其审批状态见
 [GitHub Releases](https://github.com/styayur/glyphibe/releases)。
-[发布门禁](docs/development/release-gates.md)与
-[v1.3.1 确证报告](docs/development/assurance-acceptance.md)区分已执行、待执行项目
+[发布门禁](docs/development/release-gates.md)、
+[v1.3.2 验收报告](docs/development/v1.3.2-acceptance.md)与
+[范围性能记录](docs/benchmarks/range-performance.md)区分已执行、待执行项目
 及限制；品牌 Chrome 原生侧栏与私有凭据门禁仍未关闭。
 [English](README.md)。
 
@@ -32,9 +35,15 @@ Glyphibe 是一个用于阅读陌生 GitHub 源码的 Chrome 扩展：选中一�
 
 ## 浏览器扩展（主要界面）
 
-- **按选择学习**：在 GitHub 文件中选中词法单元，侧边栏识别其语法角色与唯一可证明
-  的静态绑定，并按四档深度解释。尺度与缩放控件从词法单元移动到行、语法块、文件
-  和架构，同时保持快照绑定。
+- **按选择学习**：在 GitHub 文件中选中词法单元，或在面板输入行范围。面板将请求
+  范围与命名上下文（`enclosing_block`、`import_context`、`referenced_symbol` 等）
+  分开呈现，再按四档深度解释。尺度与缩放控件从词法单元移动到行、语法块、文件和
+  架构，同时保持快照绑定。
+- **范围优先分析**：优先级依次为选择、行范围、所在语法块与显式整文件。GitHub
+  `#L10-L20` 锚点会预填范围；不会自行启动整仓分析。面板显示范围、完整性、缓存
+  命中与已声明的字节预算。
+- **配置文档**：`.codeforge.toml` 以表、键和值呈现。声明中的程序、参数与脚本
+  永不执行；JSON/YAML 仅保留接口，不宣称已支持。
 - **诚实的锚点**：每个锚点都带 `complete`、`partial`、`ambiguous`、`unknown` 或
   `stale` 状态、精确的一基源码范围与快照内容哈希。部分渲染的 DOM 不会被冒充为
   完整文件，靠后的渲染范围也不会被重编号为第 1 行。
@@ -47,7 +56,7 @@ Glyphibe 是一个用于阅读陌生 GitHub 源码的 Chrome 扩展：选中一�
   无 API Key、无云端、无遥测，不上传源码；不执行被分析代码，也不安装其依赖。
 
 安装发行包：打开 `chrome://extensions` 启用开发者模式，选择 **Load unpacked**，
-指向解压后的 `Glyphibe-1.3.1-chrome-extension.zip` 文件夹。需要 Chrome 116 或更高。
+指向解压后的 `Glyphibe-1.3.2-chrome-extension.zip` 文件夹。需要 Chrome 116 或更高。
 安装、令牌、私有仓库、缓存与限制见[扩展指南](docs/user-guide/browser-extension.md)，
 学习流程见[学习指南](docs/user-guide/learning.md)。
 
@@ -66,13 +75,13 @@ Windows x64 发行文件：
 
 | 文件 | 用途 |
 |---|---|
-| `Glyphibe-1.3.1-chrome-extension.zip` | Chrome/Chromium 扩展，解压加载 |
-| `Glyphibe_1.3.1_x64-setup.exe` | 桌面安装器；安装后启动 Glyphibe |
-| `Glyphibe-1.3.1-windows-x64-portable.zip` | 完整解压后运行 `glyphibe-desktop.exe` |
-| `Glyphibe-1.3.1-windows-x64-cli.zip` | 完整解压后运行 `glyphibe.exe --help`，无需 GUI |
+| `Glyphibe-1.3.2-chrome-extension.zip` | Chrome/Chromium 扩展，解压加载 |
+| `Glyphibe_1.3.2_x64-setup.exe` | 桌面安装器；安装后启动 Glyphibe |
+| `Glyphibe-1.3.2-windows-x64-portable.zip` | 完整解压后运行 `glyphibe-desktop.exe` |
+| `Glyphibe-1.3.2-windows-x64-cli.zip` | 完整解压后运行 `glyphibe.exe --help`，无需 GUI |
 
 保留随附的 `licenses` 目录。单独的 CLI 可执行文件应同时取得
-`Glyphibe-1.3.1-licenses.zip`。桌面程序需要 Microsoft WebView2；CLI 需要
+`Glyphibe-1.3.2-licenses.zip`。桌面程序需要 Microsoft WebView2；CLI 需要
 [Microsoft Visual C++ v14 x64 运行库](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)。
 原生安装包未签名，Windows 可能显示发布者或 SmartScreen 警告。使用
 `Get-FileHash 文件 -Algorithm SHA256` 与发布的 `SHA256SUMS` 比对。平台和安装
