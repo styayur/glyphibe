@@ -1,5 +1,42 @@
 # Release gates
 
+## v1.3.2 Performance
+
+Evidence snapshot 2026-12-11 from branch `performance/v1.3.2` over baseline
+`1aead6ee` (v1.3.1), merged as `a1b29906eb982469aece24e00ffbfce087b1758b`
+(PR #51) and published as tag `v1.3.2`. `NOT_EXECUTED`, `NOT_VERIFIED` and
+`FAILED` are not passes. Detailed acceptance is
+[v1.3.2-acceptance.md](v1.3.2-acceptance.md).
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Range/scope model keeps request, effective range, context, coverage and profile separate | Verified locally and in hosted CI | `AnalysisScopeRequest`, `EffectiveRange`, `AnalysisCoverage`; five expansion reasons and incomplete-coverage tests in `crates/glyphibe-learning`; hosted Rust jobs passed on `a1b2990` |
+| Selection, line range, enclosing block, file and repository scopes never disguise context as the selection | Verified locally | Core scope tests and public JSON assertions; focused scopes ignore module/root blocks and state "no enclosing block proven" |
+| GitHub line and column anchors prefill the panel | Verified on live GitHub in Playwright Chromium | `#L4-L7` E2E prefills line range 4-7 and runs automatically; unit tests cover `#L10`, `#L10-L20`, 1-based `#L10C3-L20C8` to zero-based UTF-16 and reversed anchors |
+| Coordinate units for requested/effective columns | Verified locally | `columns_follow_the_declared_coordinate_unit`: UTF-16 12 vs UTF-8 15 for `text = "🚀é"`; `utf16_code_unit`, `char` and `utf8_byte` |
+| TOML configuration documents parsed as data | Verified locally | Calligra fixture at `583590dd...`; table/key/value tokens, config-entry statements, stable table spans, implicit parents, duplicate-key rejection; declared commands never executed |
+| Shared syntax cache and lazy control flow | Verified locally | One Tree cache keyed by parser version and content hash; lazy CFG at depth >= 3; range cache only after snapshot binding/validation |
+| Range cache identity and bounds | Verified locally | Snapshot, content hash, requested range, context policy, profile, parser and schema versions in the key; 64-entry/4,000-object bound; replacing source evicts; repository projections never stored |
+| Streaming source retrieval with true UTF-8 byte budgets | Verified locally | `apps/extension/tests/stream.test.ts` 11/11: split multi-byte chunks, string length vs bytes, declared/understated `Content-Length`, shared budget, abort during read, fatal invalid UTF-8 |
+| Cancellation aborts download and retry does not run alongside | Verified locally and on live repository E2E | Module-level abort controller from the first network call; Playwright trace shows `net::ERR_ABORTED` for abandoned requests and one retry fetch |
+| Extension typecheck, lint, unit tests, WASM build and parity | Verified locally and in hosted CI | 34 Vitest tests in 5 files; packaged `kernel.wasm` 6,727,749 bytes; 20 WASM smoke checks; `browser_pipeline_matches_native_analysis` passed; hosted browser-extension job passed |
+| Packaged extension on live GitHub | Verified | 5 passed, 6 gated/skipped: token to line to block to token, `#L4-L7` anchor, Source highlight, Structure/Trace/Learn, Turbo navigation, offline retry, version `Glyphibe 1.3.2` |
+| Browser panel timings | Measured locally (5 runs) | Shell p50 57 ms/p95 119 ms; file analysis p50 67 ms/p95 80 ms; structure to explanation p50 98 ms/p95 101 ms |
+| Hot range performance targets | Measured locally | Token/line p95 <= 0.37 ms, block p95 <= 0.32 ms; 20-line p95 1.51 ms at 20k lines; scale switch p95 1.66 ms; TOML cold 0.53 ms and first explanation 0.55 ms |
+| 20,000-line full cold <= 500 ms | **FAILED** | Learning cold 626.46 ms and graph analysis 612.01 ms on the measurement host; disclosed as a known performance defect, not a pass |
+| Repository-wide analysis of the 300-file vendored fixture | **FAILED / NOT_VERIFIED** | Retry fetches once, but the WASM graph summary did not return within five minutes; recorded as a repository-scale defect; file/range flows unaffected |
+| Rust format, Clippy and workspace tests | Verified locally and in hosted CI | Local GNU-target fmt/clippy/workspace tests passed, including range/cache/TOML/parity suites; hosted ubuntu/windows/macOS Rust jobs passed on `a1b2990`. A later local recount attempt hit `target/debug/.cargo-build-lock` OS error 1117 and is not used as evidence |
+| Desktop frontend regression | Verified locally and in hosted CI | `npm ci`, 24/24 Vitest, Vite build passed; hosted Windows desktop build passed |
+| Silent NSIS install/launch/uninstall lifecycle | Verified locally | Public installer SHA-256 `53247b7e...e1b89f0`: silent install exit 0, registry `Glyphibe` 1.3.2, window title `Glyphibe` and responding, silent uninstall exit 0 removing program files and uninstall entry while preserving index data |
+| Manual install/upgrade/reinstall GUI lifecycle | NOT_EXECUTED | Scripted silent lifecycle only; no manual upgrade or reinstall |
+| Branded Chrome native side panel, native copy/link/scroll | NOT_EXECUTED | Automation uses Playwright Chromium with the panel document as a tab |
+| Real token, private repository, account switching and revocation | BLOCKED | No authorized private repository or fine-grained token supplied; unit/review coverage only |
+| Memory, idle CPU and hostile-DOM fuzzing | NOT_EXECUTED | Not instrumented; no memory or idle claim is made |
+| Dependency and license inventory | Verified locally and in hosted CI | 790 packages, 432 notice texts, zero unknown/disallowed licenses; six security ledgers PASS; hosted dependency and license audit passed |
+| PR review, hosted CI, tag and Stable release | Verified | PR #51 merged at `a1b2990`; run [48822767208](https://github.com/styayur/glyphibe/actions/runs/48822767208) passed after macOS runner-cancellation retries; annotated tag `v1.3.2` targets `a1b2990`; release published 2026-12-11T17:39:09Z, draft false, prerelease false, Latest |
+| Public asset re-download and verification | Verified | All 10 assets re-downloaded anonymously; trusted `SHA256SUMS` SHA-256 `63b5cbeb...e5369d6c1`; 9/9 records matched; extension zip 14 members/1,390,250 bytes/SHA-256 `afdd0583...52c367dbbcf`; `verify_release_assets.py --run-cli` passed CLI version/help/doctor and offline analysis on CLI `2a6ad658...b36726ae` |
+| Unsigned distribution | Disclosed | Installer, CLI and desktop payloads are `NotSigned`; checksums are not signatures or reproducible-build proof |
+
 ## v1.3.1 Assurance
 
 Evidence snapshot 2026-12-11 from branch `assurance/v1.3.1` over baseline
