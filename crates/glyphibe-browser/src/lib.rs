@@ -159,6 +159,12 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
                 serde_json::from_value(payload.clone()).context("invalid learning target")?;
             Ok(serde_json::to_value(engine.inspect(request)?)?)
         }),
+        "learning/range" => with_learning(|engine| {
+            let request: glyphibe_core::AnalysisScopeRequest =
+                serde_json::from_value(payload.clone())
+                    .context("invalid analysis scope request")?;
+            Ok(serde_json::to_value(engine.analyze_scope(request)?)?)
+        }),
         "learning/project" => with_learning(|engine| {
             let request: ProjectRequest =
                 serde_json::from_value(payload.clone()).context("invalid projection request")?;

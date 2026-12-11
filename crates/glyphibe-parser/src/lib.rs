@@ -10,12 +10,16 @@ use glyphibe_core::{
 };
 #[cfg(feature = "fs")]
 use ignore::WalkBuilder;
-pub use learning_extract::{capabilities as learning_capabilities, parse_learning_file};
+pub use learning_extract::{
+    LearningOptions, capabilities as learning_capabilities, config_language, parse_learning_file,
+    parse_learning_file_with, parse_learning_flow,
+};
 use serde::{Deserialize, Serialize};
 #[cfg(feature = "fs")]
 use std::process::Command;
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet, VecDeque},
     ops::ControlFlow,
     path::{Component, Path, PathBuf},
     sync::{
@@ -25,10 +29,14 @@ use std::{
 };
 #[cfg(feature = "fs")]
 use std::{fs, time::Instant};
-use tree_sitter::{Language, Node as Syntax, ParseOptions, Parser};
+use tree_sitter::{Language, Node as Syntax, ParseOptions, Parser, Tree};
 
+/// Bumped when extraction changes; part of range-cache identities.
+pub const PARSER_VERSION: &str = "parser-11";
 #[cfg(feature = "fs")]
-const CACHE_VERSION: &str = "parser-10";
+const CACHE_VERSION: &str = PARSER_VERSION;
+const TREE_CACHE_ENTRIES: usize = 4;
+const TREE_CACHE_BYTES: usize = 64 * 1024 * 1024;
 const AST_BUDGET: usize = 150_000;
 const MAX_SCOPE_BYTES: usize = 16 * 1024;
 const MAX_DECLARATION_DEPTH: usize = 256;
@@ -198,6 +206,94 @@ fn language(path: &str) -> Option<(&'static str, Language)> {
 }
 fn text<'a>(node: Syntax<'_>, source: &'a str) -> &'a str {
     source.get(node.byte_range()).unwrap_or("")
+}
+
+struct CachedTree {
+    language: String,
+    hash: String,
+    bytes: usize,
+    tree: Tree,
+}
+
+thread_local! {
+    /// In-process parse reuse. Browser file analysis and learning extraction
+    /// otherwise parse the same source twice; the key is the content hash, so
+    /// different accounts, revisions or edits can never share a tree.
+    static TREE_CACHE: RefCell<VecDeque<CachedTree>> = const { RefCell::new(VecDeque::new()) };
+}
+
+fn cached_tree(language: &str, hash: &str) -> Option<Tree> {
+    TREE_CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let position = cache
+            .iter()
+            .position(|entry| entry.language == language && entry.hash == hash)?;
+        let entry = cache.remove(position)?;
+        let tree = entry.tree.clone();
+        cache.push_front(entry);
+        Some(tree)
+    })
+}
+
+fn remember_tree(language: &str, hash: &str, bytes: usize, tree: &Tree) {
+    TREE_CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        cache.retain(|entry| !(entry.language == language && entry.hash == hash));
+        while cache.len() >= TREE_CACHE_ENTRIES
+            || cache.iter().map(|entry| entry.bytes).sum::<usize>() + bytes > TREE_CACHE_BYTES
+        {
+            if cache.pop_back().is_none() {
+                break;
+            }
+        }
+        cache.push_front(CachedTree {
+            language: language.to_owned(),
+            hash: hash.to_owned(),
+            bytes,
+            tree: tree.clone(),
+        });
+    });
+}
+
+/// Parses with a bounded content-keyed tree cache and returns the source hash
+/// used for the key, so callers do not hash the same source again.
+fn parse_cached(
+    language: &str,
+    grammar: &Language,
+    source: &str,
+    options: Option<&AnalyzeOptions>,
+) -> Result<(Tree, String)> {
+    let hash = fingerprint(source);
+    if let Some(tree) = cached_tree(language, &hash) {
+        return Ok((tree, hash));
+    }
+    if options.is_some_and(cancelled) {
+        bail!("analysis cancelled");
+    }
+    let mut parser = Parser::new();
+    parser.set_language(grammar)?;
+    let tree = if let Some(options) = options {
+        let mut progress = |_: &tree_sitter::ParseState| {
+            if cancelled(options) {
+                ControlFlow::Break(())
+            } else {
+                ControlFlow::Continue(())
+            }
+        };
+        parser
+            .parse_with_options(
+                &mut |offset, _| &source.as_bytes()[offset..],
+                None,
+                Some(ParseOptions::new().progress_callback(&mut progress)),
+            )
+            .context("parsing cancelled")?
+    } else {
+        parser.parse(source, None).context("parser failed")?
+    };
+    if source.len() <= TREE_CACHE_BYTES {
+        remember_tree(language, &hash, source.len(), &tree);
+    }
+    Ok((tree, hash))
 }
 fn span(node: Syntax<'_>, path: &str) -> SourceSpan {
     let start = node.start_position();
@@ -655,22 +751,7 @@ mod executable_boundary_tests {
 
 fn parse_source(path: &str, source: &str, options: &AnalyzeOptions) -> Result<ParsedFile> {
     let (lang, grammar) = language(path).context("unsupported language")?;
-    let mut parser = Parser::new();
-    parser.set_language(&grammar)?;
-    let mut progress = |_: &tree_sitter::ParseState| {
-        if cancelled(options) {
-            ControlFlow::Break(())
-        } else {
-            ControlFlow::Continue(())
-        }
-    };
-    let tree = parser
-        .parse_with_options(
-            &mut |offset, _| &source.as_bytes()[offset..],
-            None,
-            Some(ParseOptions::new().progress_callback(&mut progress)),
-        )
-        .context("parsing cancelled")?;
+    let (tree, source_hash) = parse_cached(lang, &grammar, source, Some(options))?;
     let mut out = ParsedFile {
         path: path.into(),
         language: lang.into(),
@@ -683,7 +764,7 @@ fn parse_source(path: &str, source: &str, options: &AnalyzeOptions) -> Result<Pa
         rebindings: BTreeMap::new(),
         diagnostics: vec![],
         file_span: span(tree.root_node(), path),
-        source_hash: fingerprint(source),
+        source_hash,
         crate_root: None,
     };
     let hashes = syntax_fingerprints(tree.root_node(), source, options)?;

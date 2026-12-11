@@ -44,6 +44,44 @@ fn write(root: &Path, name: &str, source: &str) {
 }
 
 #[test]
+fn learning_flow_is_lazy_and_reuses_the_cached_tree() {
+    let source = "def target(flag):\n    if flag:\n        return 1\n    return 0\n";
+    let files = vec![SourceFile {
+        path: "src/main.py".into(),
+        source: source.into(),
+        crate_root: None,
+    }];
+    let (_, resolver) =
+        analyze_sources_with_resolver("acme/lazy", "rev-lazy", &files, &AnalyzeOptions::default())
+            .unwrap();
+    let snapshot =
+        glyphibe_core::SourceSnapshot::new("acme/lazy", "rev-lazy", "src/main.py", source);
+    let file = parse_learning_file_with(
+        "acme/lazy",
+        "rev-lazy",
+        "src/main.py",
+        source,
+        &resolver,
+        Some(snapshot.clone()),
+        LearningOptions {
+            include_control_flow: false,
+        },
+    )
+    .unwrap();
+    assert!(file.control_flow.is_empty());
+    let flow = parse_learning_flow(
+        "acme/lazy",
+        "rev-lazy",
+        "src/main.py",
+        source,
+        &resolver,
+        Some(snapshot),
+    )
+    .unwrap();
+    assert!(!flow.is_empty());
+}
+
+#[test]
 fn annotated_python_calls_classes_blocks_and_uncertainty() {
     let g = fixture("python");
     g.validate().unwrap();

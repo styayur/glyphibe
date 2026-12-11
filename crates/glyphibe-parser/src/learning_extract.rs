@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Lazy, per-file learning extraction. Tokens and flow stay out of the global
 //! graph and are produced only for the file a person is currently reading.
-use anyhow::{Context, Result};
+mod toml_extract;
+use anyhow::{Context, Result, bail};
 use glyphibe_core::{
     BlockKind, CallSite, Capabilities, ControlFlow, FlowEdge, FlowEdgeKind, FlowNode, FlowNodeKind,
     LearningBlock, LearningFile, LearningStatement, LearningToken, NameUse, SourceSnapshot,
     SourceSpan, StatementKind, SymbolKind, SymbolRef, TokenRole, fingerprint, stable_id,
 };
 use std::collections::{BTreeMap, BTreeSet};
-use tree_sitter::{Language, Node as Syntax, Parser, Tree};
+use std::path::Path;
+use tree_sitter::{Language, Node as Syntax, Tree};
 
 use super::span as syntax_span;
 use super::{SymbolResolver, language, text};
@@ -126,7 +128,37 @@ impl<'a> Extractor<'a> {
         }
     }
 
-    fn run(&mut self, tree: &Tree) -> Result<()> {
+    fn run(&mut self, tree: &Tree, include_control_flow: bool) -> Result<()> {
+        self.init_root_block(tree);
+        let root = tree.root_node();
+        self.collect_structure(root, 0, "", None)?;
+        self.collect_calls(root, "", 0)?;
+        self.collect_statements(root, 0, "")?;
+        self.collect_tokens(root, "", 0, None, None)?;
+        self.finish_tokens();
+        self.finish_blocks();
+        if include_control_flow {
+            self.build_control_flow()?;
+        }
+        self.limitations.sort();
+        self.limitations.dedup();
+        Ok(())
+    }
+
+    /// Builds only the statement/block structure needed for a bounded CFG.
+    /// Used when a block explanation asks for flow after a file was loaded
+    /// without paying for flow up front.
+    fn run_flow_only(&mut self, tree: &Tree) -> Result<()> {
+        self.init_root_block(tree);
+        let root = tree.root_node();
+        self.collect_structure(root, 0, "", None)?;
+        self.collect_calls(root, "", 0)?;
+        self.collect_statements(root, 0, "")?;
+        self.build_control_flow()?;
+        Ok(())
+    }
+
+    fn init_root_block(&mut self, tree: &Tree) {
         let root = tree.root_node();
         let root_id = stable_id(&[
             "block",
@@ -150,16 +182,6 @@ impl<'a> Extractor<'a> {
             statement_ids: Vec::new(),
         });
         self.block_by_node.insert(root.id(), 0);
-        self.collect_structure(root, 0, "", None)?;
-        self.collect_calls(root, "", 0)?;
-        self.collect_statements(root, 0, "")?;
-        self.collect_tokens(root, "", 0, None, None)?;
-        self.finish_tokens();
-        self.finish_blocks();
-        self.build_control_flow()?;
-        self.limitations.sort();
-        self.limitations.dedup();
-        Ok(())
     }
 
     fn take_file(self) -> LearningFile {
@@ -1628,7 +1650,7 @@ impl<'a> Extractor<'a> {
                 | BlockKind::ExceptionHandler => {
                     items.push((child_block.span.start_byte, ItemKind::Control(*child)));
                 }
-                BlockKind::Module | BlockKind::Unknown => {}
+                BlockKind::Module | BlockKind::Table | BlockKind::Unknown => {}
             }
         }
         items.sort_by_key(|(offset, _)| *offset);
@@ -1973,6 +1995,7 @@ fn block_kind_word(kind: BlockKind) -> &'static str {
         BlockKind::Loop => "loop",
         BlockKind::ExceptionHandler => "handler",
         BlockKind::Scope => "scope",
+        BlockKind::Table => "table",
         BlockKind::Unknown => "unknown",
     }
 }
@@ -1994,6 +2017,7 @@ fn statement_word(kind: StatementKind) -> &'static str {
         StatementKind::Export => "export",
         StatementKind::Comment => "comment",
         StatementKind::Empty => "empty",
+        StatementKind::ConfigEntry => "config_entry",
         StatementKind::Unknown => "unknown",
     }
 }
@@ -2341,10 +2365,55 @@ fn flow_kind_word(kind: FlowEdgeKind) -> &'static str {
 fn parse_tree(path: &str, source: &str) -> Result<(String, Tree)> {
     let (lang, grammar): (&'static str, Language) =
         language(path).context("unsupported language")?;
-    let mut parser = Parser::new();
-    parser.set_language(&grammar)?;
-    let tree = parser.parse(source, None).context("parser failed")?;
+    let (tree, _) = super::parse_cached(lang, &grammar, source, None)?;
     Ok((lang.to_owned(), tree))
+}
+
+/// Controls which learning objects are built eagerly.
+#[derive(Debug, Clone, Copy)]
+pub struct LearningOptions {
+    /// Bounded CFG construction. Callers can defer it until a block or file
+    /// explanation actually asks for mechanism-level flow.
+    pub include_control_flow: bool,
+}
+
+impl Default for LearningOptions {
+    fn default() -> Self {
+        Self {
+            include_control_flow: true,
+        }
+    }
+}
+
+fn bind_snapshot(
+    repository: &str,
+    revision: &str,
+    path: &str,
+    source: &str,
+    snapshot: Option<SourceSnapshot>,
+) -> Result<SourceSnapshot> {
+    if source.len() > 8 * 1024 * 1024 {
+        bail!("file exceeds the learning parser budget");
+    }
+    let snapshot =
+        snapshot.unwrap_or_else(|| SourceSnapshot::new(repository, revision, path, source));
+    if snapshot.path != path {
+        bail!("snapshot path does not match the parsed file");
+    }
+    if snapshot.content_hash != fingerprint(source) {
+        bail!("source changed since the snapshot was bound");
+    }
+    if !snapshot.complete && snapshot.observed_ranges.is_empty() {
+        bail!("partial snapshot must declare observed line ranges");
+    }
+    Ok(snapshot)
+}
+
+pub fn config_language(path: &str) -> Option<&'static str> {
+    match Path::new(path).extension()?.to_str()? {
+        "toml" => Some("toml"),
+        _ => None,
+    }
 }
 
 /// Parses one current file and produces its learning objects. Supplying a
@@ -2358,32 +2427,97 @@ pub fn parse_learning_file(
     resolver: &SymbolResolver,
     snapshot: Option<SourceSnapshot>,
 ) -> Result<LearningFile> {
-    if source.len() > 8 * 1024 * 1024 {
-        anyhow::bail!("file exceeds the learning parser budget");
-    }
-    let snapshot =
-        snapshot.unwrap_or_else(|| SourceSnapshot::new(repository, revision, path, source));
-    if snapshot.path != path {
-        anyhow::bail!("snapshot path does not match the parsed file");
-    }
-    if snapshot.content_hash != fingerprint(source) {
-        anyhow::bail!("source changed since the snapshot was bound");
-    }
-    if !snapshot.complete && snapshot.observed_ranges.is_empty() {
-        anyhow::bail!("partial snapshot must declare observed line ranges");
+    parse_learning_file_with(
+        repository,
+        revision,
+        path,
+        source,
+        resolver,
+        snapshot,
+        LearningOptions::default(),
+    )
+}
+
+pub fn parse_learning_file_with(
+    repository: &str,
+    revision: &str,
+    path: &str,
+    source: &str,
+    resolver: &SymbolResolver,
+    snapshot: Option<SourceSnapshot>,
+    options: LearningOptions,
+) -> Result<LearningFile> {
+    let snapshot = bind_snapshot(repository, revision, path, source, snapshot)?;
+    if config_language(path).is_some() {
+        let mut file =
+            toml_extract::parse_toml_learning(repository, revision, path, source, snapshot)?;
+        add_known_limitations(&mut file);
+        return Ok(file);
     }
     let (lang, tree) = parse_tree(path, source)?;
     let mut extractor = Extractor::new(
         repository, revision, path, source, &lang, resolver, snapshot,
     );
-    extractor.run(&tree)?;
+    extractor.run(&tree, options.include_control_flow)?;
     let mut file = extractor.take_file();
     add_known_limitations(&mut file);
     file.validate()?;
     Ok(file)
 }
 
+/// Builds only the bounded control-flow view for an already loaded snapshot.
+/// The parse tree comes from the in-process content-keyed cache, so this never
+/// re-parses an unchanged file.
+pub fn parse_learning_flow(
+    repository: &str,
+    revision: &str,
+    path: &str,
+    source: &str,
+    resolver: &SymbolResolver,
+    snapshot: Option<SourceSnapshot>,
+) -> Result<Vec<ControlFlow>> {
+    let snapshot = bind_snapshot(repository, revision, path, source, snapshot)?;
+    if config_language(path).is_some() {
+        return Ok(Vec::new());
+    }
+    let (lang, tree) = parse_tree(path, source)?;
+    let mut extractor = Extractor::new(
+        repository, revision, path, source, &lang, resolver, snapshot,
+    );
+    extractor.run_flow_only(&tree)?;
+    Ok(extractor.flow)
+}
+
 pub fn capabilities(language: &str) -> Capabilities {
+    if language == "toml" {
+        return Capabilities {
+            language: language.to_owned(),
+            token: true,
+            line: true,
+            block: true,
+            symbols: false,
+            control_flow: false,
+            data_flow: false,
+            supported_syntax: vec![
+                "keys and scalar values".into(),
+                "key-value pairs".into(),
+                "standard and inline tables".into(),
+                "arrays and arrays of tables".into(),
+                "dates and times as written".into(),
+            ],
+            unsupported_syntax: vec![
+                "command execution, including declared program/args".into(),
+                "resolving or opening script paths".into(),
+                "cross-file configuration graph edges".into(),
+            ],
+            limitations: vec![
+                "TOML is parsed as configuration data; declared commands are never executed."
+                    .into(),
+                "Only structure is analyzed; semantic validation is left to the tool that owns the format."
+                    .into(),
+            ],
+        };
+    }
     let supported = matches!(
         language,
         "python" | "rust" | "javascript" | "typescript" | "tsx"

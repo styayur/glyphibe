@@ -50,6 +50,10 @@ fn role_label(role: TokenRole, language: &str) -> &'static str {
         (TokenRole::Comment, true) => "注释",
         (TokenRole::Punctuation, false) => "punctuation",
         (TokenRole::Punctuation, true) => "标点",
+        (TokenRole::ConfigKey, false) => "a configuration key",
+        (TokenRole::ConfigKey, true) => "配置键",
+        (TokenRole::ConfigValue, false) => "a configuration value",
+        (TokenRole::ConfigValue, true) => "配置值",
         (TokenRole::Unknown, false) => "an unclassified token",
         (TokenRole::Unknown, true) => "未分类词法单元",
     }
@@ -87,6 +91,8 @@ fn statement_label(kind: StatementKind, language: &str) -> &'static str {
         (StatementKind::Comment, true) => "注释行",
         (StatementKind::Empty, false) => "a blank line",
         (StatementKind::Empty, true) => "空行",
+        (StatementKind::ConfigEntry, false) => "a configuration entry",
+        (StatementKind::ConfigEntry, true) => "配置项",
         (StatementKind::Unknown, false) => "an unclassified statement",
         (StatementKind::Unknown, true) => "未分类语句",
     }
@@ -114,6 +120,8 @@ fn block_label(kind: BlockKind, language: &str) -> &'static str {
         (BlockKind::ExceptionHandler, true) => "异常处理器",
         (BlockKind::Scope, false) => "scope block",
         (BlockKind::Scope, true) => "作用域块",
+        (BlockKind::Table, false) => "configuration table",
+        (BlockKind::Table, true) => "配置表",
         (BlockKind::Unknown, false) => "unclassified block",
         (BlockKind::Unknown, true) => "未分类块",
     }
@@ -137,6 +145,9 @@ impl LearningEngine {
         let language = request.language.as_deref().unwrap_or("en").to_owned();
         let path = request.anchor.snapshot.path.clone();
         self.ensure_file(&path)?;
+        if request.depth >= 3 {
+            self.ensure_flow(&path)?;
+        }
         let anchor = request.anchor.clone();
         let (title, summary, sections, knowledge, limitations) = {
             let file = self.file(&path)?;

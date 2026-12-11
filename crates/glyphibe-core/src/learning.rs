@@ -185,6 +185,10 @@ pub enum TokenRole {
     NullLiteral,
     Comment,
     Punctuation,
+    /// TOML key (bare or quoted) in a configuration document.
+    ConfigKey,
+    /// TOML value in a configuration document.
+    ConfigValue,
     Unknown,
 }
 
@@ -287,6 +291,8 @@ pub enum StatementKind {
     Export,
     Comment,
     Empty,
+    /// One `key = value` entry in a configuration document.
+    ConfigEntry,
     Unknown,
 }
 
@@ -334,6 +340,8 @@ pub enum BlockKind {
     Loop,
     ExceptionHandler,
     Scope,
+    /// A TOML document, standard table, inline table or array-of-tables entry.
+    Table,
     Unknown,
 }
 
