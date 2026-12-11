@@ -9,13 +9,17 @@ line, enclosing block, file and repository position. Dynamic calls, macro and
 reflection limits, partial pages and unproven bindings are stated instead of
 guessed. Source analysis is local: no model, no API key, no cloud, no telemetry.
 
-Version **1.3.1 “Assurance”** keeps the v1.3.0 Lexis cognitive model and hardens
-it: snapshot-bound cache identity, forged-anchor rejection, a bounded deep-AST
-parser, strict message-sender validation and hostile-input regression tests.
-Downloads and their approval status are listed in
+Version **1.3.2 “Performance”** keeps the v1.3.0 Lexis model and the v1.3.1
+assurance boundary, and makes range-first analysis the default: a selection,
+line range or enclosing block is analyzed without presenting nearby context as
+the requested scope. Configuration documents (`.codeforge.toml`) are parsed as
+data, source downloads use real UTF-8 byte budgets with streaming cancellation,
+and a range cache is bound to the snapshot, request, context policy, profile and
+parser version. Downloads and their approval status are listed in
 [GitHub Releases](https://github.com/styayur/glyphibe/releases). The
-[release gates](docs/development/release-gates.md) and
-[v1.3.1 assurance report](docs/development/assurance-acceptance.md) separate
+[release gates](docs/development/release-gates.md),
+[v1.3.2 acceptance report](docs/development/v1.3.2-acceptance.md) and
+[range performance record](docs/benchmarks/range-performance.md) separate
 executed checks, remaining work and limitations; the branded Chrome native
 side-panel and private-credential gates remain open.
 [中文说明](README.zh-CN.md).
@@ -37,10 +41,18 @@ public test fixture. See the
 
 ## The extension (primary surface)
 
-- **Learn by selection** – select a token on a GitHub file. The panel identifies
-  the syntax token, its role and one provable static binding, then explains it at
-  four depths. Scale and zoom controls move from token to line, block, file and
-  architecture without losing the snapshot.
+- **Learn by selection** – select a token on a GitHub file, or enter a line range
+  in the panel. The panel separates the requested range from named context
+  (`enclosing_block`, `import_context`, `referenced_symbol`, …), then explains
+  the anchor at four depths. Scale and zoom controls move from token to line,
+  block, file and architecture without losing the snapshot.
+- **Range-first analysis** – selection is the highest priority, followed by a
+  line range, an enclosing block and an explicit whole file. GitHub `#L10-L20`
+  anchors prefill the range; repository-wide analysis never starts on its own.
+  The panel states scope, completeness, cache use and any declared byte budget.
+- **Configuration documents** – `.codeforge.toml` files are shown as tables,
+  keys and values. Declared programs, arguments and scripts are never executed,
+  and JSON/YAML remain reserved interfaces rather than claimed support.
 - **Honest anchors** – every anchor carries a `complete`, `partial`, `ambiguous`,
   `unknown` or `stale` status, exact one-based source spans and the snapshot
   content hash. A partial GitHub render is never reported as a complete file; a
@@ -60,7 +72,7 @@ public test fixture. See the
 
 Install from the release zip: enable Developer mode at `chrome://extensions`,
 choose **Load unpacked** and select the extracted
-`Glyphibe-1.3.1-chrome-extension.zip` folder. Chrome 116 or newer. See the
+`Glyphibe-1.3.2-chrome-extension.zip` folder. Chrome 116 or newer. See the
 [extension guide](docs/user-guide/browser-extension.md) for installation,
 tokens, private repositories, caching and limits.
 
@@ -79,13 +91,13 @@ Windows x64 release files:
 
 | File | Use |
 |---|---|
-| `Glyphibe-1.3.1-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
-| `Glyphibe_1.3.1_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
-| `Glyphibe-1.3.1-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
-| `Glyphibe-1.3.1-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
+| `Glyphibe-1.3.2-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
+| `Glyphibe_1.3.2_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
+| `Glyphibe-1.3.2-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
+| `Glyphibe-1.3.2-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
 
 Keep the included `licenses` directory. The separate CLI executable should be
-accompanied by `Glyphibe-1.3.1-licenses.zip`. Desktop requires Microsoft
+accompanied by `Glyphibe-1.3.2-licenses.zip`. Desktop requires Microsoft
 WebView2; the CLI requires the
 [Microsoft Visual C++ v14 x64 Runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 Native packages are unsigned and Windows may display publisher/SmartScreen
