@@ -206,8 +206,15 @@ test("reads an authorized private repository and keeps its cache session-only", 
     async ({ owner, name }) =>
       (await chrome.runtime.sendMessage({
         type: "cache/put",
-        bucket: `${owner}/${name}@session#repo`,
-        value: { probe: true },
+        identity: {
+          owner,
+          repo: name,
+          revision: "0123456789abcdef0123456789abcdef01234567",
+          scope: "repo",
+          path: null,
+          contentHash: "0123456789abcdef0123456789abcdef01234567",
+        },
+        value: { bundle: { files: [] } },
         visibility: "private",
       })) as { ok: boolean; error?: { code: string } },
     { owner, name },
@@ -242,5 +249,5 @@ test("exhausted anonymous quota surfaces the rate-limit error", async ({ context
 test("settings expose the packaged version", async ({ context, extensionId }) => {
   const panel = await openPanel(context, extensionId);
   await panel.getByRole("button", { name: "Settings" }).click();
-  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.0");
+  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.1");
 });

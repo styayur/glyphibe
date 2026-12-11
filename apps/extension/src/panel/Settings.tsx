@@ -56,7 +56,10 @@ export function Settings({
           onSubmit={(event) => {
             event.preventDefault();
             const value = token.trim();
-            if (value) onToken(value);
+            if (value) {
+              onToken(value);
+              setToken("");
+            }
           }}
         >
           <input

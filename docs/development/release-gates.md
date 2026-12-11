@@ -1,5 +1,35 @@
 # Release gates
 
+## v1.3.1 Assurance
+
+Evidence snapshot 2026-12-11 from branch `assurance/v1.3.1` over baseline
+`1d245c2` (v1.3.0). Commands ran locally on Windows x64 with the GNU host target
+because this host cannot link MSVC. `NOT_EXECUTED`, `NOT_VERIFIED` and `BLOCKED`
+are not passes. The 20-item report is
+[assurance-acceptance.md](assurance-acceptance.md).
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Rust format, Clippy and workspace tests | Verified locally | `cargo fmt --all -- --check`; clippy `--workspace --exclude glyphibe-desktop --all-targets -D warnings`; 17 test binaries, 93 tests passed, 2 ignored, 0 failed |
+| Snapshot-bound anchors and forged-anchor rejection | Verified locally | Content hash in anchor/token/block IDs; `anchor_from_a_replaced_snapshot_is_rejected`; MCP smoke rejects a forged snapshot over stdio |
+| Cache identity and private cache partition | Verified locally | `apps/extension/tests/cache.test.ts` 6/6: file, content, account, commit-only repository identities, bundle digest |
+| Sender and status classification | Verified locally | `apps/extension/tests/security.test.ts` 4/4; sender URL and extension-id checks; 403 quota vs permission vs `retry-after` |
+| Extension typecheck, lint, unit tests and build | Verified locally | `tsc --noEmit`; ESLint; Vitest 22/22 in 4 files; side panel 706.7 kB with 6,468,691-byte `kernel.wasm` |
+| Packaged extension on live GitHub (Playwright Chromium 159) | Verified | 4 passed, 6 gated/skipped: token→line→block→token, depth, Source highlight, Structure/Trace/Learn, Turbo navigation, offline retry, version 1.3.1 |
+| Branded Chrome native side panel | NOT_EXECUTED | Chrome 159 with `--load-extension` started no service worker in 30 s; manual checklist in [chrome-native-validation.md](chrome-native-validation.md) |
+| GitHub native copy/links/line/scroll/keyboard | NOT_EXECUTED | Source highlight verified; native interactions not recorded |
+| Hostile input and input budgets | Verified locally | 6 kernel/parser probes (depth, wide line, bidi, forged IDs, reversed range, oversized columns) and 8 content-script DOM tests; live hostile page NOT_EXECUTED |
+| Generated semantic evaluation | Verified locally | 275 cases, 55 per language, 1,375/1,375 checks, 0 errors/unknown/partial; machine-authored, not human-labelled |
+| Authored semantic evaluation | Verified locally | 50 fixtures, 450 checks, pass; regression base only |
+| Native kernel performance | Measured locally | 100/1k/5k/20k-line cold analysis 2.97/31.28/173.66/756.20 ms; warm token/line/block p95 ≤ 0.53 ms; 20k misses the 500 ms target |
+| Browser sampling | Measured locally (5 runs) | Shell p50 60 ms, file analysis p50 76 ms, retarget p50 100 ms; 30-sample micro-ops NOT_EXECUTED |
+| MCP stdio interop | Verified locally | Independent Node client: initialize, schemas, inspect/explain/related, forged-snapshot rejection; 11 checks |
+| Desktop regression | Verified locally | Typecheck, lint, 24/24 Vitest, Vite build |
+| Private repository and token lifecycle | BLOCKED | No authorized private repository or temporary fine-grained PAT supplied; mock and code-review only |
+| Account switching and private cache isolation | BLOCKED | Requires two real identities; key-level isolation verified locally |
+| Large repository campaign and cancel/resume | NOT_EXECUTED | Anonymous API quota conserved |
+| Hosted CI, tag, release and re-download | Recorded after merge | Follow-up evidence update in the release commit |
+
 ## v1.3.0 Lexis
 
 Evidence snapshot on 2026-12-11 from source commit `1d245c2` (tag `v1.3.0`,

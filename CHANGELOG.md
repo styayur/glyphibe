@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.3.1 — Assurance
+
+Publication status and approved downloadable assets are recorded in GitHub
+Releases.
+
+- Cache identity now binds owner, repository, revision, scope, path, content hash
+  and, for private results, the account fingerprint. The IndexedDB store moves to
+  format 2 so legacy repository-only entries are never reused; stored bundles are
+  digest-checked on read.
+- Learning anchor, token, statement and block IDs include the snapshot content
+  hash. Projection, evidence and related queries reject anchors from a replaced
+  file snapshot instead of applying stale coordinates.
+- The parser stops descending past an AST depth of 1024 and reports an
+  `ast_depth` diagnostic. Deeply nested hostile expressions no longer make
+  per-node source positions quadratic.
+- Service-worker messages and panel ports require this extension's own page; page
+  context reports require this extension's content script on `github.com`.
+- A `401` clears the session token and purges private cache entries. Rate limiting
+  now also recognises `403` with `retry-after`. Private cache writes require a
+  live token, and files above 2 MiB are rejected with a budget error.
+- Content script: non-throwing URL decoding, one row scan per selection, coalesced
+  report scheduling and guarded selection/snapshot paths for hostile DOM state.
+  The token input is cleared after submit.
+- Regression tests: hostile kernel/parser probes, cache and sender security tests,
+  and a generated semantic corpus of 275 cases (55 per language, 1,375 checks)
+  that is explicitly machine-authored. The authored 50-fixture corpus is
+  unchanged.
+- Verification evidence, including remaining `NOT_EXECUTED` and `BLOCKED` gates,
+  is recorded in `docs/development/assurance-acceptance.md`.
+
 ## 1.3.0 — Lexis
 
 Publication status and approved downloadable assets are recorded in GitHub

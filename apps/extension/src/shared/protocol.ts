@@ -74,11 +74,30 @@ export interface SourceBundle {
   private: boolean;
 }
 
-export interface CachedRepository {
-  key: string;
+export type CacheScope = "file" | "repo";
+
+/** Exact identity used to derive one cache key. Never a repository name alone. */
+export interface CacheIdentity {
   owner: string;
   repo: string;
   revision: string;
+  scope: CacheScope;
+  path: string | null;
+  /** SHA-256 of the file source, or the immutable commit SHA for repository scope. */
+  contentHash: string;
+}
+
+export interface CachedRepository {
+  key: string;
+  format: 2;
+  owner: string;
+  repo: string;
+  revision: string;
+  scope: CacheScope;
+  path: string | null;
+  contentHash: string;
+  /** Digest of the stored bundle, checked on read. */
+  bundleHash: string;
   visibility: "public" | "private";
   account?: string | null;
   bytes: number;
@@ -98,8 +117,8 @@ export type PanelRequest =
   | { type: "cache/list" }
   | { type: "cache/delete"; key: string }
   | { type: "cache/purge" }
-  | { type: "cache/get"; bucket: string }
-  | { type: "cache/put"; bucket: string; value: unknown; visibility: "public" | "private" };
+  | { type: "cache/get"; identity: CacheIdentity }
+  | { type: "cache/put"; identity: CacheIdentity; value: unknown; visibility: "public" | "private" };
 
 export type BackgroundEvent =
   | { type: "context"; context: GitHubContext | null }

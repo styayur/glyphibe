@@ -1,13 +1,13 @@
 # Browser extension
 
-The Glyphibe Chrome extension is the primary v1.3.0 surface. It reads the GitHub
+The Glyphibe Chrome extension is the primary surface. It reads the GitHub
 file you are already viewing, analyzes it locally in WebAssembly and shows an
 evidence-bearing side panel: token, line and block learning, structure, trace and
 concept learning. The extension never sends source to a model or a third-party
 service.
 
-Source version **1.3.0**, manifest version 3, minimum Chrome 116. The release
-asset is `Glyphibe-1.3.0-chrome-extension.zip`; the zip has `manifest.json` at
+Source version **1.3.1**, manifest version 3, minimum Chrome 116. The release
+asset is `Glyphibe-1.3.1-chrome-extension.zip`; the zip has `manifest.json` at
 its root.
 
 ## Install from the release zip
@@ -15,9 +15,9 @@ its root.
 The package is not published in the Chrome Web Store. Install it as an
 unpacked developer-mode extension:
 
-1. Download `Glyphibe-1.3.0-chrome-extension.zip` and `SHA256SUMS` from
+1. Download `Glyphibe-1.3.1-chrome-extension.zip` and `SHA256SUMS` from
    [Releases](https://github.com/styayur/glyphibe/releases).
-2. Verify with `Get-FileHash .\Glyphibe-1.3.0-chrome-extension.zip -Algorithm SHA256`
+2. Verify with `Get-FileHash .\Glyphibe-1.3.1-chrome-extension.zip -Algorithm SHA256`
    and compare the full hash with the `SHA256SUMS` entry.
 3. Extract the zip to a folder you keep; do not delete it while the extension is
    loaded.

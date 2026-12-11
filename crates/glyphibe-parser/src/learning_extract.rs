@@ -133,6 +133,7 @@ impl<'a> Extractor<'a> {
             self.repository,
             self.revision,
             self.path,
+            &self.snapshot.content_hash,
             "module",
             "0",
         ]);
@@ -278,6 +279,7 @@ impl<'a> Extractor<'a> {
                         self.repository,
                         self.revision,
                         self.path,
+                        &self.snapshot.content_hash,
                         block_kind_word(block_kind),
                         &node.start_byte().to_string(),
                     ]);
@@ -933,6 +935,7 @@ impl<'a> Extractor<'a> {
             self.repository,
             self.revision,
             self.path,
+            &self.snapshot.content_hash,
             &span.start_byte.to_string(),
             &span.end_byte.to_string(),
             statement_word(statement_kind),
@@ -1222,6 +1225,7 @@ impl<'a> Extractor<'a> {
                             self.repository,
                             self.revision,
                             self.path,
+                            &self.snapshot.content_hash,
                             &span.start_byte.to_string(),
                             &span.end_byte.to_string(),
                             kind,

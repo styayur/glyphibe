@@ -7,14 +7,19 @@ import type {
   ApiError,
   AuthStatus,
   BackgroundEvent,
+  CacheIdentity,
   CachedRepository,
   GitHubContext,
   PanelRequest,
   SourceBundle,
 } from "../shared/protocol";
+import { bundleDigest, cacheKey } from "../shared/cache";
+import { isRateLimited } from "../shared/github-errors";
+import { isExtensionPage, isGitHubContentScript } from "../shared/trust";
 
 const API = "https://api.github.com";
 const RAW = "https://raw.githubusercontent.com";
+const DB_VERSION = 2;
 const SUPPORTED = /\.(py|rs|js|mjs|cjs|jsx|ts|mts|cts|tsx)$/i;
 const LFS_MARKER = "version https://git-lfs.github.com/spec/v1";
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -82,6 +87,13 @@ function authStatus(): AuthStatus {
   };
 }
 
+async function invalidateToken(): Promise<void> {
+  state.token = null;
+  await persistToken(null);
+  await purgePrivateCache().catch(() => undefined);
+  broadcast({ type: "auth", status: authStatus() });
+}
+
 function broadcast(event: BackgroundEvent): void {
   for (const port of state.ports) {
     try {
@@ -113,12 +125,25 @@ async function github(path: string, init: RequestInit = {}, accept = "applicatio
   }
   if (response.ok) return response;
   const remaining = response.headers.get("x-ratelimit-remaining");
-  if ((response.status === 403 || response.status === 429) && remaining === "0") {
+  if (isRateLimited(response.status, remaining, response.headers.get("retry-after"))) {
     const reset = Number(response.headers.get("x-ratelimit-reset"));
     const wait = Number.isFinite(reset) ? Math.max(0, reset * 1000 - Date.now()) : undefined;
     throw new GitHubError(FAILURE("rate_limited", "GitHub API rate limit reached", wait));
   }
-  if (response.status === 401) throw new GitHubError(FAILURE("auth_invalid", "The token was rejected by GitHub"));
+  if (response.status === 401) {
+    // A rejected token is no longer usable; drop it and its protected cache
+    // instead of leaving stale authorization in the session.
+    const hadToken = Boolean(state.token);
+    if (hadToken) await invalidateToken();
+    throw new GitHubError(
+      FAILURE(
+        "auth_invalid",
+        hadToken
+          ? "The token was rejected by GitHub and was cleared from this session"
+          : "The token was rejected by GitHub",
+      ),
+    );
+  }
   if (response.status === 403 || response.status === 404) {
     throw new GitHubError(
       FAILURE(
@@ -204,6 +229,9 @@ async function fetchFile(owner: string, repo: string, ref: string, path: string,
         return raw;
       })();
   const text = await response.text();
+  if (text.length > MAX_FILE_BYTES) {
+    throw new GitHubError(FAILURE("budget", `This file exceeds the ${MAX_FILE_BYTES} byte analysis budget`));
+  }
   if (text.startsWith(LFS_MARKER)) return null;
   return text;
 }
@@ -238,7 +266,9 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
       repository: `${owner}/${repo}`,
       revision: context.commit ?? context.ref ?? "",
       visibleOnly: true,
-      private: Boolean(context.privateView),
+      // Unknown visibility is treated as private so cached visible source is
+      // never readable by another account.
+      private: context.privateView !== false,
       files: [{ path: context.path, source }],
       coverage: {
         requestedFiles: 1,
@@ -374,30 +404,43 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("glyphibe", 1);
+    const request = indexedDB.open("glyphibe", DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains("entries")) db.createObjectStore("entries", { keyPath: "key" });
+      // Version 1 keys were repository-scoped only; recreate the store so a
+      // legacy entry can never be selected for a different file or account.
+      if (db.objectStoreNames.contains("entries")) db.deleteObjectStore("entries");
+      db.createObjectStore("entries", { keyPath: "key" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 }
 
-async function cacheList(): Promise<CachedRepository[]> {
+type StoredEntry = CachedRepository & { value?: { bundle?: SourceBundle } };
+
+async function allEntries(): Promise<StoredEntry[]> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const request = db.transaction("entries", "readonly").objectStore("entries").getAll();
-    request.onsuccess = () =>
-      resolve(
-        (request.result as (CachedRepository & { value?: unknown })[]).map((entry) => {
-          const copy = { ...entry };
-          delete copy.value;
-          return copy;
-        }),
-      );
+    request.onsuccess = () => resolve(request.result as StoredEntry[]);
     request.onerror = () => reject(request.error);
   });
+}
+
+function ownedByCurrentAccount(entry: StoredEntry): boolean {
+  if (entry.visibility !== "private") return true;
+  return Boolean(state.token) && entry.account === state.token?.fingerprint;
+}
+
+async function cacheList(): Promise<CachedRepository[]> {
+  return (await allEntries())
+    .filter((entry) => entry.format === 2 && ownedByCurrentAccount(entry))
+    .map((entry) => {
+      const copy = { ...entry };
+      delete copy.value;
+      return copy;
+    });
 }
 
 async function cacheDelete(key: string): Promise<void> {
@@ -409,47 +452,62 @@ async function cacheDelete(key: string): Promise<void> {
   });
 }
 
-async function cacheGet(bucket: string): Promise<unknown> {
+async function readEntry(key: string): Promise<StoredEntry | null> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
-    const request = db.transaction("entries", "readonly").objectStore("entries").get(bucket);
-    request.onsuccess = () => {
-      const entry = request.result as (CachedRepository & { value?: unknown }) | undefined;
-      if (!entry) {
-        resolve(null);
-        return;
-      }
-      // Protected entries are readable only by the account that wrote them.
-      if (entry.visibility === "private" && (!state.token || entry.account !== state.token.fingerprint)) {
-        resolve(null);
-        return;
-      }
-      resolve(entry.value ?? null);
-    };
+    const request = db.transaction("entries", "readonly").objectStore("entries").get(key);
+    request.onsuccess = () => resolve((request.result as StoredEntry | undefined) ?? null);
     request.onerror = () => reject(request.error);
   });
 }
 
-async function cachePut(bucket: string, value: unknown, visibility: "public" | "private"): Promise<void> {
+async function cacheGet(identity: CacheIdentity): Promise<unknown> {
+  const keys = [await cacheKey(identity)];
+  if (state.token) keys.push(await cacheKey(identity, state.token.fingerprint));
+  for (const key of keys) {
+    const entry = await readEntry(key);
+    if (!entry || entry.format !== 2 || !ownedByCurrentAccount(entry)) continue;
+    const bundle = entry.value?.bundle;
+    if (!bundle) continue;
+    // A modified or partially written value is discarded instead of being
+    // served as source evidence.
+    if ((await bundleDigest(bundle)) !== entry.bundleHash) {
+      await cacheDelete(key);
+      continue;
+    }
+    return entry.value;
+  }
+  return null;
+}
+
+async function cachePut(identity: CacheIdentity, value: unknown, visibility: "public" | "private"): Promise<void> {
   if (visibility === "private" && !state.settings.persistentCache) {
     throw new GitHubError(FAILURE("forbidden", "Private results are session-only until persistent cache is enabled"));
   }
-  const db = await openDb();
-  const [owner = "", rest = ""] = bucket.split("/");
-  const repo = rest.split("@")[0] ?? "";
-  const revision = rest.includes("@") ? (rest.split("@")[1]?.split("#")[0] ?? "") : "";
-  const entry: CachedRepository & { value: unknown } = {
-    key: bucket,
-    owner,
-    repo,
-    revision,
+  if (visibility === "private" && !state.token) {
+    throw new GitHubError(FAILURE("forbidden", "Private results require a session token before they can be stored"));
+  }
+  const bundle = (value as { bundle?: SourceBundle } | null)?.bundle;
+  if (!bundle) throw new GitHubError(FAILURE("internal", "Cache value is not a source bundle"));
+  const key = await cacheKey(identity, visibility === "private" ? state.token?.fingerprint ?? null : null);
+  const entry: StoredEntry = {
+    key,
+    format: 2,
+    owner: identity.owner,
+    repo: identity.repo,
+    revision: identity.revision,
+    scope: identity.scope,
+    path: identity.path,
+    contentHash: identity.contentHash,
+    bundleHash: await bundleDigest(bundle),
     visibility,
     account: visibility === "private" ? state.token?.fingerprint ?? null : null,
     bytes: JSON.stringify(value).length,
     updatedAt: Date.now(),
     persistent: visibility === "public" || state.settings.persistentCache,
-    value,
+    value: { bundle },
   };
+  const db = await openDb();
   await new Promise<void>((resolve, reject) => {
     const request = db.transaction("entries", "readwrite").objectStore("entries").put(entry);
     request.onsuccess = () => resolve();
@@ -458,7 +516,7 @@ async function cachePut(bucket: string, value: unknown, visibility: "public" | "
 }
 
 async function purgePrivateCache(): Promise<void> {
-  for (const entry of await cacheList()) {
+  for (const entry of await allEntries()) {
     if (entry.visibility === "private") await cacheDelete(entry.key);
   }
 }
@@ -528,10 +586,7 @@ async function handle(request: PanelRequest): Promise<unknown> {
       return { status: authStatus() };
     }
     case "auth/clear":
-      state.token = null;
-      await persistToken(null);
-      await purgePrivateCache();
-      broadcast({ type: "auth", status: authStatus() });
+      await invalidateToken();
       return { status: authStatus() };
     case "auth/status":
       return { status: authStatus() };
@@ -550,9 +605,9 @@ async function handle(request: PanelRequest): Promise<unknown> {
       for (const entry of await cacheList()) await cacheDelete(entry.key);
       return { purged: true };
     case "cache/get":
-      return { value: await cacheGet(request.bucket) };
+      return { value: await cacheGet(request.identity) };
     case "cache/put":
-      await cachePut(request.bucket, request.value, request.visibility);
+      await cachePut(request.identity, request.value, request.visibility);
       return { stored: true };
     default:
       throw new GitHubError(FAILURE("internal", "Unknown request"));
@@ -562,6 +617,7 @@ async function handle(request: PanelRequest): Promise<unknown> {
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
   const value = message as { type?: string } | null;
   if (value?.type === "context/report") {
+    if (!isGitHubContentScript(sender, chrome.runtime.id)) return false;
     const tabId = sender.tab?.id;
     if (tabId != null) {
       const context = (message as { context?: GitHubContext | null }).context ?? null;
@@ -573,6 +629,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     return false;
   }
   if (typeof value?.type === "string") {
+    if (!isExtensionPage(sender, chrome.runtime.id)) return false;
     void handle(value as PanelRequest)
       .then((data) => sendResponse({ ok: true, data }))
       .catch((error: unknown) => {
@@ -586,6 +643,10 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== "panel") return;
+  if (!isExtensionPage(port.sender ?? {}, chrome.runtime.id)) {
+    port.disconnect();
+    return;
+  }
   state.ports.add(port);
   port.onDisconnect.addListener(() => state.ports.delete(port));
 });

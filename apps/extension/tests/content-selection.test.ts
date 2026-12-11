@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { readCodeLines, selectionInfo } from "../src/content/content";
+import { readCodeLines, safeDecode, selectionInfo } from "../src/content/content";
 
 function mount(rows: { line: number; text: string }[]) {
   document.body.innerHTML = `
@@ -75,5 +75,38 @@ describe("GitHub code-line adapter", () => {
     outside.textContent = "not code";
     document.body.append(outside);
     expect(selectionInfo(range(outside.firstChild!, 0, outside.firstChild!, 3))).toBeNull();
+  });
+
+  it("keeps malformed URL escapes as text instead of throwing", () => {
+    expect(safeDecode("%E0%A4%A")).toBe("%E0%A4%A");
+    expect(safeDecode("caf%C3%A9.py")).toBe("café.py");
+  });
+
+  it("does not renumber a hostile line number sequence", () => {
+    mount([
+      { line: 999999, text: "far" },
+      { line: 1000000, text: "farther" },
+    ]);
+    expect(readCodeLines()).toEqual({ text: "", partial: true });
+  });
+
+  it("keeps markup-like code as text instead of parsing it", () => {
+    document.body.innerHTML = `<div class="react-code-lines"><div class="react-file-line"><span></span></div></div><div class="react-line-numbers"><div data-line-number="1"></div></div>`;
+    const span = document.querySelector(".react-file-line span")!;
+    span.textContent = "\u202E<img src=x onerror=alert(1)>\u202C";
+    expect(document.querySelector(".react-code-lines img")).toBeNull();
+    const lines = readCodeLines();
+    expect(lines.partial).toBe(false);
+    expect(lines.text).toContain("<img src=x onerror=alert(1)>");
+    expect(lines.text).toContain("\u202E");
+  });
+
+  it("caps hostile selection text without dropping the span", () => {
+    const [line] = mount([{ line: 1, text: "a".repeat(30_000) }]);
+    const text = line.firstChild!;
+    const info = selectionInfo(range(text, 0, text, text.textContent!.length));
+    expect(info?.text).toHaveLength(20_000);
+    expect(info?.startColumn).toBe(0);
+    expect(info?.endColumn).toBe(30_000);
   });
 });

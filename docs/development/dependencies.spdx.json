@@ -3,12 +3,12 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Glyphibe locked dependency inventory",
-  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/3de68f404f8f7350a8155f0368752aac99e4ed899000701e60b9921fcb1a43be",
+  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/2fc05607b134ad0fcf45d9ae819d28b736c11985dee6ddf8be1d6c23f03f7c03",
   "creationInfo": {
     "creators": [
       "Tool: glyphibe-audit-dependencies-1"
     ],
-    "created": "2026-12-11T04:15:59Z"
+    "created": "2026-12-11T06:59:50Z"
   },
   "packages": [
     {
