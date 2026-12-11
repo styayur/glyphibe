@@ -5,6 +5,7 @@
 // drift and background load affect both versions. Results are environment-bound.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 
@@ -16,7 +17,7 @@ if (!baselineArg || !candidateArg) {
 const baseline = resolve(baselineArg);
 const candidate = resolve(candidateArg);
 const output = resolve(outputArg ?? "docs/benchmarks/lexis-comparison.json");
-const corpus = resolve("D:/temp/glyphibe-bench/corpus");
+const corpus = resolve(process.env.GLYPHIBE_BENCH_CORPUS ?? join(tmpdir(), "glyphibe-bench", "corpus"));
 const samples = Number(process.env.GLYPHIBE_BENCH_SAMPLES ?? 30);
 
 mkdirSync(corpus, { recursive: true });
@@ -105,7 +106,7 @@ const report = {
   schema: 1,
   generated_at: new Date().toISOString(),
   command: "glyphibe analyze <generated-python-corpus> --json",
-  corpus: { files: 300, path: "D:/temp/glyphibe-bench/corpus", node_count: nodeCount },
+  corpus: { files: 300, path: corpus, node_count: nodeCount },
   environment: {
     platform: process.platform,
     arch: process.arch,
