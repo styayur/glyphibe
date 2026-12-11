@@ -14,7 +14,8 @@ and the native side panel remain unexecuted.
 | Browser/native parity | `cargo test -p glyphibe-browser --test parity` | Passed (pipeline-level comparison) |
 | TypeScript / ESLint | `npm run typecheck`, `npm run lint` | Passed |
 | Unit tests | `npm test` | 5 files, 34 tests passed: graph 4, cache 6, security 4, content selection 9, stream 11 |
-| Build | `GLYPHIBE_WASM=… node scripts/build.mjs` | Passed; `kernel.wasm` 6,727,969 bytes |
+| Build | `GLYPHIBE_WASM=… node scripts/build.mjs` | Passed; packaged `kernel.wasm` 6,727,749 bytes |
+| Package | PowerShell `Compress-Archive` from `dist` plus LICENSE and THIRD_PARTY_NOTICES | `Glyphibe-1.3.2-chrome-extension.zip`, 1,390,250 bytes, 14 files, SHA-256 `afdd058301dac58cbed49b1f55e7c53bd05bc0c297cb1aaab782152c367dbbcf`; `package.mjs` could not run because 7-Zip was not at its default path |
 | Live E2E | `npm run test:e2e` | 5 passed, 6 skipped, 0 failed: token→line→block→token, `#L4-L7` line-range prefill and automatic range analysis, Source highlight, Structure/Trace/Learn, Turbo navigation, offline retry, Settings shows `Glyphibe 1.3.2` |
 | Browser performance | `GLYPHIBE_PERF_E2E=1 … -g "records panel"` | 5 runs: shell p50 57 ms / p95 119 ms, analysis p50 67 ms / p95 80 ms, retarget p50 98 ms / p95 101 ms |
 | Gated repository E2E | `GLYPHIBE_REPO_E2E=1 … -g repository-wide` | **FAILED / NOT_VERIFIED**: cancel now aborts the download and retry fetches once, but the 300-file vendored repository stalls in the WASM graph summary for over five minutes; see [v1.3.2-acceptance.md](v1.3.2-acceptance.md) |
