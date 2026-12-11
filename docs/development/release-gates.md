@@ -28,7 +28,7 @@ are not passes. The 20-item report is
 | Private repository and token lifecycle | BLOCKED | No authorized private repository or temporary fine-grained PAT supplied; mock and code-review only |
 | Account switching and private cache isolation | BLOCKED | Requires two real identities; key-level isolation verified locally |
 | Large repository campaign and cancel/resume | NOT_EXECUTED | Anonymous API quota conserved |
-| Hosted CI, tag, release and re-download | Recorded after merge | Follow-up evidence update in the release commit |
+| Hosted CI, tag, release and re-download | Verified | PR #49 checks passed; dispatch run 48736995819 passed all jobs on `1aead6ee` and produced the Windows candidates; annotated tag `v1.3.1`; Stable release with 10 assets; all assets re-downloaded and `verify_release_assets.py --run-cli` passed against trusted sums `7a83b08b…` and CLI `796f9f11…` |
 
 ## v1.3.0 Lexis
 

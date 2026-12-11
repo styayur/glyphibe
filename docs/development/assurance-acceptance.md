@@ -147,13 +147,34 @@ pass on the GNU host target.
 
 ## 16. CI and PR
 
-Recorded after the pull request runs. At documentation time the changes were
-committed on `assurance/v1.3.1`; hosted results are added in the follow-up
-evidence update.
+Pull request [#49](https://github.com/styayur/glyphibe/pull/49) from
+`assurance/v1.3.1` ran all required checks on the pull-request tree and every
+job passed: Rust on ubuntu-latest, windows-latest and macos-latest, Browser
+extension (WASM build with wasi-sdk, parity, typecheck, lint, Vitest and
+Playwright under Xvfb), Frontend and graph E2E, Dependency and license audit,
+Optimized GLib source regression and Windows desktop build
+(runs [48734037129](https://github.com/styayur/glyphibe/actions/runs/48734037129)
+and [48734034982](https://github.com/styayur/glyphibe/actions/runs/48734034982)).
+The repository's squash auto-merge merged it; no admin bypass, force-push or
+rule change was used.
+
+Squash merges performed with the automation token do not start a new push
+workflow, so CI was dispatched on the merged commit, as for v1.3.0: run
+[48736995819](https://github.com/styayur/glyphibe/actions/runs/48736995819)
+(`workflow_dispatch`, source `1aead6ee`) passed every job and produced the
+`windows-release-candidate-assets` artifact. Its
+`build-provenance.json` records run `48736995819`, runner image `win25-vs2026`
+(20261129.326.1), Rust 1.98.1 with LLVM 22.1.8, Node v24.22.3 and Visual
+Studio Enterprise 2026 (14.52.37025 toolset, stable `VisualStudio.18.Release`
+channel), with path remapping and private-path scans passed for both payloads
+and the installer.
 
 ## 17. Final `main` SHA
 
-Recorded after merge in the follow-up evidence update.
+The assurance and release source commit is
+`1aead6eeb1935905b677132362397f66d436fe53` (squash of PR #49). This evidence
+update is a documentation-only follow-up pull request; the released binaries and
+the tag remain bound to `1aead6ee`.
 
 ## 18. Is v1.3.1 required?
 
@@ -163,9 +184,34 @@ v1.3.0 binaries would leave the fixed defects in user hands.
 
 ## 19. Tag, release and assets
 
-Prepared only after the merged commit passes hosted CI. Tag, release URL, asset
-list and SHA-256 anchors are recorded in the follow-up evidence update. No
-v1.3.0 tag or release is modified.
+Annotated tag `v1.3.1` was created on `1aead6ee` and release
+[v1.3.1](https://github.com/styayur/glyphibe/releases/tag/v1.3.1) was published
+Stable (Draft=false, Prerelease=false, reported Latest) on 2026-12-11. The
+10 assets are the CI candidates plus the extension zip packaged locally on
+Windows from the rebuilt `dist`; the extension was added to
+`asset-manifest.json` (`Chrome`/`MV3`) and `SHA256SUMS` before upload.
+
+| Asset | Bytes | SHA-256 |
+| --- | --- | --- |
+| `Glyphibe-1.3.1-chrome-extension.zip` | 1,213,561 | `0fb9d27f0f537217ee0c86e9c8279984a49dc5c3ba544ae8fbce0f9737c0bab3` |
+| `Glyphibe_1.3.1_x64-setup.exe` | 6,356,842 | `2290434e0878b98dbc6fcc39f5d5b4330eb5a8654ece0a9ba1f14f22629203e1` |
+| `Glyphibe-1.3.1-windows-x64-portable.zip` | 13,334,139 | `9d78b52677d1d148c39594770f15c3231def550731596dc75c7833042778fa97` |
+| `Glyphibe-1.3.1-windows-x64-cli.zip` | 7,256,930 | `c9ff9102c107222a1790147fa8e89415957726ce0ea123e5cd6f0366176da57b` |
+| `glyphibe-1.3.1-windows-x64.exe` | 18,742,272 | `796f9f112f8a4b38ce9824d4c5db74b92a1cf327b24e76dcab93369406ee9605` |
+| `Glyphibe-1.3.1-licenses.zip` | 848,602 | `12ed056153cc516ce226235714cd5b50d8afa96d1d4b6f2081738ba14562870a` |
+| `SHA256SUMS` | 858 | `7a83b08b26570bbd1e20c77ba80c925dcf499660add81e6433d66ff4c4cfeeff` |
+| `asset-manifest.json` | 2,560 | `693b7d7da54dcb492b0df7e0ac8ded9689011bd8665fa50de0cfcdb529011df5` |
+| `build-provenance.json` | 1,927 | `d78accb503a6baf99fddbd840b4eeed7db7ea94f5878ddf625976f28e1d74b0b` |
+| `dependencies.spdx.json` | 1,146,604 | `637ef371db45c84caa7ef3bc9976838928bddf7712a6711c45d85254ecb6d88c` |
+
+All ten assets were re-downloaded into an empty directory; the re-downloaded
+`SHA256SUMS` matched the trusted local packaging anchor `7a83b08b…ff4c4cfeeff`
+and the CLI executable matched `796f9f11…69406ee9605`.
+`verify_release_assets.py --run-cli` passed against the downloaded set in
+external report `D:/release/glyphibe-1.3.1/verify/release-download.json`
+(9 checksum records, inventory and source identity, ZIP payload/legal files,
+hash-pinned CLI version/help/doctor and offline fixture analysis). The v1.3.0
+tag and release were not modified.
 
 ## 20. Remaining work
 
