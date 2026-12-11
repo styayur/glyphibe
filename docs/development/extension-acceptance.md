@@ -14,6 +14,7 @@ unexecuted.
 | TypeScript / ESLint | `npm run typecheck`, `npm run lint` | Passed |
 | Unit tests | `npm test` | 4 files, 22 tests passed: graph 4, cache 6, security 4, content selection 8 |
 | Build | `GLYPHIBE_WASM=… npm run build` | Passed; side panel 706.7 kB, `kernel.wasm` 6,468,691 bytes |
+| Package | `SEVEN_ZIP=… npm run package` | `Glyphibe-1.3.1-chrome-extension.zip`, 1,213,561 bytes, 14 files; manifest at root plus LICENSE and THIRD_PARTY_NOTICES; SHA-256 `0fb9d27f0f537217ee0c86e9c8279984a49dc5c3ba544ae8fbce0f9737c0bab3` |
 | Live E2E | `npm run test:e2e` (headed) | 4 passed, 6 skipped, 0 failed in 23.4 s: token→line→block→token, Source highlight, Structure/Trace/Learn, Turbo navigation, offline retry, Settings shows `Glyphibe 1.3.1` |
 | Gated E2E | same | Skipped: repository cancel/resume, token mode, private denial, authorized private repository, exhausted quota, performance sampling |
 | Browser performance | `GLYPHIBE_PERF_E2E=1 … -g "records panel"` | 5 runs: shell p50 60 ms, analysis p50 76 ms, retarget p50 100 ms |
