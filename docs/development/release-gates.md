@@ -10,7 +10,7 @@ Evidence snapshot 2026-12-11 from branch `performance/v1.3.2` over baseline
 
 | Gate | Status | Evidence |
 | --- | --- | --- |
-| Range/scope model keeps request, effective range, context, coverage and profile separate | Verified locally and in hosted CI | `AnalysisScopeRequest`, `EffectiveRange`, `AnalysisCoverage`; five expansion reasons and incomplete-coverage tests in `crates/glyphibe-learning`; hosted Rust jobs passed on `a1b2990` |
+| Range/scope model keeps request, effective range, context, coverage and profile separate | Verified locally and in hosted CI | `AnalysisScopeRequest`, `EffectiveRange`, `AnalysisCoverage`; seven expansion reasons and incomplete-coverage tests in `crates/glyphibe-learning`; hosted Rust jobs passed on `a1b2990` |
 | Selection, line range, enclosing block, file and repository scopes never disguise context as the selection | Verified locally | Core scope tests and public JSON assertions; focused scopes ignore module/root blocks and state "no enclosing block proven" |
 | GitHub line and column anchors prefill the panel | Verified on live GitHub in Playwright Chromium | `#L4-L7` E2E prefills line range 4-7 and runs automatically; unit tests cover `#L10`, `#L10-L20`, 1-based `#L10C3-L20C8` to zero-based UTF-16 and reversed anchors |
 | Coordinate units for requested/effective columns | Verified locally | `columns_follow_the_declared_coordinate_unit`: UTF-16 12 vs UTF-8 15 for `text = "🚀é"`; `utf16_code_unit`, `char` and `utf8_byte` |
