@@ -578,3 +578,56 @@ select {
   padding: 6px 10px;
   text-align: left;
 }
+.scale-strip {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.scale {
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+}
+.scale.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0d1720;
+  font-weight: 600;
+}
+.scale:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.zoom-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.zoom-row .ghost:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.section-body {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.note.inline {
+  display: block;
+  padding: 0;
+}
+.concept {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  margin-top: 6px;
+}
+.concept h4 {
+  margin: 0 0 2px;
+  font-size: 12px;
+}
+.concept p {
+  margin: 2px 0;
+}

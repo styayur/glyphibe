@@ -1,7 +1,9 @@
 # Dependency evidence and release policy
 
-Research date: 2026-10-27. Dependency evidence refreshed on 2026-10-28. A successful compiler or audit process
-exit code is not a license opinion or proof of absence of vulnerabilities.
+Research date: 2026-10-27. Dependency evidence refreshed on 2026-10-28 and
+again on 2026-12-11 for the v1.3.0 lockfile and security ledgers. A successful
+compiler or audit process exit code is not a license opinion or proof of absence
+of vulnerabilities.
 
 ## Scope and reproducibility
 
@@ -45,11 +47,14 @@ Artifacts:
 - `third-party/licenses/`: exact collected license/NOTICE text, deduplicated by
   SHA-256 while retaining each package's original source location.
 
-The final local refresh after the v1.2.0 extension and frontend dependency
+The final local refresh for the v1.3.0 extension and frontend dependency
 updates contains **790 packages (528 Cargo, 262 npm), 432 referenced notice
 texts, and zero unknown/disallowed license or missing-notice failures**. The
 referenced text occupies 1,447,635 bytes. `--check` passed against the final input hashes. These
 figures describe this dependency snapshot and must be regenerated after changes.
+The lockfile selects `serde_json` 1.0.157 and `serde` 1.0.230 after advisory
+and yanked-release checks rejected the earlier versions; the notice and SPDX
+inventories were regenerated rather than keeping stale hashes.
 
 Some upstream packages omit a file named LICENSE. Recovery is recorded rather
 than hidden: original AUTHORS files and complete license comments are retained;
@@ -125,33 +130,44 @@ python scripts/audit-target-dependencies.py --package glyphibe-cli --target x86_
 ```
 
 Actual local results, using RustSec database commit
-`99670cfc0bc574433034b75876a4b791ccaa2efb` (1,380 advisories):
+`b6bd079d7ce4e1ea314929f0f34728f9a4bef488` (1,640 advisories) and refreshed on
+2026-12-11:
 
 | Selected graph | Packages | Vulnerabilities | Warnings | Result |
 | --- | ---: | ---: | ---: | --- |
-| Windows x64 desktop | 328 | 0 | 0 | Passed |
-| Windows x64 CLI | 211 | 0 | 0 | Passed |
-| Linux x64 CLI | 204 | 0 | 0 | Passed |
-| macOS x64 CLI | 205 | 0 | 0 | Passed |
+| Windows x64 desktop | 254 | 0 | 0 | Passed |
+| Windows x64 CLI | 205 | 0 | 0 | Passed |
+| Linux x64 CLI | 195 | 0 | 0 | Passed |
+| macOS x64 CLI | 196 | 0 | 0 | Passed |
 
 Machine-readable records are in [audits/](audits/). The full all-target audit
-reported zero vulnerability entries but **two informational warnings**, which
+reports zero vulnerability entries and **two informational warnings**, which
 are not silently suppressed:
 
+- [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html):
+  `chrono` is unmaintained with no patched release. The complete lockfile retains
+  an inactive optional compatibility edge from the vendored rmcp SDK; the actual
+  normal/build target closures exclude it and pass `cargo audit --deny warnings`.
+  The bounded source backport and its regression oracle are documented in
+  [chrono-audit-blocker.md](chrono-audit-blocker.md).
 - [RUSTSEC-2024-0370](https://rustsec.org/advisories/RUSTSEC-2024-0370.html):
   `proc-macro-error` is unmaintained and has no patched release. It is pulled
   through the Linux GTK desktop dependency chain, not the four selected graphs.
-- [RUSTSEC-2024-0429](https://rustsec.org/advisories/RUSTSEC-2024-0429.html):
-  GLib 0.15–0.19 has unsound VariantStrIter operations; the advisory identifies
-  fixes from GLib 0.20. The Tauri GTK3 path uses an affected GLib line. Linux
-  desktop support is not cleared by the Windows or CLI checks and must resolve
-  this dependency or independently establish an appropriate supported path
-  before a Linux desktop support claim.
+
+GLib [RUSTSEC-2024-0429](https://rustsec.org/advisories/RUSTSEC-2024-0429.html)
+is addressed by the reviewed source backport in `vendor/glib` (0.18.5 plus the
+upstream mutability fix), bound by provenance hashes and exercised by the Linux
+GLib regression job. This is a verified patch to the GTK3 dependency, not a
+version spoof, audit ignore or general claim that upstream published a fixed
+GTK3 release. The Windows and CLI graph results do not by themselves establish
+Linux desktop support; a Linux desktop support claim still needs its own
+verification.
 
 An initial frontend audit found two critical and one moderate advisory in the
 Vitest 3 toolchain. After updating to Vitest 5/Vite 8, a fresh local npm audit
-returned **zero advisories** and exit code 0 again on 2026-10-28. The current npm
-report, not this historical observation, determines its gate.
+returned **zero advisories** and exit code 0 again on 2026-10-28; the refreshed
+2026-12-11 ledger also reports zero. The current npm report, not this historical
+observation, determines its gate.
 No vulnerability warning is converted into a successful compatibility statement
 merely because the default audit command returned zero.
 

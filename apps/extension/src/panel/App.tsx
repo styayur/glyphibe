@@ -8,14 +8,23 @@ import type {
   GitHubContext,
   SourceBundle,
 } from "../shared/protocol";
-import type { ConceptRecord, Explanation, GraphNode, GraphSummary, Impact, IndexedGraph } from "../shared/graph";
+import type { ConceptRecord, GraphNode, GraphSummary, Impact, IndexedGraph } from "../shared/graph";
 import { indexGraph, nodeAt } from "../shared/graph";
+import type {
+  Capabilities,
+  LearningAnchor,
+  LearningExplanation,
+  LearningTarget,
+  RelatedObject,
+  Scale,
+  ScaleProjection,
+} from "../shared/learning";
 import type { Language } from "../shared/i18n";
 import { detectLanguage, messages } from "../shared/i18n";
 import { KernelClient } from "./kernel-client";
 import { RequestError, connectPanel, request } from "./api";
 import { Chip, Empty, Section, Spinner } from "./bits";
-import { ExplainView } from "./ExplainView";
+import { LearningView } from "./LearningView";
 import { StructureView } from "./StructureView";
 import { TraceView } from "./TraceView";
 import { LearnView } from "./LearnView";
@@ -36,6 +45,16 @@ interface AnalysisState {
   elapsedMs: number | null;
 }
 
+interface LearningState {
+  status: "idle" | "loading" | "ready" | "error";
+  anchor: LearningAnchor | null;
+  explanation: LearningExplanation | null;
+  related: RelatedObject[];
+  capabilities: Capabilities | null;
+  error: string | null;
+  notice: string | null;
+}
+
 const emptyAnalysis: AnalysisState = {
   status: "idle",
   key: null,
@@ -47,12 +66,66 @@ const emptyAnalysis: AnalysisState = {
   elapsedMs: null,
 };
 
+const emptyLearning: LearningState = {
+  status: "idle",
+  anchor: null,
+  explanation: null,
+  related: [],
+  capabilities: null,
+  error: null,
+  notice: null,
+};
+
 function contextKey(context: GitHubContext): string {
   return [context.owner, context.repo, context.commit ?? context.ref ?? "", context.path ?? "", scopeOf(context)].join("|");
 }
 
 function scopeOf(context: GitHubContext): string {
   return context.kind === "file" ? context.path ?? "" : context.url;
+}
+
+function selectionKey(context: GitHubContext | null): string | null {
+  if (!context?.path || context.startLine == null) return null;
+  return [
+    context.path,
+    context.startLine,
+    context.startColumn ?? "",
+    context.endLine ?? "",
+    context.endColumn ?? "",
+  ].join(":");
+}
+
+function selectionTarget(context: GitHubContext | null): LearningTarget | null {
+  if (!context?.path) return null;
+  if (context.startLine == null) return { path: context.path, scale: "line", line: 1 };
+  if (context.endLine != null && context.endLine > context.startLine) {
+    return { path: context.path, scale: "block", line: context.startLine };
+  }
+  return {
+    path: context.path,
+    scale: "token",
+    line: context.startLine,
+    column: context.startColumn ?? 0,
+    end_line: context.endLine ?? context.startLine,
+    end_column: context.endColumn ?? context.startColumn ?? 0,
+    unit: "utf16_code_unit",
+  };
+}
+
+function pickProjected(projection: ScaleProjection, current: LearningAnchor): LearningAnchor | null {
+  if (projection.anchors.length === 0) return null;
+  const offset = current.primary.start_byte;
+  const containing = projection.anchors.filter(
+    (anchor) =>
+      anchor.primary.path === current.primary.path &&
+      anchor.primary.start_byte <= offset &&
+      offset <= anchor.primary.end_byte,
+  );
+  if (containing.length === 0) return projection.anchors[0];
+  return containing.sort(
+    (left, right) =>
+      left.primary.end_byte - left.primary.start_byte - (right.primary.end_byte - right.primary.start_byte),
+  )[0];
 }
 
 export function App() {
@@ -64,7 +137,7 @@ export function App() {
   const [scope, setScope] = useState<Scope>("file");
   const [analysis, setAnalysis] = useState<AnalysisState>(emptyAnalysis);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [explanation, setExplanation] = useState<Explanation | null>(null);
+  const [learning, setLearning] = useState<LearningState>(emptyLearning);
   const [depth, setDepth] = useState(2);
   const [showGraph, setShowGraph] = useState(false);
   const [impact, setImpact] = useState<Impact | null>(null);
@@ -88,37 +161,184 @@ export function App() {
   const generation = useRef(0);
   const depthRef = useRef(depth);
   const languageRef = useRef(language);
-  const selectedRef = useRef<string | null>(null);
   const graphRef = useRef<IndexedGraph | null>(null);
   const analysisKeyRef = useRef<string | null>(null);
   const contextRef = useRef<GitHubContext | null>(null);
+  const anchorRef = useRef<LearningAnchor | null>(null);
+  const learnSequence = useRef(0);
+  const lastSelectionKey = useRef<string | null>(null);
   depthRef.current = depth;
   languageRef.current = language;
-  selectedRef.current = selectedId;
   graphRef.current = analysis.graph;
   contextRef.current = context;
+  anchorRef.current = learning.anchor;
 
   const t = messages[language];
 
-  const explainNode = useCallback(
-    async (id: string, level: number) => {
+  const explainAnchor = useCallback(
+    async (anchor: LearningAnchor, level: number, nextLanguage?: Language) => {
+      const sequence = ++learnSequence.current;
+      setLearning((state) => ({ ...state, status: "loading", anchor, explanation: null, error: null, notice: null }));
       try {
-        const value = await kernel.call<Explanation>("explain", { nodeId: id, depth: level, language: languageRef.current });
-        if (selectedRef.current === id) setExplanation(value);
-      } catch {
-        setExplanation(null);
+        const explanation = await kernel.call<LearningExplanation>("learning/explain", {
+          anchor,
+          depth: level,
+          language: nextLanguage ?? languageRef.current,
+        });
+        const [related, capabilities] = await Promise.allSettled([
+          kernel.call<RelatedObject[]>("learning/related", { anchor }),
+          kernel.call<Capabilities>("learning/capabilities", { path: anchor.snapshot.path }),
+        ]);
+        if (sequence !== learnSequence.current) return;
+        setLearning({
+          status: "ready",
+          anchor,
+          explanation,
+          related: related.status === "fulfilled" ? related.value : [],
+          capabilities: capabilities.status === "fulfilled" ? capabilities.value : null,
+          error: null,
+          notice: null,
+        });
+        void request({
+          type: "context/highlight",
+          startLine: anchor.primary.start_line,
+          endLine: anchor.primary.end_line,
+        }).catch(() => undefined);
+      } catch (error) {
+        if (sequence !== learnSequence.current) return;
+        setLearning({
+          status: "error",
+          anchor,
+          explanation: null,
+          related: [],
+          capabilities: null,
+          error: error instanceof Error ? error.message : t.learningError,
+          notice: null,
+        });
       }
     },
-    [kernel],
+    [kernel, t.learningError],
+  );
+
+  const inspectLearning = useCallback(
+    async (target: LearningTarget, level: number, nextLanguage?: Language) => {
+      const sequence = ++learnSequence.current;
+      setLearning((state) => ({ ...state, status: "loading", explanation: null, error: null, notice: null }));
+      try {
+        const anchor = await kernel.call<LearningAnchor>("learning/inspect", target);
+        if (sequence !== learnSequence.current) return;
+        anchorRef.current = anchor;
+        setLearning({
+          status: "loading",
+          anchor,
+          explanation: null,
+          related: [],
+          capabilities: null,
+          error: null,
+          notice: null,
+        });
+        await explainAnchor(anchor, level, nextLanguage);
+      } catch (error) {
+        if (sequence !== learnSequence.current) return;
+        setLearning({
+          status: "error",
+          anchor: null,
+          explanation: null,
+          related: [],
+          capabilities: null,
+          error: error instanceof Error ? error.message : t.learningError,
+          notice: null,
+        });
+      }
+    },
+    [explainAnchor, kernel, t.learningError],
+  );
+
+  const projectTo = useCallback(
+    async (target: Scale, method: "learning/project" | "learning/zoomIn" | "learning/zoomOut") => {
+      const current = anchorRef.current;
+      if (!current || (method === "learning/project" && target === current.scale)) return;
+      const sequence = ++learnSequence.current;
+      setLearning((state) => ({ ...state, status: "loading", error: null, notice: null }));
+      try {
+        const projection = await kernel.call<ScaleProjection>(method, {
+          anchor: current,
+          ...(method === "learning/project" ? { target, limit: 40 } : { limit: 40 }),
+        });
+        if (sequence !== learnSequence.current) return;
+        const next = pickProjected(projection, current);
+        if (!next) {
+          setLearning((state) => ({ ...state, status: "ready", notice: projection.note, error: null }));
+          return;
+        }
+        anchorRef.current = next;
+        await explainAnchor(next, depthRef.current);
+      } catch (error) {
+        if (sequence !== learnSequence.current) return;
+        setLearning((state) => ({
+          ...state,
+          status: "error",
+          error: error instanceof Error ? error.message : t.learningError,
+          notice: null,
+        }));
+      }
+    },
+    [explainAnchor, kernel, t.learningError],
+  );
+
+  const changeScale = useCallback(
+    (target: Scale) => {
+      const current = anchorRef.current;
+      if (!current || target === current.scale) return;
+      if (target === "token") {
+        const selected = selectionTarget(contextRef.current);
+        if (
+          selected &&
+          selected.path === current.primary.path &&
+          current.primary.start_line <= (selected.line ?? 0) &&
+          (selected.line ?? 0) <= current.primary.end_line
+        ) {
+          void inspectLearning(selected, depthRef.current);
+          return;
+        }
+      }
+      void projectTo(target, "learning/project");
+    },
+    [inspectLearning, projectTo],
+  );
+
+  const openRelated = useCallback(
+    (object: RelatedObject) => {
+      const span = object.span;
+      if (!span) return;
+      const target: LearningTarget = {
+        path: span.path,
+        scale: object.scale,
+        line: span.start_line,
+      };
+      if (object.scale === "token") {
+        target.column = Math.max(0, span.start_column - 1);
+        target.end_line = span.end_line;
+        target.end_column = Math.max(0, span.end_column - 1);
+        target.unit = "utf8_byte";
+      }
+      void inspectLearning(target, depthRef.current);
+    },
+    [inspectLearning],
   );
 
   const selectNode = useCallback(
     (id: string | null) => {
       setSelectedId(id);
-      setExplanation(null);
-      if (id) void explainNode(id, depthRef.current);
+      if (!id) return;
+      const node = graphRef.current?.summary.nodes[id];
+      if (!node?.source?.path) return;
+      void inspectLearning(
+        { path: node.source.path, scale: "block", line: node.source.start_line },
+        depthRef.current,
+      );
     },
-    [explainNode],
+    [inspectLearning],
   );
 
   const runAnalysis = useCallback(
@@ -127,10 +347,13 @@ export function App() {
       const key = `${contextKey(target)}#${nextScope}`;
       analysisKeyRef.current = key;
       kernel.cancel();
+      learnSequence.current += 1;
+      anchorRef.current = null;
+      lastSelectionKey.current = null;
       const started = performance.now();
       setAnalysis({ ...emptyAnalysis, status: "loading", key });
+      setLearning(emptyLearning);
       setSelectedId(null);
-      setExplanation(null);
       setImpact(null);
       try {
         let bundle: SourceBundle | null = null;
@@ -199,16 +422,23 @@ export function App() {
             void request({ type: "context/highlight", startLine: chosen.source.start_line, endLine: chosen.source.end_line });
           }
           setSelectedId(chosen.id);
-          void explainNode(chosen.id, depthRef.current);
+        }
+        const initialTarget = selectionTarget(target);
+        if (initialTarget) {
+          lastSelectionKey.current = selectionKey(target);
+          void inspectLearning(initialTarget, depthRef.current);
         }
         // The page selection may have reached the service worker while the
-        // kernel was still loading; re-read it once the graph is ready.
+        // kernel was still loading; re-read it once the session is ready.
         void request<{ context: GitHubContext | null }>({ type: "context/request" })
           .then(({ context: latest }) => {
             if (token !== generation.current || !latest || latest.url !== target.url) return;
-            if (latest.startLine == null) return;
-            const found = nodeAt(indexed, latest.path ?? path, latest.startLine, latest.endLine ?? latest.startLine);
-            if (found && found.id !== chosen?.id) selectNode(found.id);
+            const nextKey = selectionKey(latest);
+            if (!nextKey || nextKey === lastSelectionKey.current) return;
+            const nextTarget = selectionTarget(latest);
+            if (!nextTarget) return;
+            lastSelectionKey.current = nextKey;
+            void inspectLearning(nextTarget, depthRef.current);
           })
           .catch(() => undefined);
         if (bundle.files.reduce((sum, file) => sum + file.source.length, 0) < 16 * 1024 * 1024) {
@@ -226,7 +456,7 @@ export function App() {
         setAnalysis({ ...emptyAnalysis, status: "error", key, error: message });
       }
     },
-    [explainNode, kernel, selectNode, t],
+    [inspectLearning, kernel, t],
   );
 
   // Context from the service worker: analyze files automatically, show a
@@ -251,8 +481,8 @@ export function App() {
     return () => port.disconnect();
   }, []);
 
-  // React to page context changes. Selection-only changes re-target the node
-  // inside the existing graph instead of re-running analysis.
+  // React to page and scope changes. Selection-only changes are handled by the
+  // following effect without resubmitting or rebuilding the file.
   useEffect(() => {
     if (!context) {
       analysisKeyRef.current = null;
@@ -267,26 +497,27 @@ export function App() {
     const key = `${contextKey(context)}#${scope}`;
     // A key that already ran (ready, cancelled or failed) never restarts on its
     // own: cancellation is sticky and retries stay explicit.
-    if (analysisKeyRef.current === key) {
-      const graph = graphRef.current;
-      if (analysis.status === "ready" && graph && context.startLine) {
-        const found = nodeAt(graph, context.path ?? "", context.startLine, context.endLine ?? context.startLine);
-        if (found) selectNode(found.id);
-      }
-      return;
-    }
+    if (analysisKeyRef.current === key) return;
     if (scope === "repo" || context.source) {
       void runAnalysis(context, scope);
     }
-  }, [context, scope, analysis.status, runAnalysis, selectNode]);
+  }, [context, scope, runAnalysis]);
 
+  // A new selection targets a token inside the existing snapshot; it must never
+  // re-run repository analysis or overwrite an explicitly projected scale.
   useEffect(() => {
-    if (selectedId && analysis.status === "ready") void explainNode(selectedId, depth);
-  }, [depth, selectedId, analysis.status, explainNode]);
+    if (analysis.status !== "ready" || !context || context.kind !== "file") return;
+    const key = selectionKey(context);
+    if (!key || key === lastSelectionKey.current) return;
+    const target = selectionTarget(context);
+    if (!target) return;
+    lastSelectionKey.current = key;
+    void inspectLearning(target, depthRef.current);
+  }, [context, analysis.status, inspectLearning]);
 
-  // Concepts linked by the current explanation.
+  // Concepts linked by the current learning explanation.
   useEffect(() => {
-    const terms = explanation?.concepts ?? [];
+    const terms = learning.explanation?.knowledge.map((concept) => concept.label) ?? [];
     if (terms.length === 0) {
       setConceptMatches([]);
       return;
@@ -295,13 +526,13 @@ export function App() {
     void kernel
       .call<{ concepts: ConceptRecord[] }>("knowledge/search", { query: terms.join(" ") })
       .then(({ concepts }) => {
-        if (!cancelled) setConceptMatches(concepts.slice(0, 6));
+        if (!cancelled) setConceptMatches(concepts.slice(0, 8));
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [explanation, kernel]);
+  }, [learning.explanation, kernel]);
 
   useEffect(() => {
     if (tab !== "trace" || !selectedId || analysis.status !== "ready") return;
@@ -379,30 +610,31 @@ export function App() {
   );
 
   const selectedNode = selectedId && analysis.graph ? analysis.graph.summary.nodes[selectedId] ?? null : null;
+  const sourcePath = learning.anchor?.snapshot.path ?? selectedNode?.source?.path ?? null;
   const sourceText =
-    selectedNode?.source && analysis.bundle
-      ? analysis.bundle.files.find((file) => file.path === selectedNode.source!.path)?.source ?? null
+    sourcePath && analysis.bundle
+      ? analysis.bundle.files.find((file) => file.path === sourcePath)?.source ?? null
       : null;
 
-  const highlight = useCallback((node: GraphNode | null) => {
-    if (!node?.source) return;
-    void request({ type: "context/highlight", startLine: node.source.start_line, endLine: node.source.end_line });
-  }, []);
-
-  const openOnGitHub = useCallback((node: GraphNode | null) => {
+  const revealSpan = useCallback((path: string, startLine: number, endLine: number) => {
     const current = contextRef.current;
-    if (!node?.source || !current?.owner || !current.repo) return;
-    const anchor = `${node.source.path}#L${node.source.start_line}-L${node.source.end_line}`;
-    if (node.source.path === current.path) {
-      highlight(node);
+    if (!current?.owner || !current.repo) return;
+    if (path === current.path) {
+      void request({ type: "context/highlight", startLine, endLine });
       return;
     }
+    const anchor = `${path}#L${startLine}-L${endLine}`;
     const ref = current.commit ?? current.ref ?? "";
     const url = `https://github.com/${current.owner}/${current.repo}/blob/${ref}/${anchor}`;
     void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
       if (tab?.id) void chrome.tabs.update(tab.id, { url });
     });
-  }, [highlight]);
+  }, []);
+
+  const highlightAnchor = useCallback(() => {
+    const anchor = anchorRef.current;
+    if (anchor) revealSpan(anchor.primary.path, anchor.primary.start_line, anchor.primary.end_line);
+  }, [revealSpan]);
 
   const saveToken = useCallback((token: string) => {
     setAuthBusy(true);
@@ -438,10 +670,15 @@ export function App() {
     setAnalysis((state) => ({ ...state, status: "idle" }));
   }, [kernel, t]);
 
-  const changeLanguage = useCallback((next: Language) => {
-    setLanguage(next);
-    void chrome.storage.local.set({ language: next });
-  }, []);
+  const changeLanguage = useCallback(
+    (next: Language) => {
+      setLanguage(next);
+      void chrome.storage.local.set({ language: next });
+      const anchor = anchorRef.current;
+      if (anchor) void explainAnchor(anchor, depthRef.current, next);
+    },
+    [explainAnchor],
+  );
 
   useEffect(() => {
     void chrome.storage.local.get("language").then((stored) => {
@@ -452,10 +689,15 @@ export function App() {
     });
   }, []);
 
-  const depthChange = useCallback((next: number) => {
-    setDepth(next);
-    void chrome.storage.local.set({ depth: next });
-  }, []);
+  const depthChange = useCallback(
+    (next: number) => {
+      setDepth(next);
+      void chrome.storage.local.set({ depth: next });
+      const anchor = anchorRef.current;
+      if (anchor) void explainAnchor(anchor, next, languageRef.current);
+    },
+    [explainAnchor],
+  );
 
   const expandRepository = useCallback(() => {
     setScope("repo");
@@ -560,17 +802,23 @@ export function App() {
             <>
               {tab === "explain" && (
                 <>
-                  <ExplainView
-                    node={selectedNode}
-                    explanation={explanation}
+                  <LearningView
+                    anchor={learning.anchor}
+                    explanation={learning.explanation}
+                    related={learning.related}
+                    capabilities={learning.capabilities}
                     depth={depth}
                     language={language}
+                    loading={learning.status === "loading"}
+                    error={learning.error}
+                    notice={learning.notice}
                     source={sourceText}
                     onDepth={depthChange}
-                    onHighlight={() => {
-                      highlight(selectedNode);
-                      openOnGitHub(selectedNode);
-                    }}
+                    onScale={changeScale}
+                    onZoomIn={() => void projectTo("token", "learning/zoomIn")}
+                    onZoomOut={() => void projectTo("file", "learning/zoomOut")}
+                    onRelated={openRelated}
+                    onHighlight={highlightAnchor}
                   />
                   <div className="footer-actions">
                     <button type="button" className="ghost" onClick={() => setShowGraph((value) => !value)}>
@@ -585,8 +833,8 @@ export function App() {
                         {t.scopeFile}
                       </button>
                     )}
-                    {selectedNode && (
-                      <button type="button" className="ghost" onClick={() => openOnGitHub(selectedNode)}>
+                    {learning.anchor && (
+                      <button type="button" className="ghost" onClick={highlightAnchor}>
                         {t.openOnGithub}
                       </button>
                     )}
@@ -632,7 +880,7 @@ export function App() {
               )}
               {tab === "learn" && (
                 <LearnView
-                  explanation={explanation}
+                  conceptIds={learning.explanation?.knowledge.map((concept) => concept.id) ?? []}
                   language={language}
                   concepts={conceptMatches}
                   path={learningPath.path}

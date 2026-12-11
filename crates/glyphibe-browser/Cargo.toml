@@ -15,12 +15,14 @@ anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 glyphibe-core = { path = "../glyphibe-core", default-features = false }
+glyphibe-learning = { path = "../glyphibe-learning" }
 glyphibe-parser = { path = "../glyphibe-parser", default-features = false }
 glyphibe-analysis = { path = "../glyphibe-analysis" }
 glyphibe-explain = { path = "../glyphibe-explain" }
 glyphibe-knowledge = { path = "../glyphibe-knowledge", default-features = false }
 
 [dev-dependencies]
+glyphibe-learning = { path = "../glyphibe-learning" }
 glyphibe-parser = { path = "../glyphibe-parser", features = ["fs"] }
 
 # Raw C ABI over WASM linear memory requires audited unsafe code; the crate is

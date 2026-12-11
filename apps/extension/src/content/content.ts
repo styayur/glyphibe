@@ -119,12 +119,37 @@ function readEmbeddedFresh() {
   }
 }
 
+interface CodeRow {
+  code: HTMLElement;
+  numberElement: HTMLElement | null;
+  number: number;
+}
+
 function codeLineElements(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>(".react-code-lines .react-file-line"));
 }
 
 function numberLineElements(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>(".react-line-numbers [data-line-number]"));
+}
+
+/**
+ * Maps rendered code cells to their physical line numbers. GitHub keeps text
+ * and number columns separate; a partial render must not be renumbered as if
+ * it started at line 1.
+ */
+function codeRows(): CodeRow[] {
+  const numbers = numberLineElements();
+  return codeLineElements().map((code, index) => {
+    const numberElement = numbers[index] ?? null;
+    const raw = code.dataset.lineNumber ?? numberElement?.dataset.lineNumber;
+    const parsed = Number(raw);
+    return {
+      code,
+      numberElement,
+      number: Number.isFinite(parsed) && parsed > 0 ? parsed : index + 1,
+    };
+  });
 }
 
 function renderedLineCount(): number {
@@ -137,18 +162,39 @@ function isCodeContainer(node: Node | null): boolean {
   );
 }
 
-function readCodeLines(): { text: string; partial: boolean } {
+function boundedText(element: HTMLElement): string {
+  return (element.textContent ?? "").replace(/\n$/, "");
+}
+
+export function readCodeLines(): { text: string; partial: boolean } {
   // 2026 layout: code text and line numbers are separate columns.
-  const texts = codeLineElements();
-  if (texts.length > 0) {
+  const rows = codeRows();
+  if (rows.length > 0) {
     const numbers = numberLineElements();
-    const partial = numbers.length > 0 && numbers.length !== texts.length;
-    return { text: texts.map((element) => (element.textContent ?? "").replace(/\n$/, "")).join("\n"), partial };
+    const byLine = new Map<number, string>();
+    let duplicate = false;
+    for (const row of rows) {
+      if (byLine.has(row.number)) duplicate = true;
+      byLine.set(row.number, boundedText(row.code));
+    }
+    // Only a contiguous range starting at physical line 1 can be represented as
+    // a complete source string. Later visible ranges are reported as partial
+    // instead of being shifted upward.
+    let last = 0;
+    while (byLine.has(last + 1) && last < 1_000_000) last += 1;
+    if (last === 0) return { text: "", partial: true };
+    const gapAfterPrefix = rows.some((row) => row.number > last);
+    const unsorted = rows.some((row, index) => index > 0 && row.number <= rows[index - 1].number);
+    const partial =
+      gapAfterPrefix || duplicate || unsorted || (numbers.length > 0 && numbers.length !== rows.length);
+    const lines: string[] = [];
+    for (let line = 1; line <= last; line += 1) lines.push(byLine.get(line) ?? "");
+    return { text: lines.join("\n"), partial };
   }
   const lines: string[] = [];
   let highest = 0;
-  const rows = document.querySelectorAll<HTMLElement>(".react-code-lines [data-line-number], .blob-code[data-line-number]");
-  for (const row of rows) {
+  const legacy = document.querySelectorAll<HTMLElement>(".react-code-lines [data-line-number], .blob-code[data-line-number]");
+  for (const row of legacy) {
     const number = Number(row.dataset.lineNumber);
     if (!Number.isFinite(number) || number < 1) continue;
     lines[number - 1] = row.textContent ?? "";
@@ -161,29 +207,67 @@ function readCodeLines(): { text: string; partial: boolean } {
   return { text: lines.slice(0, last).join("\n"), partial };
 }
 
-function lineAtNode(node: Node | null): number | null {
+function rowAtNode(node: Node | null): CodeRow | null {
   const element = node instanceof Element ? node : node?.parentElement ?? null;
   const codeLine = element?.closest<HTMLElement>(".react-file-line");
   if (codeLine) {
-    const index = codeLineElements().indexOf(codeLine);
-    if (index >= 0) return index + 1;
+    const row = codeRows().find((candidate) => candidate.code === codeLine);
+    if (row) return row;
   }
-  const row = element?.closest<HTMLElement>("[data-line-number]");
-  const number = Number(row?.dataset.lineNumber);
-  return Number.isFinite(number) && number > 0 ? number : null;
+  const numbered = element?.closest<HTMLElement>("[data-line-number]");
+  if (!numbered) return null;
+  const number = Number(numbered.dataset.lineNumber);
+  if (!Number.isFinite(number) || number < 1) return null;
+  return codeRows().find((row) => row.number === number) ?? null;
+}
+
+/** UTF-16 code-unit offset from the start of one rendered line. */
+function columnWithin(row: CodeRow | null, node: Node, offset: number, end: boolean): number {
+  if (!row) return end ? 0 : 0;
+  const element = row.code;
+  if (node !== element && !element.contains(node)) {
+    return end ? (element.textContent ?? "").length : 0;
+  }
+  try {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    range.setEnd(node, offset);
+    return range.toString().length;
+  } catch {
+    return end ? (element.textContent ?? "").length : 0;
+  }
+}
+
+export function selectionInfo(range: Range): SelectionInfo | null {
+  if (range.collapsed || !isCodeContainer(range.commonAncestorContainer)) return null;
+  const startRow = rowAtNode(range.startContainer);
+  const endRow = rowAtNode(range.endContainer);
+  if (!startRow && !endRow) return null;
+  const first = startRow ?? endRow!;
+  const last = endRow ?? startRow!;
+  const startLine = Math.min(first.number, last.number);
+  const endLine = Math.max(first.number, last.number);
+  const startColumn =
+    first.number === startLine ? columnWithin(startRow, range.startContainer, range.startOffset, false) : 0;
+  const endColumn =
+    !endRow
+      ? (last.code.textContent ?? "").length
+      : last.number === endLine
+        ? columnWithin(endRow, range.endContainer, range.endOffset, true)
+        : 0;
+  return {
+    startLine,
+    endLine,
+    startColumn: Math.max(0, startColumn),
+    endColumn: Math.max(0, endColumn),
+    text: range.toString().slice(0, 20_000),
+  };
 }
 
 function selectedLines(): SelectionInfo | null {
   const selection = window.getSelection();
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
-  const range = selection.getRangeAt(0);
-  if (!isCodeContainer(range.commonAncestorContainer)) return null;
-  const anchor = lineAtNode(range.startContainer);
-  const focus = lineAtNode(range.endContainer);
-  if (anchor === null && focus === null) return null;
-  const start = Math.min(anchor ?? focus!, focus ?? anchor!);
-  const end = Math.max(anchor ?? focus!, focus ?? anchor!);
-  return { startLine: start, endLine: end, text: range.toString().slice(0, 20_000) };
+  return selectionInfo(selection.getRangeAt(0));
 }
 
 function languageFor(path: string | null, embeddedLanguage: string | null): string | null {
@@ -220,6 +304,8 @@ function buildContext(): PageSnapshot | null {
     path: parsed.kind === "file" ? path || null : path || null,
     startLine: selection?.startLine ?? null,
     endLine: selection?.endLine ?? null,
+    startColumn: selection?.startColumn ?? null,
+    endColumn: selection?.endColumn ?? null,
     url: location.href,
     source,
     sourcePartial: code.partial || Boolean(embedded?.blob?.truncated),
@@ -304,15 +390,13 @@ function highlightLines(start: number | null, end: number | null): void {
     document.documentElement.append(style);
   }
   let first: Element | null = null;
-  const texts = codeLineElements();
-  const numbers = numberLineElements();
-  if (texts.length > 0) {
-    for (let index = 0; index < texts.length; index += 1) {
-      const line = index + 1;
-      if (line < start || line > (end ?? start)) continue;
-      texts[index].classList.add("glyphibe-flash");
-      numbers[index]?.classList.add("glyphibe-flash");
-      first ??= texts[index];
+  const rows = codeRows();
+  if (rows.length > 0) {
+    for (const row of rows) {
+      if (row.number < start || row.number > (end ?? start)) continue;
+      row.code.classList.add("glyphibe-flash");
+      row.numberElement?.classList.add("glyphibe-flash");
+      first ??= row.code;
     }
   } else {
     for (const row of document.querySelectorAll<HTMLElement>(".react-code-lines [data-line-number], .blob-code[data-line-number]")) {
@@ -338,22 +422,26 @@ function symbolAt(line: number): { startLine: number; endLine: number } | null {
   return best;
 }
 
-chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
-  const request = message as { type?: string; line?: number; startLine?: number; endLine?: number } | null;
-  if (request?.type === "context/request") {
-    sendResponse({ context: currentSnapshot()?.context ?? null });
-    return false;
-  }
-  if (request?.type === "context/symbol") {
-    sendResponse({ extent: symbolAt(Number(request.line)) });
-    return false;
-  }
-  if (request?.type === "context/highlight") {
-    highlightLines(request.startLine ?? null, request.endLine ?? null);
-    sendResponse({ ok: true });
-    return false;
-  }
-  return false;
-});
+const extensionActive = typeof chrome !== "undefined" && Boolean(chrome.runtime?.id);
 
-installNavigationWatch();
+if (extensionActive) {
+  chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
+    const request = message as { type?: string; line?: number; startLine?: number; endLine?: number } | null;
+    if (request?.type === "context/request") {
+      sendResponse({ context: currentSnapshot()?.context ?? null });
+      return false;
+    }
+    if (request?.type === "context/symbol") {
+      sendResponse({ extent: symbolAt(Number(request.line)) });
+      return false;
+    }
+    if (request?.type === "context/highlight") {
+      highlightLines(request.startLine ?? null, request.endLine ?? null);
+      sendResponse({ ok: true });
+      return false;
+    }
+    return false;
+  });
+
+  installNavigationWatch();
+}

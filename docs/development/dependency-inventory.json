@@ -2,22 +2,23 @@
   "schema_version": 1,
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "21e65ac3666a47c19ca7721935e6dd1babf75e7b892c1f7a56622cbe8efee7ab",
-    "apps/desktop/package-lock.json": "ec939c64999c5cd47d47f28e404dfbd5707388704acf3639b3ce66bddcf9fcfc"
+    "Cargo.lock": "37a4ed3ba4eacb3c727bb35b9064292fa1f8b23008ad1e6a3c0fc99a819337cb",
+    "apps/desktop/package-lock.json": "ea57b432ff820f5b008680fcc50cf161c0b486b202637ae34090c133f59a65ce"
   },
   "input_sha256": {
-    "Cargo.toml": "d342686e7c0c6864d7fbd77c2008d34f9cc618348b157d5f47a3f1ed0bd88974",
-    "Cargo.lock": "21e65ac3666a47c19ca7721935e6dd1babf75e7b892c1f7a56622cbe8efee7ab",
-    "apps/desktop/src-tauri/Cargo.toml": "f41791ba5b642acf856451ed876a6b2c05935174b3518cb20b3dd8e6af19011b",
-    "apps/desktop/package.json": "6d839a540be58633b42f9a2cf1056e16013b5b2f2b8e12d44bda0bb45d0a118a",
-    "apps/desktop/package-lock.json": "ec939c64999c5cd47d47f28e404dfbd5707388704acf3639b3ce66bddcf9fcfc",
+    "Cargo.toml": "da2049b9567f93d8b4b2a5618a2dcfae4628215e24788d8fb4e56577625464b0",
+    "Cargo.lock": "37a4ed3ba4eacb3c727bb35b9064292fa1f8b23008ad1e6a3c0fc99a819337cb",
+    "apps/desktop/src-tauri/Cargo.toml": "0f0ea6d9965601ee1bc9d98fa08bda53ade00097e7522565db18058ce59f4982",
+    "apps/desktop/package.json": "0d16d92f2f7078e64178841755b53e5e35eb40de57bd39878dd9c8065eddb3c6",
+    "apps/desktop/package-lock.json": "ea57b432ff820f5b008680fcc50cf161c0b486b202637ae34090c133f59a65ce",
     "crates/glyphibe-analysis/Cargo.toml": "73b3f25b34acdb017eb42d9a712eaf71e6ca154917acfce91e80cc0655afabee",
-    "crates/glyphibe-browser/Cargo.toml": "cedf5b849d27580c26debc8601ea01c741c70323528078f8f9035ba203b2f2ab",
-    "crates/glyphibe-cli/Cargo.toml": "d3ef7b2585f6f77123388d26fc377957671165f874d63df13fca837ca4428175",
+    "crates/glyphibe-browser/Cargo.toml": "3287e6dbf6b54b70ce8f3e150d487b9843466f4f99ff365a43120bab9e043d66",
+    "crates/glyphibe-cli/Cargo.toml": "6c09215d609c85609516358874d1578268408c5bf33a5bad9209fe82feb932a4",
     "crates/glyphibe-core/Cargo.toml": "22498733ebab49c34d300b4f69cfe4f7ad0b343a12ab6150ebea7649fab66fdf",
     "crates/glyphibe-explain/Cargo.toml": "2aa86e67e12efa734c0222e6c270034558b85920d569360d3ef424c08c69bdd2",
     "crates/glyphibe-knowledge/Cargo.toml": "296b74b3112785f0dfd8ec911968a8f52e783f5c30a011a71b6b68dffcd0c21a",
-    "crates/glyphibe-mcp/Cargo.toml": "af2eda2359370c9ac96cd81da0a5d8cbedce129f776b5d633025ba6e53c363c6",
+    "crates/glyphibe-learning/Cargo.toml": "2e06e222f3f3a586d02410047a0f00b5871783b39a33d5334093bde7735b4015",
+    "crates/glyphibe-mcp/Cargo.toml": "baddf9fdf3710e65a249ca566326e40228e1cc770033f85be87c494cf58f6e46",
     "crates/glyphibe-parser/Cargo.toml": "0db29d2335559ad870a214017d06683b7a20bd9f2e6114aa82aec301bebd26d8",
     "security/glib-provenance.json": "9cdd3f70003b264896a1352a9719d6aea3082d15b8c5a0a4eb100e7767bd16db",
     "security/rmcp-provenance.json": "7686799e827c891cddbe0506c8b96bf7f30de52e0913307b1f60572995ef4865",
@@ -12008,13 +12009,13 @@
     {
       "ecosystem": "cargo",
       "name": "serde",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/serde-rs/serde",
-      "download": "https://crates.io/api/v1/crates/serde/1.0.229/download",
+      "download": "https://crates.io/api/v1/crates/serde/1.0.230/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+        "value": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
       },
       "scopes": [
         "build",
@@ -12029,7 +12030,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:serde@1.0.229",
+      "id": "cargo:serde@1.0.230",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -12046,13 +12047,13 @@
     {
       "ecosystem": "cargo",
       "name": "serde_core",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/serde-rs/serde",
-      "download": "https://crates.io/api/v1/crates/serde_core/1.0.229/download",
+      "download": "https://crates.io/api/v1/crates/serde_core/1.0.230/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+        "value": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
       },
       "scopes": [
         "normal"
@@ -12064,7 +12065,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:serde_core@1.0.229",
+      "id": "cargo:serde_core@1.0.230",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -12081,13 +12082,13 @@
     {
       "ecosystem": "cargo",
       "name": "serde_derive",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/serde-rs/serde",
-      "download": "https://crates.io/api/v1/crates/serde_derive/1.0.229/download",
+      "download": "https://crates.io/api/v1/crates/serde_derive/1.0.230/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+        "value": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
       },
       "scopes": [
         "normal"
@@ -12101,7 +12102,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:serde_derive@1.0.229",
+      "id": "cargo:serde_derive@1.0.230",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -12188,13 +12189,13 @@
     {
       "ecosystem": "cargo",
       "name": "serde_json",
-      "version": "1.0.154",
+      "version": "1.0.157",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/serde-rs/json",
-      "download": "https://crates.io/api/v1/crates/serde_json/1.0.154/download",
+      "download": "https://crates.io/api/v1/crates/serde_json/1.0.157/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+        "value": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
       },
       "scopes": [
         "build",
@@ -12208,7 +12209,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:serde_json@1.0.154",
+      "id": "cargo:serde_json@1.0.157",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",

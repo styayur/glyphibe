@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Bounded, non-executing Tree-sitter analysis. Unresolved calls stay diagnostics.
+mod learning_extract;
 use anyhow::{Context, Result, bail};
 #[cfg(feature = "fs")]
 use glyphibe_core::IndexStore;
 use glyphibe_core::{
     ChangeStatus, Diagnostic, Evidence, Graph, Node, NodeKind, Plane, Relation, SourceSpan,
-    fingerprint, stable_id,
+    SymbolKind, SymbolRef, fingerprint, stable_id,
 };
 #[cfg(feature = "fs")]
 use ignore::WalkBuilder;
+pub use learning_extract::{capabilities as learning_capabilities, parse_learning_file};
 use serde::{Deserialize, Serialize};
 #[cfg(feature = "fs")]
 use std::process::Command;
@@ -333,6 +335,25 @@ fn new_node(graph: &Graph, draft: NodeDraft) -> Node {
 /// Analyze regular files only. Never follows symlinks, runs project code or writes inside root.
 #[cfg(feature = "fs")]
 pub fn analyze(root: &Path, options: &AnalyzeOptions) -> Result<Graph> {
+    analyze_internal(root, options, false).map(|(graph, _, _)| graph)
+}
+
+/// Scans a repository and also returns the shared resolver and source units
+/// needed for snapshot-bound token, line and block learning.
+#[cfg(feature = "fs")]
+pub fn analyze_with_learning(
+    root: &Path,
+    options: &AnalyzeOptions,
+) -> Result<(Graph, SymbolResolver, Vec<SourceFile>)> {
+    analyze_internal(root, options, true)
+}
+
+#[cfg(feature = "fs")]
+fn analyze_internal(
+    root: &Path,
+    options: &AnalyzeOptions,
+    keep_sources: bool,
+) -> Result<(Graph, SymbolResolver, Vec<SourceFile>)> {
     let started = Instant::now();
     let root = root
         .canonicalize()
@@ -459,6 +480,7 @@ pub fn analyze(root: &Path, options: &AnalyzeOptions) -> Result<Graph> {
         });
     }
     let mut parsed = vec![];
+    let mut sources = Vec::new();
     let mut extracted_items = 0usize;
     let mut cached_paths = BTreeSet::new();
     for (index, (relative, path)) in files.into_iter().enumerate() {
@@ -517,6 +539,13 @@ pub fn analyze(root: &Path, options: &AnalyzeOptions) -> Result<Graph> {
         } else {
             None
         };
+        if keep_sources {
+            sources.push(SourceFile {
+                path: relative.clone(),
+                source: source.to_owned(),
+                crate_root: crate_root.clone(),
+            });
+        }
         let hash = fingerprint(&format!(
             "{CACHE_VERSION}\0{}\0{source}",
             crate_root.as_deref().unwrap_or("")
@@ -559,7 +588,7 @@ pub fn analyze(root: &Path, options: &AnalyzeOptions) -> Result<Graph> {
             });
         }
     }
-    build_graph(&mut graph, &parsed, options)?;
+    let resolver = build_graph(&mut graph, &parsed, options)?;
     graph.stats.elapsed_ms = started.elapsed().as_millis() as u64;
     if let Some(previous) = previous {
         graph.reconcile(&previous)?;
@@ -569,7 +598,7 @@ pub fn analyze(root: &Path, options: &AnalyzeOptions) -> Result<Graph> {
         store.prune_files(&cached_paths)?;
         store.save_graph(&graph)?;
     }
-    Ok(graph)
+    Ok((graph, resolver, sources))
 }
 
 /// Resolve an installed executable without Windows' implicit current-directory
@@ -1300,9 +1329,15 @@ fn normalized(path: &Path) -> Option<String> {
     }
     Some(parts.join("/"))
 }
-fn resolve_module(file: &ParsedFile, module: &str, paths: &BTreeSet<String>) -> Option<String> {
-    let base = Path::new(&file.path).parent().unwrap_or(Path::new(""));
-    let candidate = if file.language == "python" {
+fn resolve_module(
+    language: &str,
+    path: &str,
+    crate_root: Option<&str>,
+    module: &str,
+    paths: &BTreeSet<String>,
+) -> Option<String> {
+    let base = Path::new(path).parent().unwrap_or(Path::new(""));
+    let candidate = if language == "python" {
         let dots = module.chars().take_while(|c| *c == '.').count();
         let mut parent = if dots == 0 {
             PathBuf::new()
@@ -1315,21 +1350,18 @@ fn resolve_module(file: &ParsedFile, module: &str, paths: &BTreeSet<String>) -> 
             }
         }
         parent.join(module.trim_start_matches('.').replace('.', "/"))
-    } else if file.language == "rust" {
+    } else if language == "rust" {
         let parts: Vec<_> = module.split("::").collect();
         let mut parent = if parts.first() == Some(&"crate") {
-            file.crate_root
-                .as_ref()
-                .map(PathBuf::from)
-                .unwrap_or_else(|| {
-                    if file.path.starts_with("src/") {
-                        PathBuf::from("src")
-                    } else {
-                        PathBuf::new()
-                    }
-                })
+            crate_root.map(PathBuf::from).unwrap_or_else(|| {
+                if path.starts_with("src/") {
+                    PathBuf::from("src")
+                } else {
+                    PathBuf::new()
+                }
+            })
         } else {
-            let stem = Path::new(&file.path)
+            let stem = Path::new(path)
                 .file_stem()
                 .and_then(|s| s.to_str())
                 .unwrap_or("");
@@ -1356,9 +1388,9 @@ fn resolve_module(file: &ParsedFile, module: &str, paths: &BTreeSet<String>) -> 
         base.join(module)
     };
     let key = normalized(&candidate)?;
-    let extensions: &[&str] = if file.language == "python" {
+    let extensions: &[&str] = if language == "python" {
         &["py"]
-    } else if file.language == "rust" {
+    } else if language == "rust" {
         &["rs"]
     } else {
         &["ts", "tsx", "js", "jsx", "mjs", "cjs"]
@@ -1366,7 +1398,7 @@ fn resolve_module(file: &ParsedFile, module: &str, paths: &BTreeSet<String>) -> 
     if paths.contains(&key) {
         return Some(key);
     }
-    let stem = if file.language != "python" && file.language != "rust" {
+    let stem = if language != "python" && language != "rust" {
         Path::new(&key)
             .with_extension("")
             .to_string_lossy()
@@ -1379,7 +1411,7 @@ fn resolve_module(file: &ParsedFile, module: &str, paths: &BTreeSet<String>) -> 
         for candidate in [
             format!("{stem}.{ext}"),
             format!("{key}/index.{ext}"),
-            if file.language == "python" {
+            if language == "python" {
                 format!("{key}/__init__.py")
             } else {
                 format!("{key}/mod.{ext}")
@@ -1397,39 +1429,101 @@ fn resolve_module(file: &ParsedFile, module: &str, paths: &BTreeSet<String>) -> 
     }
 }
 
-type BindingKey<'a> = (&'a str, &'a str, &'a str);
-type ImportBindings<'a> = BTreeMap<BindingKey<'a>, Vec<(&'a Import, &'a str)>>;
-struct Resolver<'a> {
-    declarations: BTreeMap<(&'a str, &'a str, &'a str), Vec<&'a Fact>>,
-    imports: ImportBindings<'a>,
+#[derive(Clone)]
+struct Declaration {
+    scope: String,
+    key: String,
+    label: String,
+    kind: String,
+    span: SourceSpan,
+    tags: Vec<String>,
+}
+
+#[derive(Clone)]
+struct ImportBinding {
+    module: String,
+    imported: String,
+}
+
+#[derive(Clone, Default)]
+struct ResolutionMasks {
+    shadows: BTreeMap<String, BTreeSet<String>>,
+    rebindings: BTreeMap<String, BTreeSet<String>>,
+}
+
+#[derive(Clone, Default)]
+struct ResolutionFile {
+    language: String,
+    crate_root: Option<String>,
+    masks: ResolutionMasks,
+}
+
+/// Owned, read-only symbol index shared by graph construction and learning
+/// queries. A resolver never guesses from a matching name alone.
+#[derive(Clone, Default)]
+pub struct SymbolResolver {
+    repository: String,
+    declarations: BTreeMap<(String, String, String), Vec<Declaration>>,
+    imports: BTreeMap<(String, String, String), Vec<ImportBinding>>,
     class_scopes: BTreeSet<(String, String)>,
     paths: BTreeSet<String>,
+    files: BTreeMap<String, ResolutionFile>,
 }
-impl<'a> Resolver<'a> {
-    fn new(files: &'a [ParsedFile]) -> Self {
+
+impl SymbolResolver {
+    fn new(repository: &str, files: &[ParsedFile]) -> Self {
         let mut resolver = Self {
+            repository: repository.to_owned(),
             declarations: BTreeMap::new(),
             imports: BTreeMap::new(),
             class_scopes: BTreeSet::new(),
             paths: files.iter().map(|f| f.path.clone()).collect(),
+            files: BTreeMap::new(),
         };
         for file in files {
+            resolver.files.insert(
+                file.path.clone(),
+                ResolutionFile {
+                    language: file.language.clone(),
+                    crate_root: file.crate_root.clone(),
+                    masks: ResolutionMasks {
+                        shadows: file.shadows.clone(),
+                        rebindings: file.rebindings.clone(),
+                    },
+                },
+            );
             for fact in &file.facts {
                 if matches!(fact.kind.as_str(), "function" | "class") {
+                    let declaration = Declaration {
+                        scope: fact.scope.clone(),
+                        key: fact.key.clone(),
+                        label: fact.label.clone(),
+                        kind: fact.kind.clone(),
+                        span: fact.span.clone(),
+                        tags: fact.tags.clone(),
+                    };
                     resolver
                         .declarations
-                        .entry((&file.path, &fact.scope, &fact.label))
+                        .entry((file.path.clone(), fact.scope.clone(), fact.label.clone()))
                         .or_default()
-                        .push(fact);
+                        .push(declaration.clone());
                     if fact.tags.iter().any(|t| t == "export-default") && fact.label != "default" {
                         resolver
                             .declarations
-                            .entry((&file.path, &fact.scope, "default"))
+                            .entry((file.path.clone(), fact.scope.clone(), "default".into()))
                             .or_default()
-                            .push(fact);
+                            .push(declaration);
+                    }
+                    if fact.kind == "class" {
+                        let scope = if fact.scope.is_empty() {
+                            fact.label.clone()
+                        } else {
+                            format!("{}::{}", fact.scope, fact.label)
+                        };
+                        resolver.class_scopes.insert((file.path.clone(), scope));
                     }
                 }
-                if fact.kind == "class" || fact.tags.iter().any(|t| t == "syntax:impl_item") {
+                if fact.tags.iter().any(|t| t == "syntax:impl_item") {
                     let scope = if fact.scope.is_empty() {
                         fact.label.clone()
                     } else {
@@ -1442,26 +1536,86 @@ impl<'a> Resolver<'a> {
                 for (local, imported) in &import.bindings {
                     resolver
                         .imports
-                        .entry((&file.path, &import.scope, local))
+                        .entry((file.path.clone(), import.scope.clone(), local.clone()))
                         .or_default()
-                        .push((import, imported));
+                        .push(ImportBinding {
+                            module: import.module.clone(),
+                            imported: imported.clone(),
+                        });
                 }
             }
         }
         resolver
     }
-    fn declaration(&self, path: &str, scope: &str, name: &str, exported: bool) -> Option<&'a Fact> {
-        let declarations = self.declarations.get(&(path, scope, name))?;
+
+    pub fn paths(&self) -> &BTreeSet<String> {
+        &self.paths
+    }
+
+    pub fn language(&self, path: &str) -> Option<&str> {
+        self.files.get(path).map(|file| file.language.as_str())
+    }
+
+    fn declaration(
+        &self,
+        path: &str,
+        scope: &str,
+        name: &str,
+        exported: bool,
+    ) -> Option<&Declaration> {
+        let declarations =
+            self.declarations
+                .get(&(path.to_owned(), scope.to_owned(), name.to_owned()))?;
         if declarations.len() != 1 {
             return None;
         }
-        let result = declarations[0];
+        let result = &declarations[0];
         if exported && !result.tags.iter().any(|t| t == "exported") {
             return None;
         }
         Some(result)
     }
-    fn resolve(&self, file: &ParsedFile, scope: &str, name: &str) -> Option<(String, String)> {
+
+    /// Resolves one simple or receiver-qualified spelling to exactly one
+    /// declaration, or reports that it cannot.
+    pub fn resolve(&self, path: &str, scope: &str, name: &str) -> Option<SymbolRef> {
+        let file = self.files.get(path)?;
+        self.resolve_in(file, path, scope, name)
+    }
+
+    pub fn resolve_declaration(&self, path: &str, scope: &str, name: &str) -> Option<SymbolRef> {
+        let declaration = self.declaration(path, scope, name, false)?;
+        Some(self.symbol_ref(path, declaration))
+    }
+
+    fn symbol_ref(&self, path: &str, declaration: &Declaration) -> SymbolRef {
+        let kind = if declaration.kind == "class" {
+            SymbolKind::Class
+        } else if declaration.scope.contains("::") {
+            SymbolKind::Method
+        } else {
+            SymbolKind::Function
+        };
+        SymbolRef {
+            id: stable_id(&[&self.repository, path, &declaration.key]),
+            key: Some(declaration.key.clone()),
+            name: declaration.label.clone(),
+            kind,
+            path: path.to_owned(),
+            scope: declaration.scope.clone(),
+            span: Some(declaration.span.clone()),
+            resolved: true,
+            note: "Unique lexical/import binding; runtime dispatch is not guaranteed.".into(),
+        }
+    }
+
+    fn resolve_in(
+        &self,
+        file: &ResolutionFile,
+        path: &str,
+        scope: &str,
+        name: &str,
+    ) -> Option<SymbolRef> {
         if name
             .chars()
             .any(|c| !c.is_alphanumeric() && !matches!(c, '_' | '.' | ':'))
@@ -1483,21 +1637,24 @@ impl<'a> Resolver<'a> {
             let class_scope = scope.rsplit_once("::").map(|(s, _)| s)?;
             if self
                 .class_scopes
-                .contains(&(file.path.clone(), class_scope.to_owned()))
+                .contains(&(path.to_owned(), class_scope.to_owned()))
             {
                 let method = scope.rsplit_once("::")?.1;
-                let declaration = self.declaration(&file.path, class_scope, method, false)?;
+                let declaration = self.declaration(path, class_scope, method, false)?;
                 if file.language == "python" {
                     if !declaration
                         .tags
                         .contains(&format!("receiver_parameter:{first}"))
                         || file
+                            .masks
                             .rebindings
                             .get(scope)
                             .is_some_and(|names| names.contains(first))
-                        || self
-                            .imports
-                            .contains_key(&(file.path.as_str(), scope, first))
+                        || self.imports.contains_key(&(
+                            path.to_owned(),
+                            scope.to_owned(),
+                            first.to_owned(),
+                        ))
                     {
                         return None;
                     }
@@ -1507,18 +1664,19 @@ impl<'a> Resolver<'a> {
                         .filter_map(|tag| tag.strip_prefix("receiver_decorator:"))
                     {
                         if ["", class_scope].into_iter().any(|scope| {
-                            file.shadows
+                            file.masks
+                                .shadows
                                 .get(scope)
                                 .is_some_and(|names| names.contains(decorator))
                                 || self.declarations.contains_key(&(
-                                    file.path.as_str(),
-                                    scope,
-                                    decorator,
+                                    path.to_owned(),
+                                    scope.to_owned(),
+                                    decorator.to_owned(),
                                 ))
                                 || self.imports.contains_key(&(
-                                    file.path.as_str(),
-                                    scope,
-                                    decorator,
+                                    path.to_owned(),
+                                    scope.to_owned(),
+                                    decorator.to_owned(),
                                 ))
                         }) {
                             return None;
@@ -1532,8 +1690,8 @@ impl<'a> Resolver<'a> {
                 {
                     return None;
                 }
-                let target = self.declaration(&file.path, class_scope, parts[1], false)?;
-                return Some((file.path.clone(), target.key.clone()));
+                let target = self.declaration(path, class_scope, parts[1], false)?;
+                return Some(self.symbol_ref(path, target));
             }
         }
         let mut current = scope.to_owned();
@@ -1541,9 +1699,10 @@ impl<'a> Resolver<'a> {
             // Method bodies do not lexically inherit class/impl member bindings.
             if !self
                 .class_scopes
-                .contains(&(file.path.clone(), current.clone()))
+                .contains(&(path.to_owned(), current.clone()))
             {
                 if file
+                    .masks
                     .shadows
                     .get(&current)
                     .is_some_and(|s| s.contains(first))
@@ -1553,23 +1712,29 @@ impl<'a> Resolver<'a> {
                 if parts.len() == 1
                     && let Some(declarations) =
                         self.declarations
-                            .get(&(file.path.as_str(), current.as_str(), first))
+                            .get(&(path.to_owned(), current.clone(), first.to_owned()))
                 {
                     if declarations.len() != 1 {
                         return None;
                     }
-                    return Some((file.path.clone(), declarations[0].key.clone()));
+                    return Some(self.symbol_ref(path, &declarations[0]));
                 }
                 if let Some(bindings) =
                     self.imports
-                        .get(&(file.path.as_str(), current.as_str(), first))
+                        .get(&(path.to_owned(), current.clone(), first.to_owned()))
                 {
                     if bindings.len() != 1 {
                         return None;
                     }
-                    let (import, imported) = bindings[0];
-                    let target = resolve_module(file, &import.module, &self.paths)?;
-                    let requested = if imported == "*" {
+                    let binding = &bindings[0];
+                    let target = resolve_module(
+                        &file.language,
+                        path,
+                        file.crate_root.as_deref(),
+                        &binding.module,
+                        &self.paths,
+                    )?;
+                    let requested = if binding.imported == "*" {
                         if parts.len() != 2 {
                             return None;
                         }
@@ -1578,7 +1743,7 @@ impl<'a> Resolver<'a> {
                         if parts.len() != 1 {
                             return None;
                         }
-                        imported
+                        binding.imported.as_str()
                     };
                     let declaration = self.declaration(
                         &target,
@@ -1586,7 +1751,7 @@ impl<'a> Resolver<'a> {
                         requested,
                         !matches!(file.language.as_str(), "python" | "rust"),
                     )?;
-                    return Some((target, declaration.key.clone()));
+                    return Some(self.symbol_ref(&target, declaration));
                 }
             }
             if current.is_empty() {
@@ -1602,19 +1767,29 @@ impl<'a> Resolver<'a> {
             && matches!(parts[0], "crate" | "self" | "super")
         {
             let module = parts[..parts.len() - 1].join("::");
-            let target = resolve_module(file, &module, &self.paths)?;
+            let target = resolve_module(
+                &file.language,
+                path,
+                file.crate_root.as_deref(),
+                &module,
+                &self.paths,
+            )?;
             let declaration = self.declaration(&target, "", parts.last()?, false)?;
-            return Some((target, declaration.key.clone()));
+            return Some(self.symbol_ref(&target, declaration));
         }
         None
     }
 }
 
-fn build_graph(graph: &mut Graph, files: &[ParsedFile], options: &AnalyzeOptions) -> Result<()> {
+fn build_graph(
+    graph: &mut Graph,
+    files: &[ParsedFile],
+    options: &AnalyzeOptions,
+) -> Result<SymbolResolver> {
     let mut ids = BTreeMap::new();
     let mut file_ids = BTreeMap::new();
-    let resolver = Resolver::new(files);
-    let paths = &resolver.paths;
+    let resolver = SymbolResolver::new(&graph.repository, files);
+    let paths = resolver.paths();
     for file in files {
         if cancelled(options) {
             bail!("analysis cancelled");
@@ -1676,8 +1851,14 @@ fn build_graph(graph: &mut Graph, files: &[ParsedFile], options: &AnalyzeOptions
             );
         }
         for import in &file.imports {
-            if let Some(target) =
-                resolve_module(file, &import.module, paths).and_then(|p| file_ids.get(&p))
+            if let Some(target) = resolve_module(
+                &file.language,
+                &file.path,
+                file.crate_root.as_deref(),
+                &import.module,
+                paths,
+            )
+            .and_then(|p| file_ids.get(&p))
             {
                 graph.add_edge(
                     file_id,
@@ -1706,9 +1887,12 @@ fn build_graph(graph: &mut Graph, files: &[ParsedFile], options: &AnalyzeOptions
             let target = if file.diagnostics.iter().any(|d| d.code == "syntax_error") {
                 None
             } else {
-                resolver.resolve(file, &call.scope, &call.spelling)
+                resolver.resolve(&file.path, &call.scope, &call.spelling)
             };
-            if let Some(target) = target.and_then(|key| ids.get(&key)) {
+            if let Some(target) = target
+                .and_then(|symbol| symbol.key.map(|key| (symbol.path, key)))
+                .and_then(|key| ids.get(&key))
+            {
                 graph.add_edge(
                     caller,
                     target,
@@ -1735,8 +1919,13 @@ fn build_graph(graph: &mut Graph, files: &[ParsedFile], options: &AnalyzeOptions
                 bail!("analysis cancelled");
             }
             if let Some(target) = resolver
-                .resolve(file, &reference.scope, &reference.name)
-                .and_then(|key| ids.get(&key))
+                .resolve(&file.path, &reference.scope, &reference.name)
+                .and_then(|symbol| {
+                    symbol
+                        .key
+                        .map(|key| (symbol.path, key))
+                        .and_then(|key| ids.get(&key))
+                })
                 && let Some(owner) = ids.get(&(file.path.clone(), reference.owner.clone()))
                 && owner != target
             {
@@ -1751,14 +1940,24 @@ fn build_graph(graph: &mut Graph, files: &[ParsedFile], options: &AnalyzeOptions
         for relationship in &file.type_relations {
             let source = if relationship.source_key.is_empty() {
                 resolver
-                    .resolve(file, &relationship.scope, &relationship.source_name)
-                    .and_then(|key| ids.get(&key))
+                    .resolve(&file.path, &relationship.scope, &relationship.source_name)
+                    .and_then(|symbol| {
+                        symbol
+                            .key
+                            .map(|key| (symbol.path, key))
+                            .and_then(|key| ids.get(&key))
+                    })
             } else {
                 ids.get(&(file.path.clone(), relationship.source_key.clone()))
             };
             let target = resolver
-                .resolve(file, &relationship.scope, &relationship.target_name)
-                .and_then(|key| ids.get(&key));
+                .resolve(&file.path, &relationship.scope, &relationship.target_name)
+                .and_then(|symbol| {
+                    symbol
+                        .key
+                        .map(|key| (symbol.path, key))
+                        .and_then(|key| ids.get(&key))
+                });
             if let (Some(source), Some(target)) = (source, target)
                 && graph.nodes[source].kind == NodeKind::Class
                 && graph.nodes[target].kind == NodeKind::Class
@@ -1792,7 +1991,7 @@ fn build_graph(graph: &mut Graph, files: &[ParsedFile], options: &AnalyzeOptions
             }
         }
     }
-    Ok(())
+    Ok(resolver)
 }
 
 /// One source unit supplied by a platform host. `crate_root` is the repository-
@@ -1833,6 +2032,17 @@ pub fn analyze_sources(
     files: &[SourceFile],
     options: &AnalyzeOptions,
 ) -> Result<Graph> {
+    analyze_sources_with_resolver(repository, revision, files, options).map(|(graph, _)| graph)
+}
+
+/// Builds the repository graph and returns the same owned symbol index that
+/// learning queries use, so graph edges and token bindings cannot diverge.
+pub fn analyze_sources_with_resolver(
+    repository: &str,
+    revision: &str,
+    files: &[SourceFile],
+    options: &AnalyzeOptions,
+) -> Result<(Graph, SymbolResolver)> {
     if options.max_files == 0
         || options.max_file_bytes == 0
         || options.max_total_bytes == 0
@@ -1926,9 +2136,9 @@ pub fn analyze_sources(
             });
         }
     }
-    build_graph(&mut graph, &parsed, options)?;
+    let resolver = build_graph(&mut graph, &parsed, options)?;
     graph.validate()?;
-    Ok(graph)
+    Ok((graph, resolver))
 }
 
 #[cfg(test)]

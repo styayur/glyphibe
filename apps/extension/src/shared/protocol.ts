@@ -16,6 +16,10 @@ export interface GitHubContext {
   path: string | null;
   startLine: number | null;
   endLine: number | null;
+  /** Zero-based UTF-16 code-unit column of the selection start. */
+  startColumn?: number | null;
+  /** Zero-based UTF-16 code-unit column of the selection end. */
+  endColumn?: number | null;
   url: string;
   /** Visible source text when a code view is present. */
   source: string | null;
@@ -31,6 +35,8 @@ export interface GitHubContext {
 export interface SelectionInfo {
   startLine: number;
   endLine: number;
+  startColumn: number;
+  endColumn: number;
   text: string;
 }
 

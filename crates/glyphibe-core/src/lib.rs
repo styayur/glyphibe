@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 //! A single evidence-bearing graph shared by all Glyphibe interfaces.
+mod learning;
 mod query;
 #[cfg(feature = "store")]
 mod store;
+pub use learning::*;
 pub use query::*;
 #[cfg(feature = "store")]
 pub use store::*;

@@ -1,12 +1,13 @@
 # Browser extension
 
-The Glyphibe Chrome extension is the primary v1.2.0 surface. It reads the GitHub
+The Glyphibe Chrome extension is the primary v1.3.0 surface. It reads the GitHub
 file you are already viewing, analyzes it locally in WebAssembly and shows an
-evidence-bearing side panel: explanation, structure, trace and concept learning.
-The extension never sends source to a model or a third-party service.
+evidence-bearing side panel: token, line and block learning, structure, trace and
+concept learning. The extension never sends source to a model or a third-party
+service.
 
-Source version **1.2.0**, manifest version 3, minimum Chrome 116. The release
-asset is `Glyphibe-1.2.0-chrome-extension.zip`; the zip has `manifest.json` at
+Source version **1.3.0**, manifest version 3, minimum Chrome 116. The release
+asset is `Glyphibe-1.3.0-chrome-extension.zip`; the zip has `manifest.json` at
 its root.
 
 ## Install from the release zip
@@ -14,9 +15,9 @@ its root.
 The package is not published in the Chrome Web Store. Install it as an
 unpacked developer-mode extension:
 
-1. Download `Glyphibe-1.2.0-chrome-extension.zip` and `SHA256SUMS` from
+1. Download `Glyphibe-1.3.0-chrome-extension.zip` and `SHA256SUMS` from
    [Releases](https://github.com/styayur/glyphibe/releases).
-2. Verify with `Get-FileHash .\Glyphibe-1.2.0-chrome-extension.zip -Algorithm SHA256`
+2. Verify with `Get-FileHash .\Glyphibe-1.3.0-chrome-extension.zip -Algorithm SHA256`
    and compare the full hash with the `SHA256SUMS` entry.
 3. Extract the zip to a folder you keep; do not delete it while the extension is
    loaded.
@@ -30,8 +31,12 @@ extension from `chrome://extensions`; the analysis cache survives reloads.
 
 ## What the panel shows
 
-- **Explain** – the selected function or file with observed syntax facts,
-  inferred relations, source span and four independent depths.
+- **Learn by selection** – select a word in the rendered file. The panel
+  identifies the token, its syntax role, one provable static binding and a
+  bilingual explanation at depths D1–D4. The scale ribbon moves to the physical
+  line, enclosing block, file and architecture while keeping the same snapshot.
+  Status chips distinguish `complete`, `partial`, `ambiguous`, `unknown` and
+  `stale` anchors.
 - **Structure** – searchable nodes for the current scope. Frontier/Dense/Cluster
   graph views use the same graph data; selecting a node follows it in the page.
 - **Trace** – bounded call tracing and directional impact reachability. These
@@ -39,9 +44,11 @@ extension from `chrome://extensions`; the analysis cache survives reloads.
 - **Learn** – bundled bilingual concept explanations, questions, hints and
   answers. No network call and no generated text.
 
-Select a line range on the GitHub page and the panel retargets to the enclosing
-function; selecting another node highlights its exact lines in the page. The
-panel follows GitHub Turbo navigation without a page reload.
+A multi-line selection opens at block scale; selecting a single word opens at
+token scale. Evidence and limits quote exact source spans and the snapshot
+content hash. A partially rendered page stays `partial` and a later visible range
+is never relabelled as line 1. The panel follows GitHub Turbo navigation without
+a page reload.
 
 ## Scope
 

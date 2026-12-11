@@ -7,6 +7,10 @@
 //! dedicated Web Worker; no filesystem, network or SQLite access happens here.
 use anyhow::{Context as _, Result, bail};
 use glyphibe_core::{Direction, EvidenceKind, Graph, Relation};
+use glyphibe_learning::{
+    CapabilityRequest, ExplainRequest, LearningEngine, ProjectRequest, RegisterSource,
+    TargetRequest,
+};
 use glyphibe_parser::{AnalyzeOptions, SourceFile};
 use serde_json::{Value, json};
 use std::cell::RefCell;
@@ -21,6 +25,7 @@ const MAX_INPUT_BYTES: usize = 64 * 1024 * 1024;
 struct State {
     session: Option<Session>,
     graph: Option<Graph>,
+    learning: Option<LearningEngine>,
 }
 
 struct Session {
@@ -131,6 +136,57 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
         "session/add" => session_add(&payload),
         "session/cancel" => session_cancel(),
         "session/finish" => session_finish(&payload),
+        "learning/capabilities" => with_learning(|engine| {
+            let capability: CapabilityRequest =
+                serde_json::from_value(payload.clone()).context("invalid capability request")?;
+            Ok(serde_json::to_value(engine.capabilities(capability)?)?)
+        }),
+        "learning/snapshot" => with_learning(|engine| {
+            let path = arg_str(&payload, "path")?;
+            let snapshot = engine
+                .snapshot(path)
+                .context("file is not in the current snapshot")?;
+            Ok(serde_json::to_value(snapshot)?)
+        }),
+        "learning/register" => with_learning(|engine| {
+            let source: RegisterSource =
+                serde_json::from_value(payload.clone()).context("invalid learning source")?;
+            engine.register_source(source)?;
+            Ok(json!({"registered": true}))
+        }),
+        "learning/inspect" => with_learning(|engine| {
+            let request: TargetRequest =
+                serde_json::from_value(payload.clone()).context("invalid learning target")?;
+            Ok(serde_json::to_value(engine.inspect(request)?)?)
+        }),
+        "learning/project" => with_learning(|engine| {
+            let request: ProjectRequest =
+                serde_json::from_value(payload.clone()).context("invalid projection request")?;
+            Ok(serde_json::to_value(engine.project(request)?)?)
+        }),
+        "learning/zoomIn" => with_learning(|engine| {
+            let anchor = anchor_arg(&payload)?;
+            let limit = arg_usize(&payload, "limit", 80).ok();
+            Ok(serde_json::to_value(engine.zoom_in(anchor, limit)?)?)
+        }),
+        "learning/zoomOut" => with_learning(|engine| {
+            let anchor = anchor_arg(&payload)?;
+            let limit = arg_usize(&payload, "limit", 80).ok();
+            Ok(serde_json::to_value(engine.zoom_out(anchor, limit)?)?)
+        }),
+        "learning/explain" => with_learning(|engine| {
+            let request: ExplainRequest =
+                serde_json::from_value(payload.clone()).context("invalid explanation request")?;
+            Ok(serde_json::to_value(engine.explain(request)?)?)
+        }),
+        "learning/related" => with_learning(|engine| {
+            let anchor = anchor_arg(&payload)?;
+            Ok(serde_json::to_value(engine.related(&anchor)?)?)
+        }),
+        "learning/evidence" => with_learning(|engine| {
+            let anchor = anchor_arg(&payload)?;
+            Ok(serde_json::to_value(engine.evidence(&anchor)?)?)
+        }),
         "session/reset" => {
             STATE.with(|state| *state.borrow_mut() = State::default());
             Ok(json!({"reset": true}))
@@ -241,6 +297,27 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
     }
 }
 
+fn with_learning(result: impl FnOnce(&mut LearningEngine) -> Result<Value>) -> Result<Value> {
+    STATE.with(|state| {
+        let mut state = state.borrow_mut();
+        let engine = state
+            .learning
+            .as_mut()
+            .context("no learning snapshot in session")?;
+        result(engine)
+    })
+}
+
+fn anchor_arg(payload: &Value) -> Result<glyphibe_core::LearningAnchor> {
+    serde_json::from_value(
+        payload
+            .get("anchor")
+            .cloned()
+            .context("anchor is required")?,
+    )
+    .context("invalid learning anchor")
+}
+
 fn with_graph(result: impl FnOnce(&Graph) -> Result<Value>) -> Result<Value> {
     STATE.with(|state| {
         let state = state.borrow();
@@ -272,6 +349,7 @@ fn session_new(payload: &Value) -> Result<Value> {
             truncation: Vec::new(),
         });
         state.graph = None;
+        state.learning = None;
     });
     Ok(json!({"created": true}))
 }
@@ -352,7 +430,12 @@ fn session_finish(payload: &Value) -> Result<Value> {
             cancel: Some(cancel),
             progress: None,
         };
-        let mut graph = glyphibe_parser::analyze_sources(&repository, &revision, &files, &options)?;
+        let (mut graph, resolver) = glyphibe_parser::analyze_sources_with_resolver(
+            &repository,
+            &revision,
+            &files,
+            &options,
+        )?;
         glyphibe_analysis::enrich(&mut graph, 1.0);
         glyphibe_explain::map_explanations(&mut graph);
         for message in truncation {
@@ -370,6 +453,21 @@ fn session_finish(payload: &Value) -> Result<Value> {
             "diagnostics": graph.diagnostics.len(),
             "stats": graph.stats,
         });
+        let sources = files
+            .into_iter()
+            .map(|file| RegisterSource {
+                path: file.path,
+                source: file.source,
+                snapshot: None,
+            })
+            .collect();
+        state.learning = Some(LearningEngine::new(
+            repository.clone(),
+            revision.clone(),
+            resolver,
+            &graph,
+            sources,
+        )?);
         state.graph = Some(graph);
         Ok(summary)
     })

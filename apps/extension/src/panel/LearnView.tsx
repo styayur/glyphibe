@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-import type { ConceptRecord, Explanation } from "../shared/graph";
+import type { ConceptRecord } from "../shared/graph";
 import type { Language } from "../shared/i18n";
 import { messages } from "../shared/i18n";
 import { Empty, Section } from "./bits";
 
 export interface LearnViewProps {
-  explanation: Explanation | null;
+  conceptIds: string[];
   language: Language;
   concepts: ConceptRecord[];
   path: string[];
@@ -24,17 +24,16 @@ function term(concept: ConceptRecord, language: Language): string {
   return language === "zh" ? concept.term.zh : concept.term.en;
 }
 
-export function LearnView({ explanation, language, concepts, path, pathConcepts, query, results, onQuery, onConcept }: LearnViewProps) {
+export function LearnView({ conceptIds, language, concepts, path, pathConcepts, query, results, onQuery, onConcept }: LearnViewProps) {
   const t = messages[language];
-  const linked = explanation?.concepts ?? [];
   return (
     <div className="learn">
-      {linked.length === 0 ? (
+      {conceptIds.length === 0 ? (
         <Empty>{t.learnEmpty}</Empty>
       ) : (
         <Section title={t.learnConcepts}>
           <div className="chips">
-            {linked.map((concept) => (
+            {conceptIds.map((concept) => (
               <button key={concept} type="button" className="chip chip-button" onClick={() => onConcept(concept)}>
                 {concept}
               </button>

@@ -1,4 +1,55 @@
-# Extension acceptance record (v1.2.0)
+# Extension acceptance record
+
+## v1.3.0 Lexis
+
+Observed on 2026-12-11 from the working tree based on `723cc02`, using the
+packaged `apps/extension/dist` and Playwright's bundled Chromium 159 against the
+live GitHub fixture. Branded Chrome and the native side-panel surface remain
+unexecuted; the panel document is opened as a tab. The WASM build used Rust
+1.98.1 with the GNU host toolchain and LLVM 18.1.8 clang targeting
+`wasm32-wasip1` against wasi-sysroot 34. Commands and outcomes below are copied
+from the actual runs, and `NOT_EXECUTED` is not a pass.
+
+Test fixture: `https://github.com/styayur/glyphibe/blob/main/tests/fixtures/python/main.py`
+at `main` (the project's original MPL-2.0 fixture).
+
+| Check | Command | Result |
+| --- | --- | --- |
+| WASM kernel smoke | `node scripts/wasm-smoke.mjs` | Passed 24 checks: graph, schema, search, cycles, learning capabilities, token anchor resolving `calculate`, D3 explanation with snapshot citation, related objects, block anchor, bounded file zoom-out, observed-only evidence, reset |
+| Browser/native parity | `cargo test -p glyphibe-browser --test parity` | Passed in the workspace run; documented Louvain exclusions unchanged |
+| TypeScript | `npm run typecheck` | Passed |
+| ESLint | `npm run lint` | Passed |
+| Unit tests | `npm test` | 2 files, 8 tests passed (graph projection and UTF-16 content-selection mapping including emoji, multiline and partial renders) |
+| Build | `npm run build` | Passed; side panel 705.5 kB, WASM 6,467,012 bytes after the serde security update |
+| Package | `SEVEN_ZIP=… npm run package` | `Glyphibe-1.3.0-chrome-extension.zip`, 1,212,199 bytes, 14 files; manifest at root plus LICENSE and THIRD_PARTY_NOTICES; SHA-256 `251e2f61a6d072be18376c74a60f706ed3ef2458d5001280b54bf8e79d7f15ef` |
+| Live token learning | Playwright `explains a selected function…` | Passed (7.9 s): exact `calculate` selection on line 4, token heading, source highlight, depth switch, Structure → factorial, Explain retarget, Trace, Learn |
+| Turbo navigation | `tracks client-side navigation without a reload` | Passed (3.7 s): tree → blob without a document reload |
+| Offline retry | `offline repository fetch reports a retryable failure` | Passed (4.0 s): offline repository request reports "could not be reached" with a Retry button |
+| Packaged version | `settings expose the packaged version` | Passed (0.8 s): Settings shows `Glyphibe 1.3.0` |
+| Full local E2E | `npm run test:e2e` | 4 passed, 6 skipped, 0 failed in 20.5 s on the final build; the six gated tests require API quota, a real token, an authorized private repository, or timing instrumentation |
+| Screenshots | `node scripts/capture.mjs` | Captured `docs/images/extension-explain.png`, `extension-block.png`, `extension-structure.png` and `extension-github.png` from the packaged extension on the live fixture; the block capture switches to the Block scale and shows `function calculate` |
+
+The full suite was run against the final rebuilt WASM and `dist`. One earlier run
+hit a transient GitHub page-load failure before the fixture rendered; the rerun
+and the targeted rerun passed. The recorded result above is the final run.
+
+### v1.3.0 NOT_EXECUTED
+
+- Manual install through `chrome://extensions` in branded Google Chrome and the
+  native side panel. Automation uses the panel document as a tab in bundled
+  Chromium.
+- Token mode with a real fine-grained read-only token, private repository denial
+  and authorized fetch, account switching, revoked/expired tokens and
+  cross-account cache isolation. Only code review and unit-level coverage exist.
+- Repository-wide cancel/resume, exhausted anonymous quota, and measured browser
+  panel/analysis/retarget timings; the corresponding tests remain gated or
+  skipped.
+- Native copy, link navigation, line-number operations and scroll preservation on
+  a live page; partial/truncated page behavior beyond unit-level DOM mapping.
+- Hostile DOM fuzzing, idle CPU/memory profiling and long-run stability.
+- Extension install/upgrade/reinstall lifecycle.
+
+## v1.2.0
 
 This record is scoped to the packaged `apps/extension/dist` built from source
 version 1.2.0 and exercised on 2026-12-06. Commands, outcomes and limitations are

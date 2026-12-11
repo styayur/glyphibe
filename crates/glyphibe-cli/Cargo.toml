@@ -18,6 +18,7 @@ clap.workspace = true
 tokio.workspace = true
 glyphibe-core = { path = "../glyphibe-core" }
 glyphibe-parser = { path = "../glyphibe-parser" }
+glyphibe-learning = { path = "../glyphibe-learning" }
 glyphibe-analysis = { path = "../glyphibe-analysis" }
 glyphibe-knowledge = { path = "../glyphibe-knowledge" }
 glyphibe-explain = { path = "../glyphibe-explain" }

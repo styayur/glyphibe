@@ -2318,21 +2318,21 @@ cargo:serde-untagged@0.1.9
   Notice: third-party/licenses/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt (upstream LICENSE-MIT)
 
-cargo:serde@1.0.229
+cargo:serde@1.0.230
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/serde-rs/serde
   Scope: build, normal
   Notice: third-party/licenses/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt (upstream LICENSE-MIT)
 
-cargo:serde_core@1.0.229
+cargo:serde_core@1.0.230
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/serde-rs/serde
   Scope: normal
   Notice: third-party/licenses/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt (upstream LICENSE-MIT)
 
-cargo:serde_derive@1.0.229
+cargo:serde_derive@1.0.230
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/serde-rs/serde
   Scope: normal
@@ -2353,7 +2353,7 @@ cargo:serde_derive_internals@0.30.0
   Notice: third-party/licenses/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt (upstream LICENSE-MIT)
 
-cargo:serde_json@1.0.154
+cargo:serde_json@1.0.157
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/serde-rs/json
   Scope: build, dev, normal

@@ -2,7 +2,7 @@
 // Real Chrome acceptance for the packaged extension (dist/). The side-panel
 // document is driven as an extension tab because Chrome exposes no automation
 // surface for the native side panel surface itself.
-import { expect, selectLines, test } from "./fixtures";
+import { expect, selectLines, selectToken, test } from "./fixtures";
 
 const BLOB_URL =
   process.env.GLYPHIBE_E2E_FILE ??
@@ -23,17 +23,25 @@ async function openGitHubFile(context: import("@playwright/test").BrowserContext
 
 test("explains a selected function, retargets, and exposes structure, trace and learn", async ({ context, extensionId }) => {
   const page = await openGitHubFile(context);
-  await selectLines(page, 4, 7);
+  await selectToken(page, 4, "calculate");
 
   const panel = await openPanel(context, extensionId);
   await expect(panel.locator(".breadcrumb")).toContainText("main.py", { timeout: 60_000 });
   await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
   await expect(panel.locator(".meta-row")).toContainText("main.py:");
-  await expect(panel.locator(".facts li").first()).toBeVisible();
+  await expect(panel.locator(".lead").first()).toBeVisible();
 
   // Depth switch re-explains at another level.
   await panel.getByRole("radio", { name: "3" }).click();
   await expect(panel.getByRole("radio", { name: "3" })).toHaveAttribute("aria-checked", "true");
+
+  // Scale controls move from token to line and block without losing the snapshot.
+  await panel.getByRole("radio", { name: "Line", exact: true }).click();
+  await expect(panel.getByRole("radio", { name: "Line", exact: true })).toHaveAttribute("aria-checked", "true");
+  await panel.getByRole("radio", { name: "Block", exact: true }).click();
+  await expect(panel.locator(".object-head h2")).toContainText("function calculate", { timeout: 30_000 });
+  await panel.getByRole("radio", { name: "Token", exact: true }).click();
+  await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 30_000 });
 
   // Source evidence highlights the exact lines in the GitHub page.
   await panel.locator(".meta-row button.link", { hasText: "Source" }).click();
@@ -46,11 +54,11 @@ test("explains a selected function, retargets, and exposes structure, trace and 
   await expect(row).toBeVisible({ timeout: 15_000 });
   await row.click();
   await panel.getByRole("tab", { name: "Explain" }).click();
-  await expect(panel.locator(".object-head h2")).toHaveText("factorial", { timeout: 15_000 });
+  await expect(panel.locator(".object-head h2")).toContainText("factorial", { timeout: 15_000 });
 
   // Trace surfaces bounded reachability with an explicit limitation note.
   await panel.getByRole("tab", { name: "Trace" }).click();
-  await expect(panel.locator(".trace h2")).toHaveText("factorial");
+  await expect(panel.locator(".trace h2")).toContainText("factorial");
   await expect(panel.locator(".counts")).toBeVisible({ timeout: 15_000 });
 
   // Learn exposes the bundled registry search.
@@ -61,7 +69,7 @@ test("explains a selected function, retargets, and exposes structure, trace and 
 
 test("tracks client-side navigation without a reload", async ({ context, extensionId }) => {
   const page = await openGitHubFile(context);
-  await selectLines(page, 4, 7);
+  await selectToken(page, 4, "calculate");
   await page.evaluate(() => {
     (window as unknown as { __glyphibeSpa: boolean }).__glyphibeSpa = true;
   });
@@ -90,7 +98,7 @@ test("repository-wide analysis runs, cancels and resumes", async ({ context, ext
   const page = await openGitHubFile(context);
   await selectLines(page, 4, 7);
   const panel = await openPanel(context, extensionId);
-  await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
+  await expect(panel.locator(".object-head h2")).toContainText("calculate", { timeout: 60_000 });
 
   await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();
   const cancel = panel.getByRole("button", { name: "Cancel" });
@@ -212,7 +220,7 @@ test("offline repository fetch reports a retryable failure", async ({ context, e
   const page = await openGitHubFile(context);
   await selectLines(page, 4, 7);
   const panel = await openPanel(context, extensionId);
-  await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
+  await expect(panel.locator(".object-head h2")).toContainText("calculate", { timeout: 60_000 });
 
   await context.setOffline(true);
   await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();
@@ -226,7 +234,7 @@ test("exhausted anonymous quota surfaces the rate-limit error", async ({ context
   const page = await openGitHubFile(context);
   await selectLines(page, 4, 7);
   const panel = await openPanel(context, extensionId);
-  await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
+  await expect(panel.locator(".object-head h2")).toContainText("calculate", { timeout: 60_000 });
   await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();
   await expect(panel.locator(".error-panel")).toContainText("rate", { timeout: 30_000 });
 });
@@ -234,5 +242,5 @@ test("exhausted anonymous quota surfaces the rate-limit error", async ({ context
 test("settings expose the packaged version", async ({ context, extensionId }) => {
   const panel = await openPanel(context, extensionId);
   await panel.getByRole("button", { name: "Settings" }).click();
-  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.2.0");
+  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.0");
 });
