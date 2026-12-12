@@ -537,7 +537,7 @@ mod tests {
             ),
             (
                 "f.rs",
-                "fn outside(value: i32) {\n    fn inner() {\n        consume(value\n            + 1);\n    }\n}\n",
+                "fn outside(value: i32) {\n    let inner = || {\n        consume(value\n            + 1);\n    };\n}\n",
             ),
             (
                 "f.js",
@@ -581,7 +581,10 @@ mod tests {
                 assert_eq!(full.byte_range(), piece.byte_range(), "{path}");
                 let ancestry = |n: Syntax<'_>| {
                     std::iter::successors(Some(n), |n| n.parent())
-                        .filter(|n| declaration_kind(n.kind()) == Some(SymbolKind::Function))
+                        .filter(|n| {
+                            declaration_kind(n.kind()) == Some(SymbolKind::Function)
+                                || n.kind() == "closure_expression"
+                        })
                         .count()
                 };
                 assert!(

@@ -1,5 +1,5 @@
 {
-  "timed_wasm_sha256": "62f65fa3c775aacad7b64dece88a16926d5515ae9a434579a9ae838253a27cb0",
+  "timed_wasm_sha256": "15db13ab8d9f6f4dfb96dbdeba39dbb5ef9d4a7eb9f978b82319480d4b1292f7",
   "baseline_wasm_sha256": "33e2e92f86f32fc3487ad20d774e35d2b6fd4b4474518a5655912d1d4e2a48ab",
   "runs": [
     {
@@ -17,7 +17,7 @@
           "files": 3,
           "indexed": 3,
           "inputBytes": 15267,
-          "buildMs": 236,
+          "buildMs": 242,
           "queryMs": 21,
           "nodes": 1148,
           "edges": 4986,
@@ -25,22 +25,26 @@
           "previewEdges": 460,
           "wasmBytes": 14745600,
           "complete": false,
-          "elapsedMs": 316
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 380
         },
         {
           "stage": "frame",
           "files": 30,
           "indexed": 30,
           "inputBytes": 521358,
-          "buildMs": 5355,
-          "queryMs": 20,
+          "buildMs": 4404,
+          "queryMs": 11,
           "nodes": 27657,
           "edges": 124519,
           "previewNodes": 400,
           "previewEdges": 432,
           "wasmBytes": 143458304,
           "complete": true,
-          "elapsedMs": 5698
+          "indexLimitReasons": {},
+          "elapsedMs": 4808
         }
       ],
       "cycles": [],
@@ -51,13 +55,14 @@
         "edges": 124519,
         "wasmBytes": 143458304
       },
-      "elapsedMs": 5907,
+      "queryProfile": null,
+      "elapsedMs": 5025,
       "stopped": null,
       "terminateMs": null,
-      "sampledPeakRssBytes": 252796928,
-      "processPeakRssKiB": 249768,
-      "rssBeforeWorker": 70008832,
-      "rssAfterWorker": 83890176,
+      "sampledPeakRssBytes": 253001728,
+      "processPeakRssKiB": 251092,
+      "rssBeforeWorker": 71770112,
+      "rssAfterWorker": 85151744,
       "observedWasmBytes": 143458304
     },
     {
@@ -99,45 +104,52 @@
           "files": 3,
           "indexed": 3,
           "inputBytes": 15267,
-          "buildMs": 199,
-          "queryMs": 24,
+          "buildMs": 204,
+          "queryMs": 21,
           "nodes": 1148,
           "edges": 4986,
           "previewNodes": 400,
           "previewEdges": 460,
           "wasmBytes": 14745600,
           "complete": false,
-          "elapsedMs": 301
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 304
         },
         {
           "stage": "frame",
           "files": 32,
           "indexed": 32,
           "inputBytes": 526453,
-          "buildMs": 4177,
-          "queryMs": 22,
+          "buildMs": 6143,
+          "queryMs": 18,
           "nodes": 27841,
           "edges": 125329,
           "previewNodes": 400,
           "previewEdges": 432,
           "wasmBytes": 143589376,
           "complete": false,
-          "elapsedMs": 4509
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 6475
         },
         {
           "stage": "frame",
           "files": 100,
           "indexed": 100,
           "inputBytes": 1146087,
-          "buildMs": 18267,
-          "queryMs": 21,
+          "buildMs": 32616,
+          "queryMs": 43,
           "nodes": 60185,
           "edges": 265701,
           "previewNodes": 400,
           "previewEdges": 436,
           "wasmBytes": 435355648,
           "complete": true,
-          "elapsedMs": 22804
+          "indexLimitReasons": {},
+          "elapsedMs": 39217
         }
       ],
       "cycles": [],
@@ -148,13 +160,14 @@
         "edges": 265701,
         "wasmBytes": 435355648
       },
-      "elapsedMs": 23216,
+      "queryProfile": null,
+      "elapsedMs": 41087,
       "stopped": null,
       "terminateMs": null,
-      "sampledPeakRssBytes": 523464704,
-      "processPeakRssKiB": 512944,
-      "rssBeforeWorker": 72859648,
-      "rssAfterWorker": 90488832,
+      "sampledPeakRssBytes": 520781824,
+      "processPeakRssKiB": 509156,
+      "rssBeforeWorker": 73486336,
+      "rssAfterWorker": 82595840,
       "observedWasmBytes": 435355648
     },
     {
@@ -196,45 +209,54 @@
           "files": 3,
           "indexed": 3,
           "inputBytes": 15267,
-          "buildMs": 117,
-          "queryMs": 14,
+          "buildMs": 214,
+          "queryMs": 32,
           "nodes": 1148,
           "edges": 4986,
           "previewNodes": 400,
           "previewEdges": 460,
           "wasmBytes": 14745600,
           "complete": false,
-          "elapsedMs": 176
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 326
         },
         {
           "stage": "frame",
           "files": 32,
           "indexed": 32,
           "inputBytes": 526453,
-          "buildMs": 2447,
-          "queryMs": 9,
+          "buildMs": 6941,
+          "queryMs": 33,
           "nodes": 27841,
           "edges": 125329,
           "previewNodes": 400,
           "previewEdges": 432,
           "wasmBytes": 143589376,
           "complete": false,
-          "elapsedMs": 2636
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 7317
         },
         {
           "stage": "frame",
           "files": 128,
           "indexed": 128,
           "inputBytes": 1493022,
-          "buildMs": 23024,
-          "queryMs": 30,
+          "buildMs": 30390,
+          "queryMs": 32,
           "nodes": 70643,
           "edges": 311103,
           "previewNodes": 400,
           "previewEdges": 418,
           "wasmBytes": 468779008,
           "complete": false,
-          "elapsedMs": 25697
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 37760
         }
       ],
       "cycles": [],
@@ -245,13 +267,14 @@
         "edges": 311103,
         "wasmBytes": 468779008
       },
-      "elapsedMs": 60146,
+      "queryProfile": null,
+      "elapsedMs": 60321,
       "stopped": "deadline",
-      "terminateMs": 136,
-      "sampledPeakRssBytes": 717205504,
-      "processPeakRssKiB": 700556,
-      "rssBeforeWorker": 86110208,
-      "rssAfterWorker": 101957632,
+      "terminateMs": 302,
+      "sampledPeakRssBytes": 674304000,
+      "processPeakRssKiB": 658628,
+      "rssBeforeWorker": 85508096,
+      "rssAfterWorker": 101462016,
       "observedWasmBytes": 468779008
     },
     {
@@ -287,30 +310,34 @@
           "files": 3,
           "indexed": 3,
           "inputBytes": 1101,
-          "buildMs": 48,
-          "queryMs": 14,
+          "buildMs": 82,
+          "queryMs": 11,
           "nodes": 77,
           "edges": 213,
           "previewNodes": 77,
           "previewEdges": 213,
           "wasmBytes": 7340032,
           "complete": false,
-          "elapsedMs": 131
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 192
         },
         {
           "stage": "frame",
           "files": 30,
           "indexed": 30,
           "inputBytes": 24774,
-          "buildMs": 93,
-          "queryMs": 24,
+          "buildMs": 106,
+          "queryMs": 18,
           "nodes": 746,
           "edges": 2666,
           "previewNodes": 400,
           "previewEdges": 800,
           "wasmBytes": 14090240,
           "complete": true,
-          "elapsedMs": 256
+          "indexLimitReasons": {},
+          "elapsedMs": 326
         }
       ],
       "cycles": [],
@@ -322,13 +349,13 @@
         "wasmBytes": 10354688
       },
       "queryProfile": null,
-      "elapsedMs": 270,
+      "elapsedMs": 335,
       "stopped": null,
       "terminateMs": null,
-      "sampledPeakRssBytes": 132136960,
-      "processPeakRssKiB": 130196,
-      "rssBeforeWorker": 75636736,
-      "rssAfterWorker": 95875072,
+      "sampledPeakRssBytes": 126820352,
+      "processPeakRssKiB": 132304,
+      "rssBeforeWorker": 75472896,
+      "rssAfterWorker": 98349056,
       "observedWasmBytes": 14090240
     },
     {
@@ -386,45 +413,52 @@
           "files": 3,
           "indexed": 3,
           "inputBytes": 1101,
-          "buildMs": 51,
-          "queryMs": 13,
+          "buildMs": 79,
+          "queryMs": 8,
           "nodes": 77,
           "edges": 213,
           "previewNodes": 77,
           "previewEdges": 213,
           "wasmBytes": 7340032,
           "complete": false,
-          "elapsedMs": 140
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 157
         },
         {
           "stage": "frame",
           "files": 32,
           "indexed": 32,
           "inputBytes": 24774,
-          "buildMs": 93,
-          "queryMs": 23,
+          "buildMs": 133,
+          "queryMs": 26,
           "nodes": 754,
           "edges": 2686,
           "previewNodes": 400,
           "previewEdges": 800,
           "wasmBytes": 14483456,
           "complete": false,
-          "elapsedMs": 265
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 325
         },
         {
           "stage": "frame",
           "files": 100,
           "indexed": 100,
           "inputBytes": 72465,
-          "buildMs": 247,
-          "queryMs": 14,
+          "buildMs": 577,
+          "queryMs": 18,
           "nodes": 3543,
           "edges": 13899,
           "previewNodes": 400,
           "previewEdges": 539,
           "wasmBytes": 24444928,
           "complete": true,
-          "elapsedMs": 533
+          "indexLimitReasons": {},
+          "elapsedMs": 940
         }
       ],
       "cycles": [],
@@ -436,13 +470,13 @@
         "wasmBytes": 24444928
       },
       "queryProfile": null,
-      "elapsedMs": 573,
+      "elapsedMs": 1145,
       "stopped": null,
       "terminateMs": null,
-      "sampledPeakRssBytes": 133259264,
-      "processPeakRssKiB": 134264,
-      "rssBeforeWorker": 75923456,
-      "rssAfterWorker": 88006656,
+      "sampledPeakRssBytes": 132960256,
+      "processPeakRssKiB": 131900,
+      "rssBeforeWorker": 75984896,
+      "rssAfterWorker": 87953408,
       "observedWasmBytes": 24444928
     },
     {
@@ -500,60 +534,70 @@
           "files": 3,
           "indexed": 3,
           "inputBytes": 1101,
-          "buildMs": 73,
-          "queryMs": 20,
+          "buildMs": 126,
+          "queryMs": 18,
           "nodes": 77,
           "edges": 213,
           "previewNodes": 77,
           "previewEdges": 213,
           "wasmBytes": 7340032,
           "complete": false,
-          "elapsedMs": 177
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 351
         },
         {
           "stage": "frame",
           "files": 32,
           "indexed": 32,
           "inputBytes": 24774,
-          "buildMs": 124,
-          "queryMs": 43,
+          "buildMs": 329,
+          "queryMs": 31,
           "nodes": 754,
           "edges": 2686,
           "previewNodes": 400,
           "previewEdges": 800,
           "wasmBytes": 14483456,
           "complete": false,
-          "elapsedMs": 350
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 678
         },
         {
           "stage": "frame",
           "files": 128,
           "indexed": 128,
           "inputBytes": 83112,
-          "buildMs": 367,
-          "queryMs": 16,
+          "buildMs": 819,
+          "queryMs": 23,
           "nodes": 3957,
           "edges": 15423,
           "previewNodes": 400,
           "previewEdges": 575,
           "wasmBytes": 26279936,
           "complete": false,
-          "elapsedMs": 738
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 1527
         },
         {
           "stage": "frame",
           "files": 300,
           "indexed": 300,
           "inputBytes": 251339,
-          "buildMs": 2006,
-          "queryMs": 36,
+          "buildMs": 4593,
+          "queryMs": 23,
           "nodes": 12867,
           "edges": 50454,
           "previewNodes": 400,
           "previewEdges": 173,
           "wasmBytes": 74907648,
           "complete": true,
-          "elapsedMs": 2802
+          "indexLimitReasons": {},
+          "elapsedMs": 6147
         }
       ],
       "cycles": [],
@@ -565,13 +609,13 @@
         "wasmBytes": 74907648
       },
       "queryProfile": null,
-      "elapsedMs": 3054,
+      "elapsedMs": 6506,
       "stopped": null,
       "terminateMs": null,
-      "sampledPeakRssBytes": 183058432,
-      "processPeakRssKiB": 179044,
-      "rssBeforeWorker": 76603392,
-      "rssAfterWorker": 89686016,
+      "sampledPeakRssBytes": 183296000,
+      "processPeakRssKiB": 179068,
+      "rssBeforeWorker": 76357632,
+      "rssAfterWorker": 89448448,
       "observedWasmBytes": 74907648
     },
     {
@@ -629,30 +673,34 @@
           "files": 3,
           "indexed": 3,
           "inputBytes": 15221,
-          "buildMs": 187,
-          "queryMs": 41,
+          "buildMs": 183,
+          "queryMs": 26,
           "nodes": 795,
           "edges": 3054,
           "previewNodes": 400,
           "previewEdges": 429,
           "wasmBytes": 12648448,
           "complete": false,
-          "elapsedMs": 315
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 290
         },
         {
           "stage": "frame",
           "files": 30,
           "indexed": 30,
           "inputBytes": 105830,
-          "buildMs": 818,
-          "queryMs": 30,
+          "buildMs": 608,
+          "queryMs": 44,
           "nodes": 5848,
           "edges": 23176,
           "previewNodes": 400,
           "previewEdges": 549,
           "wasmBytes": 35258368,
           "complete": true,
-          "elapsedMs": 1177
+          "indexLimitReasons": {},
+          "elapsedMs": 949
         }
       ],
       "cycles": [],
@@ -664,13 +712,13 @@
         "wasmBytes": 35258368
       },
       "queryProfile": null,
-      "elapsedMs": 1257,
+      "elapsedMs": 987,
       "stopped": null,
       "terminateMs": null,
-      "sampledPeakRssBytes": 140161024,
-      "processPeakRssKiB": 139936,
-      "rssBeforeWorker": 75296768,
-      "rssAfterWorker": 86355968,
+      "sampledPeakRssBytes": 140771328,
+      "processPeakRssKiB": 140036,
+      "rssBeforeWorker": 75067392,
+      "rssAfterWorker": 86458368,
       "observedWasmBytes": 35258368
     },
     {
@@ -729,45 +777,52 @@
           "files": 3,
           "indexed": 3,
           "inputBytes": 15221,
-          "buildMs": 158,
-          "queryMs": 31,
+          "buildMs": 259,
+          "queryMs": 46,
           "nodes": 795,
           "edges": 3054,
           "previewNodes": 400,
           "previewEdges": 429,
           "wasmBytes": 12648448,
           "complete": false,
-          "elapsedMs": 277
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 455
         },
         {
           "stage": "frame",
           "files": 32,
           "indexed": 32,
           "inputBytes": 133620,
-          "buildMs": 1407,
-          "queryMs": 33,
+          "buildMs": 1375,
+          "queryMs": 18,
           "nodes": 7276,
           "edges": 28936,
           "previewNodes": 400,
           "previewEdges": 492,
           "wasmBytes": 41091072,
           "complete": false,
-          "elapsedMs": 1778
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 1891
         },
         {
           "stage": "frame",
           "files": 100,
           "indexed": 100,
           "inputBytes": 527915,
-          "buildMs": 9950,
-          "queryMs": 31,
+          "buildMs": 5938,
+          "queryMs": 19,
           "nodes": 28281,
           "edges": 114081,
           "previewNodes": 400,
           "previewEdges": 339,
           "wasmBytes": 154730496,
           "complete": true,
-          "elapsedMs": 11724
+          "indexLimitReasons": {},
+          "elapsedMs": 7835
         }
       ],
       "cycles": [],
@@ -779,13 +834,13 @@
         "wasmBytes": 154730496
       },
       "queryProfile": null,
-      "elapsedMs": 12278,
+      "elapsedMs": 8079,
       "stopped": null,
       "terminateMs": null,
-      "sampledPeakRssBytes": 263639040,
-      "processPeakRssKiB": 257488,
-      "rssBeforeWorker": 75698176,
-      "rssAfterWorker": 88850432,
+      "sampledPeakRssBytes": 263081984,
+      "processPeakRssKiB": 256916,
+      "rssBeforeWorker": 75804672,
+      "rssAfterWorker": 89133056,
       "observedWasmBytes": 154730496
     },
     {
@@ -828,45 +883,55 @@
           "files": 3,
           "indexed": 3,
           "inputBytes": 15221,
-          "buildMs": 194,
-          "queryMs": 37,
+          "buildMs": 321,
+          "queryMs": 53,
           "nodes": 795,
           "edges": 3054,
           "previewNodes": 400,
           "previewEdges": 429,
           "wasmBytes": 12648448,
           "complete": false,
-          "elapsedMs": 388
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 656
         },
         {
           "stage": "frame",
           "files": 32,
           "indexed": 32,
           "inputBytes": 133620,
-          "buildMs": 1162,
-          "queryMs": 34,
+          "buildMs": 2264,
+          "queryMs": 61,
           "nodes": 7276,
           "edges": 28936,
           "previewNodes": 400,
           "previewEdges": 492,
           "wasmBytes": 41091072,
           "complete": false,
-          "elapsedMs": 1569
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 3099
         },
         {
           "stage": "frame",
           "files": 128,
           "indexed": 128,
           "inputBytes": 723887,
-          "buildMs": 15713,
-          "queryMs": 24,
+          "buildMs": 21804,
+          "queryMs": 61,
           "nodes": 38351,
           "edges": 154923,
           "previewNodes": 400,
           "previewEdges": 323,
           "wasmBytes": 208142336,
           "complete": false,
-          "elapsedMs": 17313
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1,
+            "syntax_error": 1
+          },
+          "elapsedMs": 25009
         }
       ],
       "cycles": [],
@@ -878,13 +943,13 @@
         "wasmBytes": 208142336
       },
       "queryProfile": null,
-      "elapsedMs": 60212,
+      "elapsedMs": 60088,
       "stopped": "deadline",
-      "terminateMs": 191,
-      "sampledPeakRssBytes": 583344128,
-      "processPeakRssKiB": 570220,
-      "rssBeforeWorker": 78860288,
-      "rssAfterWorker": 87265280,
+      "terminateMs": 62,
+      "sampledPeakRssBytes": 530440192,
+      "processPeakRssKiB": 518376,
+      "rssBeforeWorker": 78270464,
+      "rssAfterWorker": 87662592,
       "observedWasmBytes": 208142336
     },
     {
@@ -929,15 +994,18 @@
           "files": 3,
           "indexed": 3,
           "inputBytes": 15267,
-          "buildMs": 239,
-          "queryMs": 28,
+          "buildMs": 193,
+          "queryMs": 27,
           "nodes": 1148,
           "edges": 4986,
           "previewNodes": 400,
           "previewEdges": 460,
           "wasmBytes": 14745600,
           "complete": false,
-          "elapsedMs": 378
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 285
         }
       ],
       "cycles": [],
@@ -949,13 +1017,13 @@
         "wasmBytes": 12255232
       },
       "queryProfile": null,
-      "elapsedMs": 388,
+      "elapsedMs": 291,
       "stopped": "cancel",
-      "terminateMs": 10,
-      "sampledPeakRssBytes": 161419264,
-      "processPeakRssKiB": 162804,
-      "rssBeforeWorker": 85483520,
-      "rssAfterWorker": 114024448,
+      "terminateMs": 6,
+      "sampledPeakRssBytes": 159698944,
+      "processPeakRssKiB": 160144,
+      "rssBeforeWorker": 86130688,
+      "rssAfterWorker": 114008064,
       "observedWasmBytes": 14745600
     },
     {
@@ -973,15 +1041,18 @@
           "files": 3,
           "indexed": 3,
           "inputBytes": 1101,
-          "buildMs": 90,
-          "queryMs": 23,
+          "buildMs": 44,
+          "queryMs": 12,
           "nodes": 77,
           "edges": 213,
           "previewNodes": 77,
           "previewEdges": 213,
           "wasmBytes": 7340032,
           "complete": false,
-          "elapsedMs": 292
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 127
         }
       ],
       "cycles": [],
@@ -993,13 +1064,13 @@
         "wasmBytes": 6422528
       },
       "queryProfile": null,
-      "elapsedMs": 301,
+      "elapsedMs": 138,
       "stopped": "cancel",
-      "terminateMs": 9,
-      "sampledPeakRssBytes": 131928064,
-      "processPeakRssKiB": 128924,
-      "rssBeforeWorker": 76533760,
-      "rssAfterWorker": 111890432,
+      "terminateMs": 11,
+      "sampledPeakRssBytes": 134885376,
+      "processPeakRssKiB": 131724,
+      "rssBeforeWorker": 76386304,
+      "rssAfterWorker": 112517120,
       "observedWasmBytes": 7340032
     }
   ],
@@ -1018,89 +1089,90 @@
         "stage": "cycle",
         "cycle": 1,
         "wasmBytes": 14155776,
-        "rss": 125050880
+        "rss": 124362752
       },
       {
         "stage": "cycle",
         "cycle": 10,
         "wasmBytes": 14155776,
-        "rss": 116158464
+        "rss": 116293632
       },
       {
         "stage": "cycle",
         "cycle": 20,
         "wasmBytes": 14155776,
-        "rss": 116834304
+        "rss": 116887552
       },
       {
         "stage": "cycle",
         "cycle": 30,
         "wasmBytes": 14155776,
-        "rss": 117166080
+        "rss": 120627200
       },
       {
         "stage": "cycle",
         "cycle": 40,
         "wasmBytes": 14155776,
-        "rss": 115064832
+        "rss": 114466816
       },
       {
         "stage": "cycle",
         "cycle": 50,
         "wasmBytes": 14155776,
-        "rss": 116043776
+        "rss": 118136832
       },
       {
         "stage": "cycle",
         "cycle": 60,
         "wasmBytes": 14155776,
-        "rss": 116015104
+        "rss": 118013952
       },
       {
         "stage": "cycle",
         "cycle": 70,
         "wasmBytes": 14155776,
-        "rss": 118243328
+        "rss": 118083584
       },
       {
         "stage": "cycle",
         "cycle": 80,
         "wasmBytes": 14155776,
-        "rss": 120713216
+        "rss": 120336384
       },
       {
         "stage": "cycle",
         "cycle": 90,
         "wasmBytes": 14155776,
-        "rss": 118902784
+        "rss": 119701504
       },
       {
         "stage": "cycle",
         "cycle": 100,
         "wasmBytes": 14155776,
-        "rss": 116367360
+        "rss": 121491456
       },
       {
         "stage": "cycle",
         "cycle": 110,
         "wasmBytes": 14155776,
-        "rss": 116998144
+        "rss": 122171392
       },
       {
         "stage": "cycle",
         "cycle": 120,
         "wasmBytes": 14155776,
-        "rss": 117219328
+        "rss": 120655872
       }
     ],
     "lastBuild": null,
-    "elapsedMs": 120816,
+    "queryProfile": null,
+    "elapsedMs": 121926,
     "stopped": null,
     "terminateMs": null,
-    "sampledPeakRssBytes": 127811584,
-    "processPeakRssKiB": 135232,
-    "rssBeforeWorker": 71147520,
-    "rssAfterWorker": 84512768,
+    "sampledPeakRssBytes": 137764864,
+    "processPeakRssKiB": 134696,
+    "rssBeforeWorker": 71712768,
+    "rssAfterWorker": 85856256,
     "observedWasmBytes": 14155776
   },
   "hot_queries": {
@@ -1118,30 +1190,34 @@
         "files": 3,
         "indexed": 3,
         "inputBytes": 15267,
-        "buildMs": 244,
-        "queryMs": 34,
+        "buildMs": 229,
+        "queryMs": 16,
         "nodes": 1148,
         "edges": 4986,
         "previewNodes": 400,
         "previewEdges": 460,
         "wasmBytes": 14745600,
         "complete": false,
-        "elapsedMs": 389
+        "indexLimitReasons": {
+          "Partial repository checkpoint; additional files can change cross-file resolution": 1
+        },
+        "elapsedMs": 310
       },
       {
         "stage": "frame",
         "files": 30,
         "indexed": 30,
         "inputBytes": 521358,
-        "buildMs": 4305,
-        "queryMs": 41,
+        "buildMs": 5790,
+        "queryMs": 40,
         "nodes": 27657,
         "edges": 124519,
         "previewNodes": 400,
         "previewEdges": 432,
         "wasmBytes": 143458304,
         "complete": true,
-        "elapsedMs": 4748
+        "indexLimitReasons": {},
+        "elapsedMs": 6145
       }
     ],
     "cycles": [],
@@ -1155,36 +1231,36 @@
     "queryProfile": {
       "graph": {
         "count": 30,
-        "p50": 31.179299999999785,
-        "p95": 38.82619999999952,
-        "max": 40.60389999999916
+        "p50": 14.455399999999827,
+        "p95": 36.45679999999993,
+        "max": 37.26270000000022
       },
       "graph/summary": {
         "count": 30,
-        "p50": 0.01720000000022992,
-        "p95": 0.03019999999924039,
-        "max": 0.03480000000035943
+        "p50": 0.006899999999404827,
+        "p95": 0.018000000000029104,
+        "max": 0.0830999999998312
       },
       "graph/nodes_page": {
         "count": 30,
-        "p50": 3.5984000000007654,
-        "p95": 5.808899999999994,
-        "max": 6.488499999999476
+        "p50": 1.9565000000002328,
+        "p95": 7.293599999999969,
+        "max": 7.3609000000005835
       },
       "graph/edges_page": {
         "count": 30,
-        "p50": 0.526199999999335,
-        "p95": 1.0509000000001834,
-        "max": 1.408499999999549
+        "p50": 0.31300000000010186,
+        "p95": 0.9817999999995664,
+        "max": 3.42200000000048
       }
     },
-    "elapsedMs": 6305,
+    "elapsedMs": 7106,
     "stopped": null,
     "terminateMs": null,
-    "sampledPeakRssBytes": 266534912,
-    "processPeakRssKiB": 260376,
-    "rssBeforeWorker": 71319552,
-    "rssAfterWorker": 99889152,
+    "sampledPeakRssBytes": 265723904,
+    "processPeakRssKiB": 259700,
+    "rssBeforeWorker": 71405568,
+    "rssAfterWorker": 99532800,
     "observedWasmBytes": 143458304
   }
 }

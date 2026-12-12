@@ -215,3 +215,60 @@ fn full_views_are_retained_only_after_an_explicit_file_request() {
     assert_eq!(original, e.inspect(inspect(Scale::File)).unwrap());
     assert_eq!(e.cache_counts().1, 1);
 }
+
+#[test]
+fn incorrect_syntax_never_proves_an_enclosing_block_or_complete_coverage() {
+    for (path, source) in [
+        ("bad.py", "def broken(:\n"),
+        ("bad.rs", "fn broken( {\n"),
+        ("bad.js", "function broken( {\n"),
+        ("bad.ts", "function broken( {\n"),
+        ("bad.tsx", "function Broken( {\n"),
+    ] {
+        let mut e = engine(path, source);
+        let range = e
+            .analyze_scope(AnalysisScopeRequest {
+                path: path.into(),
+                scope: AnalysisScopeKind::EnclosingBlock,
+                start_line: Some(1),
+                end_line: None,
+                start_column: None,
+                end_column: None,
+                unit: None,
+            })
+            .unwrap();
+        assert!(!range.coverage.complete, "{path}");
+        assert!(
+            range
+                .coverage
+                .notes
+                .iter()
+                .any(|n| n.contains("No enclosing block was proven")),
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn same_line_nested_blocks_use_the_selected_utf8_offset() {
+    let source = "function first(){return '😀';} function second(){return 2;}\n";
+    let mut e = engine("a.js", source);
+    let caret = source.find("return 2").unwrap();
+    let anchor = e
+        .inspect(TargetRequest {
+            path: "a.js".into(),
+            scale: Some(Scale::Block),
+            line: Some(1),
+            column: Some(caret),
+            end_line: None,
+            end_column: None,
+            unit: Some(CoordinateUnit::Utf8Byte),
+            token_id: None,
+            block_id: None,
+        })
+        .unwrap();
+    assert_eq!(
+        &source[anchor.primary.start_byte..anchor.primary.end_byte],
+        "function second(){return 2;}"
+    );
+}
