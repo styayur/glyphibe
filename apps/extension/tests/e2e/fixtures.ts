@@ -70,6 +70,7 @@ export async function selectToken(
         })
         .toBe(token);
       await page.waitForTimeout(500);
+      if (await page.evaluate(() => { const selection = window.getSelection(); return selection?.rangeCount ? selection.getRangeAt(0).toString() : ""; }) !== token) continue;
       return;
     } catch {
       // GitHub may be replacing nodes while hydrating; reselect.
@@ -108,6 +109,7 @@ export async function selectLines(
         .toContain(expected);
       // Let the content script publish the selection before the panel opens.
       await page.waitForTimeout(500);
+      if (!(await page.evaluate(() => { const selection = window.getSelection(); return selection?.rangeCount ? selection.getRangeAt(0).toString() : ""; }))?.includes(expected)) continue;
       return;
     } catch {
       // GitHub may be replacing nodes while hydrating; reselect.

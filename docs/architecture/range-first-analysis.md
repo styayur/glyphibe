@@ -1,10 +1,8 @@
 # Range-first analysis
 
-Version 1.3.2 separates three questions that used to be conflated:
-
-1. **Analysis scope** — what did the person ask for?
-2. **Materialization** — which syntax objects are produced for it?
-3. **Explanation depth** — how far the explanation travels (D1–D4).
+Analysis scope names the source region to compute. Learning scale names the object being
+examined (token, line, block, file or architecture). Explanation depth selects D1 through D4.
+A client can change one without implicitly requesting a repository index.
 
 "Analyze what you need, expand when you ask" means a request for line 8 does not
 become a full-file explanation. The returned `RangeAnalysis` keeps the requested

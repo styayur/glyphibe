@@ -7,16 +7,7 @@ Glyphibe 是一个用于阅读陌生 GitHub 源码的 Chrome 扩展：选中一�
 调用、宏与反射限制、部分页面和未能证明的绑定都会被明确标注，而不是猜测。源码
 分析在本地完成：无模型、无 API Key、无云端、无遥测。
 
-版本 **1.3.2「Performance」**保留 v1.3.0 Lexis 模型与 v1.3.1 安全边界，并将
-范围优先分析设为默认：选中内容、行范围或语法块只分析请求范围，附近上下文以命名
-扩展理由单独呈现。配置文档（`.codeforge.toml`）按数据解析；源码下载按真实 UTF-8
-字节预算流式读取并可立即取消；范围缓存绑定快照、请求范围、上下文策略、分析档位
-与解析器版本。已发布产物及其审批状态见
-[GitHub Releases](https://github.com/styayur/glyphibe/releases)。
-[发布门禁](docs/development/release-gates.md)、
-[v1.3.2 验收报告](docs/development/v1.3.2-acceptance.md)与
-[范围性能记录](docs/benchmarks/range-performance.md)区分已执行、待执行项目
-及限制；品牌 Chrome 原生侧栏与私有凭据门禁仍未关闭。
+**1.3.3「Focus」** 在打开文件时准备源码快照。有选区或 GitHub 行号锚点时会立即分析，当两者都没有时可输入行范围开始学习。Structure、Trace 和仓库索引由用户主动开启。验证进展见 [Focus 验收记录](docs/development/v1.3.3-acceptance.md)，可下载的正式版本见 [GitHub Releases](https://github.com/styayur/glyphibe/releases)。
 [English](README.md)。
 
 <p>
@@ -56,7 +47,7 @@ Glyphibe 是一个用于阅读陌生 GitHub 源码的 Chrome 扩展：选中一�
   无 API Key、无云端、无遥测，不上传源码；不执行被分析代码，也不安装其依赖。
 
 安装发行包：打开 `chrome://extensions` 启用开发者模式，选择 **Load unpacked**，
-指向解压后的 `Glyphibe-1.3.2-chrome-extension.zip` 文件夹。需要 Chrome 116 或更高。
+指向解压后的 `Glyphibe-1.3.3-chrome-extension.zip` 文件夹。需要 Chrome 116 或更高。
 安装、令牌、私有仓库、缓存与限制见[扩展指南](docs/user-guide/browser-extension.md)，
 学习流程见[学习指南](docs/user-guide/learning.md)。
 
@@ -75,13 +66,13 @@ Windows x64 发行文件：
 
 | 文件 | 用途 |
 |---|---|
-| `Glyphibe-1.3.2-chrome-extension.zip` | Chrome/Chromium 扩展，解压加载 |
-| `Glyphibe_1.3.2_x64-setup.exe` | 桌面安装器；安装后启动 Glyphibe |
-| `Glyphibe-1.3.2-windows-x64-portable.zip` | 完整解压后运行 `glyphibe-desktop.exe` |
-| `Glyphibe-1.3.2-windows-x64-cli.zip` | 完整解压后运行 `glyphibe.exe --help`，无需 GUI |
+| `Glyphibe-1.3.3-chrome-extension.zip` | Chrome/Chromium 扩展，解压加载 |
+| `Glyphibe_1.3.3_x64-setup.exe` | 桌面安装器；安装后启动 Glyphibe |
+| `Glyphibe-1.3.3-windows-x64-portable.zip` | 完整解压后运行 `glyphibe-desktop.exe` |
+| `Glyphibe-1.3.3-windows-x64-cli.zip` | 完整解压后运行 `glyphibe.exe --help`，无需 GUI |
 
 保留随附的 `licenses` 目录。单独的 CLI 可执行文件应同时取得
-`Glyphibe-1.3.2-licenses.zip`。桌面程序需要 Microsoft WebView2；CLI 需要
+`Glyphibe-1.3.3-licenses.zip`。桌面程序需要 Microsoft WebView2；CLI 需要
 [Microsoft Visual C++ v14 x64 运行库](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)。
 原生安装包未签名，Windows 可能显示发布者或 SmartScreen 警告。使用
 `Get-FileHash 文件 -Algorithm SHA256` 与发布的 `SHA256SUMS` 比对。平台和安装

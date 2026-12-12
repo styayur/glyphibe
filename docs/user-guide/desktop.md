@@ -34,3 +34,7 @@ motion is respected. Native Mica is attempted with ordinary background fallback.
 The browser imports `glyphibe export` JSON; it does not scan folders. Full
 source-backed teaching uses the desktop Rust engine. Verification reports
 record genuine screenshots and platform checks separately from builds.
+
+From the native welcome screen, expand **Read a file range**, enter inclusive line numbers
+and choose a supported source or TOML file. The result names the file, requested and effective
+lines, coverage and tokens. The folder picker still opens the repository graph.

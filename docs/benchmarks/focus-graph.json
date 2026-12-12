@@ -1,0 +1,1266 @@
+{
+  "timed_wasm_sha256": "15db13ab8d9f6f4dfb96dbdeba39dbb5ef9d4a7eb9f978b82319480d4b1292f7",
+  "baseline_wasm_sha256": "33e2e92f86f32fc3487ad20d774e35d2b6fd4b4474518a5655912d1d4e2a48ab",
+  "runs": [
+    {
+      "repo": "glyphibe",
+      "commit": "2cee92468ccbf50fa735a911dcc7fd8aac54d6e3",
+      "size": 30,
+      "mode": "focus",
+      "cohort": "priority",
+      "cohortDigest": "fa2e4c37fb52984011f3af7032753d3322b26a43c4c0f569b29f6f86f30b4fb6",
+      "vendorInputs": 0,
+      "sourceBytes": 521358,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 3,
+          "indexed": 3,
+          "inputBytes": 15267,
+          "buildMs": 242,
+          "queryMs": 21,
+          "nodes": 1148,
+          "edges": 4986,
+          "previewNodes": 400,
+          "previewEdges": 460,
+          "wasmBytes": 14745600,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 380
+        },
+        {
+          "stage": "frame",
+          "files": 30,
+          "indexed": 30,
+          "inputBytes": 521358,
+          "buildMs": 4404,
+          "queryMs": 11,
+          "nodes": 27657,
+          "edges": 124519,
+          "previewNodes": 400,
+          "previewEdges": 432,
+          "wasmBytes": 143458304,
+          "complete": true,
+          "indexLimitReasons": {},
+          "elapsedMs": 4808
+        }
+      ],
+      "cycles": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 30,
+        "nodes": 27657,
+        "edges": 124519,
+        "wasmBytes": 143458304
+      },
+      "queryProfile": null,
+      "elapsedMs": 5025,
+      "stopped": null,
+      "terminateMs": null,
+      "sampledPeakRssBytes": 253001728,
+      "processPeakRssKiB": 251092,
+      "rssBeforeWorker": 71770112,
+      "rssAfterWorker": 85151744,
+      "observedWasmBytes": 143458304
+    },
+    {
+      "repo": "glyphibe",
+      "commit": "2cee92468ccbf50fa735a911dcc7fd8aac54d6e3",
+      "size": 30,
+      "mode": "baseline",
+      "vendorInputs": 0,
+      "sourceBytes": 521358,
+      "frames": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 30,
+        "nodes": 27657,
+        "edges": 124519,
+        "wasmBytes": 121044992
+      },
+      "elapsedMs": 60101,
+      "stopped": "deadline",
+      "terminateMs": 85,
+      "sampledPeakRssBytes": 668938240,
+      "processPeakRssKiB": 653680,
+      "rssBeforeWorker": 55926784,
+      "rssAfterWorker": 65511424,
+      "observedWasmBytes": 121044992
+    },
+    {
+      "repo": "glyphibe",
+      "commit": "2cee92468ccbf50fa735a911dcc7fd8aac54d6e3",
+      "size": 100,
+      "mode": "focus",
+      "cohort": "priority",
+      "cohortDigest": "215b5720f243b9aef935f6fe6762e96e0bbd66e577dcc4ee4fcb2380770b6920",
+      "vendorInputs": 0,
+      "sourceBytes": 1146087,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 3,
+          "indexed": 3,
+          "inputBytes": 15267,
+          "buildMs": 204,
+          "queryMs": 21,
+          "nodes": 1148,
+          "edges": 4986,
+          "previewNodes": 400,
+          "previewEdges": 460,
+          "wasmBytes": 14745600,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 304
+        },
+        {
+          "stage": "frame",
+          "files": 32,
+          "indexed": 32,
+          "inputBytes": 526453,
+          "buildMs": 6143,
+          "queryMs": 18,
+          "nodes": 27841,
+          "edges": 125329,
+          "previewNodes": 400,
+          "previewEdges": 432,
+          "wasmBytes": 143589376,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 6475
+        },
+        {
+          "stage": "frame",
+          "files": 100,
+          "indexed": 100,
+          "inputBytes": 1146087,
+          "buildMs": 32616,
+          "queryMs": 43,
+          "nodes": 60185,
+          "edges": 265701,
+          "previewNodes": 400,
+          "previewEdges": 436,
+          "wasmBytes": 435355648,
+          "complete": true,
+          "indexLimitReasons": {},
+          "elapsedMs": 39217
+        }
+      ],
+      "cycles": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 100,
+        "nodes": 60185,
+        "edges": 265701,
+        "wasmBytes": 435355648
+      },
+      "queryProfile": null,
+      "elapsedMs": 41087,
+      "stopped": null,
+      "terminateMs": null,
+      "sampledPeakRssBytes": 520781824,
+      "processPeakRssKiB": 509156,
+      "rssBeforeWorker": 73486336,
+      "rssAfterWorker": 82595840,
+      "observedWasmBytes": 435355648
+    },
+    {
+      "repo": "glyphibe",
+      "commit": "2cee92468ccbf50fa735a911dcc7fd8aac54d6e3",
+      "size": 100,
+      "mode": "baseline",
+      "vendorInputs": 0,
+      "sourceBytes": 1146087,
+      "frames": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 100,
+        "nodes": 60185,
+        "edges": 265701,
+        "wasmBytes": 289800192
+      },
+      "elapsedMs": 60088,
+      "stopped": "deadline",
+      "terminateMs": 82,
+      "sampledPeakRssBytes": 662523904,
+      "processPeakRssKiB": 647908,
+      "rssBeforeWorker": 58114048,
+      "rssAfterWorker": 67317760,
+      "observedWasmBytes": 289800192
+    },
+    {
+      "repo": "glyphibe",
+      "commit": "2cee92468ccbf50fa735a911dcc7fd8aac54d6e3",
+      "size": 300,
+      "mode": "focus",
+      "cohort": "priority",
+      "cohortDigest": "e2fdcc03615d3fd7e9e2d1ee96b84c46be1a0bd5bf2858d1a6dd7e2080170b38",
+      "vendorInputs": 183,
+      "sourceBytes": 5134948,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 3,
+          "indexed": 3,
+          "inputBytes": 15267,
+          "buildMs": 214,
+          "queryMs": 32,
+          "nodes": 1148,
+          "edges": 4986,
+          "previewNodes": 400,
+          "previewEdges": 460,
+          "wasmBytes": 14745600,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 326
+        },
+        {
+          "stage": "frame",
+          "files": 32,
+          "indexed": 32,
+          "inputBytes": 526453,
+          "buildMs": 6941,
+          "queryMs": 33,
+          "nodes": 27841,
+          "edges": 125329,
+          "previewNodes": 400,
+          "previewEdges": 432,
+          "wasmBytes": 143589376,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 7317
+        },
+        {
+          "stage": "frame",
+          "files": 128,
+          "indexed": 128,
+          "inputBytes": 1493022,
+          "buildMs": 30390,
+          "queryMs": 32,
+          "nodes": 70643,
+          "edges": 311103,
+          "previewNodes": 400,
+          "previewEdges": 418,
+          "wasmBytes": 468779008,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 37760
+        }
+      ],
+      "cycles": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 128,
+        "nodes": 70643,
+        "edges": 311103,
+        "wasmBytes": 468779008
+      },
+      "queryProfile": null,
+      "elapsedMs": 60321,
+      "stopped": "deadline",
+      "terminateMs": 302,
+      "sampledPeakRssBytes": 674304000,
+      "processPeakRssKiB": 658628,
+      "rssBeforeWorker": 85508096,
+      "rssAfterWorker": 101462016,
+      "observedWasmBytes": 468779008
+    },
+    {
+      "repo": "glyphibe",
+      "commit": "2cee92468ccbf50fa735a911dcc7fd8aac54d6e3",
+      "size": 300,
+      "mode": "baseline",
+      "vendorInputs": 183,
+      "sourceBytes": 5134948,
+      "frames": [],
+      "lastBuild": null,
+      "elapsedMs": 60221,
+      "stopped": "deadline",
+      "terminateMs": 202,
+      "sampledPeakRssBytes": 673538048,
+      "processPeakRssKiB": 658444,
+      "rssBeforeWorker": 80048128,
+      "rssAfterWorker": 85028864,
+      "observedWasmBytes": 0
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 30,
+      "mode": "focus",
+      "cohort": "priority",
+      "cohortDigest": "ce1498405bd3a7469ea53a5aadbb1e6b5298243df1e4e782d3871678eaef8012",
+      "vendorInputs": 0,
+      "sourceBytes": 24774,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 3,
+          "indexed": 3,
+          "inputBytes": 1101,
+          "buildMs": 82,
+          "queryMs": 11,
+          "nodes": 77,
+          "edges": 213,
+          "previewNodes": 77,
+          "previewEdges": 213,
+          "wasmBytes": 7340032,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 192
+        },
+        {
+          "stage": "frame",
+          "files": 30,
+          "indexed": 30,
+          "inputBytes": 24774,
+          "buildMs": 106,
+          "queryMs": 18,
+          "nodes": 746,
+          "edges": 2666,
+          "previewNodes": 400,
+          "previewEdges": 800,
+          "wasmBytes": 14090240,
+          "complete": true,
+          "indexLimitReasons": {},
+          "elapsedMs": 326
+        }
+      ],
+      "cycles": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 30,
+        "nodes": 746,
+        "edges": 2666,
+        "wasmBytes": 10354688
+      },
+      "queryProfile": null,
+      "elapsedMs": 335,
+      "stopped": null,
+      "terminateMs": null,
+      "sampledPeakRssBytes": 126820352,
+      "processPeakRssKiB": 132304,
+      "rssBeforeWorker": 75472896,
+      "rssAfterWorker": 98349056,
+      "observedWasmBytes": 14090240
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 30,
+      "mode": "baseline",
+      "vendorInputs": 0,
+      "sourceBytes": 24774,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 30,
+          "indexed": 30,
+          "inputBytes": 24774,
+          "buildMs": 142,
+          "queryMs": 74,
+          "nodes": 746,
+          "edges": 2666,
+          "previewNodes": 746,
+          "previewEdges": 2666,
+          "wasmBytes": 25690112,
+          "complete": null,
+          "elapsedMs": 283
+        }
+      ],
+      "lastBuild": {
+        "stage": "built",
+        "files": 30,
+        "nodes": 746,
+        "edges": 2666,
+        "wasmBytes": 9830400
+      },
+      "elapsedMs": 296,
+      "stopped": null,
+      "terminateMs": null,
+      "sampledPeakRssBytes": 131035136,
+      "processPeakRssKiB": 128064,
+      "rssBeforeWorker": 72335360,
+      "rssAfterWorker": 85499904,
+      "observedWasmBytes": 25690112
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 100,
+      "mode": "focus",
+      "cohort": "priority",
+      "cohortDigest": "0ec8e3aeaa065ada1388b117bbf6616cb4f64e1bda61314e585779aea65bd435",
+      "vendorInputs": 0,
+      "sourceBytes": 72465,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 3,
+          "indexed": 3,
+          "inputBytes": 1101,
+          "buildMs": 79,
+          "queryMs": 8,
+          "nodes": 77,
+          "edges": 213,
+          "previewNodes": 77,
+          "previewEdges": 213,
+          "wasmBytes": 7340032,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 157
+        },
+        {
+          "stage": "frame",
+          "files": 32,
+          "indexed": 32,
+          "inputBytes": 24774,
+          "buildMs": 133,
+          "queryMs": 26,
+          "nodes": 754,
+          "edges": 2686,
+          "previewNodes": 400,
+          "previewEdges": 800,
+          "wasmBytes": 14483456,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 325
+        },
+        {
+          "stage": "frame",
+          "files": 100,
+          "indexed": 100,
+          "inputBytes": 72465,
+          "buildMs": 577,
+          "queryMs": 18,
+          "nodes": 3543,
+          "edges": 13899,
+          "previewNodes": 400,
+          "previewEdges": 539,
+          "wasmBytes": 24444928,
+          "complete": true,
+          "indexLimitReasons": {},
+          "elapsedMs": 940
+        }
+      ],
+      "cycles": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 100,
+        "nodes": 3543,
+        "edges": 13899,
+        "wasmBytes": 24444928
+      },
+      "queryProfile": null,
+      "elapsedMs": 1145,
+      "stopped": null,
+      "terminateMs": null,
+      "sampledPeakRssBytes": 132960256,
+      "processPeakRssKiB": 131900,
+      "rssBeforeWorker": 75984896,
+      "rssAfterWorker": 87953408,
+      "observedWasmBytes": 24444928
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 100,
+      "mode": "baseline",
+      "vendorInputs": 0,
+      "sourceBytes": 72465,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 100,
+          "indexed": 100,
+          "inputBytes": 72465,
+          "buildMs": 400,
+          "queryMs": 883,
+          "nodes": 3543,
+          "edges": 13899,
+          "previewNodes": 3543,
+          "previewEdges": 13899,
+          "wasmBytes": 96206848,
+          "complete": null,
+          "elapsedMs": 1391
+        }
+      ],
+      "lastBuild": {
+        "stage": "built",
+        "files": 100,
+        "nodes": 3543,
+        "edges": 13899,
+        "wasmBytes": 20381696
+      },
+      "elapsedMs": 1392,
+      "stopped": null,
+      "terminateMs": null,
+      "sampledPeakRssBytes": 216383488,
+      "processPeakRssKiB": 222744,
+      "rssBeforeWorker": 72892416,
+      "rssAfterWorker": 97853440,
+      "observedWasmBytes": 96206848
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 300,
+      "mode": "focus",
+      "cohort": "priority",
+      "cohortDigest": "e7a09a6d9a3861e452b7fbd8546ff3573f15d08b5051d64d8e9e7d6f723b823e",
+      "vendorInputs": 0,
+      "sourceBytes": 251339,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 3,
+          "indexed": 3,
+          "inputBytes": 1101,
+          "buildMs": 126,
+          "queryMs": 18,
+          "nodes": 77,
+          "edges": 213,
+          "previewNodes": 77,
+          "previewEdges": 213,
+          "wasmBytes": 7340032,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 351
+        },
+        {
+          "stage": "frame",
+          "files": 32,
+          "indexed": 32,
+          "inputBytes": 24774,
+          "buildMs": 329,
+          "queryMs": 31,
+          "nodes": 754,
+          "edges": 2686,
+          "previewNodes": 400,
+          "previewEdges": 800,
+          "wasmBytes": 14483456,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 678
+        },
+        {
+          "stage": "frame",
+          "files": 128,
+          "indexed": 128,
+          "inputBytes": 83112,
+          "buildMs": 819,
+          "queryMs": 23,
+          "nodes": 3957,
+          "edges": 15423,
+          "previewNodes": 400,
+          "previewEdges": 575,
+          "wasmBytes": 26279936,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 1527
+        },
+        {
+          "stage": "frame",
+          "files": 300,
+          "indexed": 300,
+          "inputBytes": 251339,
+          "buildMs": 4593,
+          "queryMs": 23,
+          "nodes": 12867,
+          "edges": 50454,
+          "previewNodes": 400,
+          "previewEdges": 173,
+          "wasmBytes": 74907648,
+          "complete": true,
+          "indexLimitReasons": {},
+          "elapsedMs": 6147
+        }
+      ],
+      "cycles": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 300,
+        "nodes": 12867,
+        "edges": 50454,
+        "wasmBytes": 74907648
+      },
+      "queryProfile": null,
+      "elapsedMs": 6506,
+      "stopped": null,
+      "terminateMs": null,
+      "sampledPeakRssBytes": 183296000,
+      "processPeakRssKiB": 179068,
+      "rssBeforeWorker": 76357632,
+      "rssAfterWorker": 89448448,
+      "observedWasmBytes": 74907648
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 300,
+      "mode": "baseline",
+      "vendorInputs": 0,
+      "sourceBytes": 251339,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 300,
+          "indexed": 300,
+          "inputBytes": 251339,
+          "buildMs": 1468,
+          "queryMs": 15583,
+          "nodes": 12867,
+          "edges": 50454,
+          "previewNodes": 12867,
+          "previewEdges": 50454,
+          "wasmBytes": 336330752,
+          "complete": null,
+          "elapsedMs": 17158
+        }
+      ],
+      "lastBuild": {
+        "stage": "built",
+        "files": 300,
+        "nodes": 12867,
+        "edges": 50454,
+        "wasmBytes": 55508992
+      },
+      "elapsedMs": 17277,
+      "stopped": null,
+      "terminateMs": null,
+      "sampledPeakRssBytes": 537579520,
+      "processPeakRssKiB": 527184,
+      "rssBeforeWorker": 74182656,
+      "rssAfterWorker": 128339968,
+      "observedWasmBytes": 336330752
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 30,
+      "mode": "focus",
+      "cohort": "hash",
+      "cohortDigest": "9c8656e39c6df518a44724511ba2618551f370c8d7d25cfa848d59c7f427f78b",
+      "vendorInputs": 3,
+      "sourceBytes": 105830,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 3,
+          "indexed": 3,
+          "inputBytes": 15221,
+          "buildMs": 183,
+          "queryMs": 26,
+          "nodes": 795,
+          "edges": 3054,
+          "previewNodes": 400,
+          "previewEdges": 429,
+          "wasmBytes": 12648448,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 290
+        },
+        {
+          "stage": "frame",
+          "files": 30,
+          "indexed": 30,
+          "inputBytes": 105830,
+          "buildMs": 608,
+          "queryMs": 44,
+          "nodes": 5848,
+          "edges": 23176,
+          "previewNodes": 400,
+          "previewEdges": 549,
+          "wasmBytes": 35258368,
+          "complete": true,
+          "indexLimitReasons": {},
+          "elapsedMs": 949
+        }
+      ],
+      "cycles": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 30,
+        "nodes": 5848,
+        "edges": 23176,
+        "wasmBytes": 35258368
+      },
+      "queryProfile": null,
+      "elapsedMs": 987,
+      "stopped": null,
+      "terminateMs": null,
+      "sampledPeakRssBytes": 140771328,
+      "processPeakRssKiB": 140036,
+      "rssBeforeWorker": 75067392,
+      "rssAfterWorker": 86458368,
+      "observedWasmBytes": 35258368
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 30,
+      "mode": "baseline",
+      "cohort": "hash",
+      "vendorInputs": 3,
+      "sourceBytes": 105830,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 30,
+          "indexed": 30,
+          "inputBytes": 105830,
+          "buildMs": 557,
+          "queryMs": 2944,
+          "nodes": 5848,
+          "edges": 23176,
+          "previewNodes": 5848,
+          "previewEdges": 23176,
+          "wasmBytes": 160956416,
+          "complete": null,
+          "elapsedMs": 3603
+        }
+      ],
+      "lastBuild": {
+        "stage": "built",
+        "files": 30,
+        "nodes": 5848,
+        "edges": 23176,
+        "wasmBytes": 29491200
+      },
+      "elapsedMs": 3702,
+      "stopped": null,
+      "terminateMs": null,
+      "sampledPeakRssBytes": 312459264,
+      "processPeakRssKiB": 308320,
+      "rssBeforeWorker": 69570560,
+      "rssAfterWorker": 113434624,
+      "observedWasmBytes": 160956416
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 100,
+      "mode": "focus",
+      "cohort": "hash",
+      "cohortDigest": "15ed2c098f077b387d3d6a953e11e367a3cc481418d4b1a1346a8f55066cd949",
+      "vendorInputs": 7,
+      "sourceBytes": 527915,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 3,
+          "indexed": 3,
+          "inputBytes": 15221,
+          "buildMs": 259,
+          "queryMs": 46,
+          "nodes": 795,
+          "edges": 3054,
+          "previewNodes": 400,
+          "previewEdges": 429,
+          "wasmBytes": 12648448,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 455
+        },
+        {
+          "stage": "frame",
+          "files": 32,
+          "indexed": 32,
+          "inputBytes": 133620,
+          "buildMs": 1375,
+          "queryMs": 18,
+          "nodes": 7276,
+          "edges": 28936,
+          "previewNodes": 400,
+          "previewEdges": 492,
+          "wasmBytes": 41091072,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 1891
+        },
+        {
+          "stage": "frame",
+          "files": 100,
+          "indexed": 100,
+          "inputBytes": 527915,
+          "buildMs": 5938,
+          "queryMs": 19,
+          "nodes": 28281,
+          "edges": 114081,
+          "previewNodes": 400,
+          "previewEdges": 339,
+          "wasmBytes": 154730496,
+          "complete": true,
+          "indexLimitReasons": {},
+          "elapsedMs": 7835
+        }
+      ],
+      "cycles": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 100,
+        "nodes": 28281,
+        "edges": 114081,
+        "wasmBytes": 154730496
+      },
+      "queryProfile": null,
+      "elapsedMs": 8079,
+      "stopped": null,
+      "terminateMs": null,
+      "sampledPeakRssBytes": 263081984,
+      "processPeakRssKiB": 256916,
+      "rssBeforeWorker": 75804672,
+      "rssAfterWorker": 89133056,
+      "observedWasmBytes": 154730496
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 100,
+      "mode": "baseline",
+      "cohort": "hash",
+      "vendorInputs": 7,
+      "sourceBytes": 527915,
+      "frames": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 100,
+        "nodes": 28281,
+        "edges": 114081,
+        "wasmBytes": 114950144
+      },
+      "elapsedMs": 60172,
+      "stopped": "deadline",
+      "terminateMs": 159,
+      "sampledPeakRssBytes": 630329344,
+      "processPeakRssKiB": 616176,
+      "rssBeforeWorker": 70025216,
+      "rssAfterWorker": 73916416,
+      "observedWasmBytes": 114950144
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 300,
+      "mode": "focus",
+      "cohort": "hash",
+      "cohortDigest": "73b73770910831017a7873fc76879c4a03753ec9ddd23ec8ec4f5b4a78fdf80f",
+      "vendorInputs": 18,
+      "sourceBytes": 1892290,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 3,
+          "indexed": 3,
+          "inputBytes": 15221,
+          "buildMs": 321,
+          "queryMs": 53,
+          "nodes": 795,
+          "edges": 3054,
+          "previewNodes": 400,
+          "previewEdges": 429,
+          "wasmBytes": 12648448,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 656
+        },
+        {
+          "stage": "frame",
+          "files": 32,
+          "indexed": 32,
+          "inputBytes": 133620,
+          "buildMs": 2264,
+          "queryMs": 61,
+          "nodes": 7276,
+          "edges": 28936,
+          "previewNodes": 400,
+          "previewEdges": 492,
+          "wasmBytes": 41091072,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 3099
+        },
+        {
+          "stage": "frame",
+          "files": 128,
+          "indexed": 128,
+          "inputBytes": 723887,
+          "buildMs": 21804,
+          "queryMs": 61,
+          "nodes": 38351,
+          "edges": 154923,
+          "previewNodes": 400,
+          "previewEdges": 323,
+          "wasmBytes": 208142336,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1,
+            "syntax_error": 1
+          },
+          "elapsedMs": 25009
+        }
+      ],
+      "cycles": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 128,
+        "nodes": 38351,
+        "edges": 154923,
+        "wasmBytes": 208142336
+      },
+      "queryProfile": null,
+      "elapsedMs": 60088,
+      "stopped": "deadline",
+      "terminateMs": 62,
+      "sampledPeakRssBytes": 530440192,
+      "processPeakRssKiB": 518376,
+      "rssBeforeWorker": 78270464,
+      "rssAfterWorker": 87662592,
+      "observedWasmBytes": 208142336
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 300,
+      "mode": "baseline",
+      "cohort": "hash",
+      "vendorInputs": 18,
+      "sourceBytes": 1892290,
+      "frames": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 300,
+        "nodes": 101033,
+        "edges": 407211,
+        "wasmBytes": 400949248
+      },
+      "elapsedMs": 60102,
+      "stopped": "deadline",
+      "terminateMs": 85,
+      "sampledPeakRssBytes": 761577472,
+      "processPeakRssKiB": 744312,
+      "rssBeforeWorker": 64757760,
+      "rssAfterWorker": 71868416,
+      "observedWasmBytes": 400949248
+    }
+  ],
+  "cancel": [
+    {
+      "repo": "glyphibe",
+      "commit": "2cee92468ccbf50fa735a911dcc7fd8aac54d6e3",
+      "size": 300,
+      "mode": "cancel",
+      "cohort": "priority",
+      "cohortDigest": "e2fdcc03615d3fd7e9e2d1ee96b84c46be1a0bd5bf2858d1a6dd7e2080170b38",
+      "vendorInputs": 183,
+      "sourceBytes": 5134948,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 3,
+          "indexed": 3,
+          "inputBytes": 15267,
+          "buildMs": 193,
+          "queryMs": 27,
+          "nodes": 1148,
+          "edges": 4986,
+          "previewNodes": 400,
+          "previewEdges": 460,
+          "wasmBytes": 14745600,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 285
+        }
+      ],
+      "cycles": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 3,
+        "nodes": 1148,
+        "edges": 4986,
+        "wasmBytes": 12255232
+      },
+      "queryProfile": null,
+      "elapsedMs": 291,
+      "stopped": "cancel",
+      "terminateMs": 6,
+      "sampledPeakRssBytes": 159698944,
+      "processPeakRssKiB": 160144,
+      "rssBeforeWorker": 86130688,
+      "rssAfterWorker": 114008064,
+      "observedWasmBytes": 14745600
+    },
+    {
+      "repo": "django",
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "size": 300,
+      "mode": "cancel",
+      "cohort": "priority",
+      "cohortDigest": "e7a09a6d9a3861e452b7fbd8546ff3573f15d08b5051d64d8e9e7d6f723b823e",
+      "vendorInputs": 0,
+      "sourceBytes": 251339,
+      "frames": [
+        {
+          "stage": "frame",
+          "files": 3,
+          "indexed": 3,
+          "inputBytes": 1101,
+          "buildMs": 44,
+          "queryMs": 12,
+          "nodes": 77,
+          "edges": 213,
+          "previewNodes": 77,
+          "previewEdges": 213,
+          "wasmBytes": 7340032,
+          "complete": false,
+          "indexLimitReasons": {
+            "Partial repository checkpoint; additional files can change cross-file resolution": 1
+          },
+          "elapsedMs": 127
+        }
+      ],
+      "cycles": [],
+      "lastBuild": {
+        "stage": "built",
+        "files": 3,
+        "nodes": 77,
+        "edges": 213,
+        "wasmBytes": 6422528
+      },
+      "queryProfile": null,
+      "elapsedMs": 138,
+      "stopped": "cancel",
+      "terminateMs": 11,
+      "sampledPeakRssBytes": 134885376,
+      "processPeakRssKiB": 131724,
+      "rssBeforeWorker": 76386304,
+      "rssAfterWorker": 112517120,
+      "observedWasmBytes": 7340032
+    }
+  ],
+  "worker_reuse": {
+    "repo": "glyphibe",
+    "commit": "2cee92468ccbf50fa735a911dcc7fd8aac54d6e3",
+    "size": 30,
+    "mode": "soak",
+    "cohort": "priority",
+    "cohortDigest": "fa2e4c37fb52984011f3af7032753d3322b26a43c4c0f569b29f6f86f30b4fb6",
+    "vendorInputs": 0,
+    "sourceBytes": 521358,
+    "frames": [],
+    "cycles": [
+      {
+        "stage": "cycle",
+        "cycle": 1,
+        "wasmBytes": 14155776,
+        "rss": 124362752
+      },
+      {
+        "stage": "cycle",
+        "cycle": 10,
+        "wasmBytes": 14155776,
+        "rss": 116293632
+      },
+      {
+        "stage": "cycle",
+        "cycle": 20,
+        "wasmBytes": 14155776,
+        "rss": 116887552
+      },
+      {
+        "stage": "cycle",
+        "cycle": 30,
+        "wasmBytes": 14155776,
+        "rss": 120627200
+      },
+      {
+        "stage": "cycle",
+        "cycle": 40,
+        "wasmBytes": 14155776,
+        "rss": 114466816
+      },
+      {
+        "stage": "cycle",
+        "cycle": 50,
+        "wasmBytes": 14155776,
+        "rss": 118136832
+      },
+      {
+        "stage": "cycle",
+        "cycle": 60,
+        "wasmBytes": 14155776,
+        "rss": 118013952
+      },
+      {
+        "stage": "cycle",
+        "cycle": 70,
+        "wasmBytes": 14155776,
+        "rss": 118083584
+      },
+      {
+        "stage": "cycle",
+        "cycle": 80,
+        "wasmBytes": 14155776,
+        "rss": 120336384
+      },
+      {
+        "stage": "cycle",
+        "cycle": 90,
+        "wasmBytes": 14155776,
+        "rss": 119701504
+      },
+      {
+        "stage": "cycle",
+        "cycle": 100,
+        "wasmBytes": 14155776,
+        "rss": 121491456
+      },
+      {
+        "stage": "cycle",
+        "cycle": 110,
+        "wasmBytes": 14155776,
+        "rss": 122171392
+      },
+      {
+        "stage": "cycle",
+        "cycle": 120,
+        "wasmBytes": 14155776,
+        "rss": 120655872
+      }
+    ],
+    "lastBuild": null,
+    "queryProfile": null,
+    "elapsedMs": 121926,
+    "stopped": null,
+    "terminateMs": null,
+    "sampledPeakRssBytes": 137764864,
+    "processPeakRssKiB": 134696,
+    "rssBeforeWorker": 71712768,
+    "rssAfterWorker": 85856256,
+    "observedWasmBytes": 14155776
+  },
+  "hot_queries": {
+    "repo": "glyphibe",
+    "commit": "2cee92468ccbf50fa735a911dcc7fd8aac54d6e3",
+    "size": 30,
+    "mode": "profile",
+    "cohort": "priority",
+    "cohortDigest": "fa2e4c37fb52984011f3af7032753d3322b26a43c4c0f569b29f6f86f30b4fb6",
+    "vendorInputs": 0,
+    "sourceBytes": 521358,
+    "frames": [
+      {
+        "stage": "frame",
+        "files": 3,
+        "indexed": 3,
+        "inputBytes": 15267,
+        "buildMs": 229,
+        "queryMs": 16,
+        "nodes": 1148,
+        "edges": 4986,
+        "previewNodes": 400,
+        "previewEdges": 460,
+        "wasmBytes": 14745600,
+        "complete": false,
+        "indexLimitReasons": {
+          "Partial repository checkpoint; additional files can change cross-file resolution": 1
+        },
+        "elapsedMs": 310
+      },
+      {
+        "stage": "frame",
+        "files": 30,
+        "indexed": 30,
+        "inputBytes": 521358,
+        "buildMs": 5790,
+        "queryMs": 40,
+        "nodes": 27657,
+        "edges": 124519,
+        "previewNodes": 400,
+        "previewEdges": 432,
+        "wasmBytes": 143458304,
+        "complete": true,
+        "indexLimitReasons": {},
+        "elapsedMs": 6145
+      }
+    ],
+    "cycles": [],
+    "lastBuild": {
+      "stage": "built",
+      "files": 30,
+      "nodes": 27657,
+      "edges": 124519,
+      "wasmBytes": 143458304
+    },
+    "queryProfile": {
+      "graph": {
+        "count": 30,
+        "p50": 14.455399999999827,
+        "p95": 36.45679999999993,
+        "max": 37.26270000000022
+      },
+      "graph/summary": {
+        "count": 30,
+        "p50": 0.006899999999404827,
+        "p95": 0.018000000000029104,
+        "max": 0.0830999999998312
+      },
+      "graph/nodes_page": {
+        "count": 30,
+        "p50": 1.9565000000002328,
+        "p95": 7.293599999999969,
+        "max": 7.3609000000005835
+      },
+      "graph/edges_page": {
+        "count": 30,
+        "p50": 0.31300000000010186,
+        "p95": 0.9817999999995664,
+        "max": 3.42200000000048
+      }
+    },
+    "elapsedMs": 7106,
+    "stopped": null,
+    "terminateMs": null,
+    "sampledPeakRssBytes": 265723904,
+    "processPeakRssKiB": 259700,
+    "rssBeforeWorker": 71405568,
+    "rssAfterWorker": 99532800,
+    "observedWasmBytes": 143458304
+  }
+}

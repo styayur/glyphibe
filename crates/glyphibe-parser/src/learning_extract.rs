@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Lazy, per-file learning extraction. Tokens and flow stay out of the global
 //! graph and are produced only for the file a person is currently reading.
+mod range_extract;
 mod toml_extract;
 use anyhow::{Context, Result, bail};
 use glyphibe_core::{
@@ -8,6 +9,8 @@ use glyphibe_core::{
     LearningBlock, LearningFile, LearningStatement, LearningToken, NameUse, SourceSnapshot,
     SourceSpan, StatementKind, SymbolKind, SymbolRef, TokenRole, fingerprint, stable_id,
 };
+use range_extract::Window;
+pub use range_extract::{LearningSyntax, RangeOptions};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use tree_sitter::{Language, Node as Syntax, Tree};
@@ -93,6 +96,8 @@ struct Extractor<'a> {
     flow: Vec<ControlFlow>,
     limitations: Vec<String>,
     truncated: bool,
+    window: Option<Window>,
+    depth_limited: BTreeSet<usize>,
 }
 
 impl<'a> Extractor<'a> {
@@ -125,6 +130,8 @@ impl<'a> Extractor<'a> {
             flow: Vec::new(),
             limitations: Vec::new(),
             truncated: false,
+            window: None,
+            depth_limited: BTreeSet::new(),
         }
     }
 
@@ -191,7 +198,16 @@ impl<'a> Extractor<'a> {
             statements_by_line.insert(*line, statements.clone());
         }
         for block in &self.blocks {
-            for line in block.span.start_line..=block.span.end_line {
+            let (first, last) =
+                self.window
+                    .as_ref()
+                    .map_or((block.span.start_line, block.span.end_line), |w| {
+                        (
+                            block.span.start_line.max(w.first_line),
+                            block.span.end_line.min(w.last_line),
+                        )
+                    });
+            for line in first..=last {
                 blocks_by_line
                     .entry(line)
                     .or_insert_with(Vec::new)
@@ -273,19 +289,42 @@ impl<'a> Extractor<'a> {
         scope: &str,
         parent_block_kind: Option<BlockKind>,
     ) -> Result<()> {
-        let mut stack = vec![(node, parent_block, scope.to_owned(), parent_block_kind)];
+        let mut stack = vec![(
+            node,
+            parent_block,
+            scope.to_owned(),
+            parent_block_kind,
+            0usize,
+        )];
         let mut visited = 0usize;
-        while let Some((node, current_block, current_scope, parent_kind)) = stack.pop() {
+        while let Some((node, current_block, current_scope, parent_kind, depth)) = stack.pop() {
+            if depth > super::MAX_AST_DEPTH {
+                self.truncated = true;
+                self.depth_limited.insert(node.id());
+                self.push_limitation("Syntax depth budget reached; deeper nodes are omitted.");
+                continue;
+            }
             visited += 1;
             if visited > 120_000 {
                 self.truncated = true;
                 self.push_limitation("Syntax structure budget reached; deeper nodes are omitted.");
                 break;
             }
+            if current_scope.len() > super::MAX_SCOPE_BYTES {
+                bail!("learning scope depth budget exceeded");
+            }
             let kind = node.kind();
             let mut child_scope = current_scope.clone();
             let mut child_block = current_block;
-            let block_kind = self.block_kind(kind, parent_kind);
+            let block_kind = Self::block_kind(kind, parent_kind).filter(|_| {
+                self.window.is_none()
+                    || (!node.has_error()
+                        && (self.snapshot.complete
+                            || self.snapshot.observed_ranges.iter().any(|r| {
+                                r.start_line <= node.start_position().row + 1
+                                    && r.end_line > node.end_position().row
+                            })))
+            });
             let declaration = self.declaration_kind(kind);
             let name_node = self.declaration_name_node(node, kind);
             let block_name = name_node
@@ -379,6 +418,11 @@ impl<'a> Extractor<'a> {
                     "An anonymous function whose binding cannot be proven stays unbound.",
                 );
             }
+            if self.window.is_some()
+                && let Some(params) = node.child_by_field_name("parameters")
+            {
+                self.collect_parameters(params, &child_scope, child_block);
+            }
             if self.is_parameters_node(kind) {
                 self.collect_parameters(node, &child_scope, child_block);
             }
@@ -388,18 +432,13 @@ impl<'a> Extractor<'a> {
             if self.is_import_node(kind) {
                 self.collect_imports(node, &current_scope, child_block);
             }
-            let mut children = Vec::new();
-            for index in 0..node.child_count() {
-                if let Some(child) = node.child(index) {
-                    children.push(child);
-                }
-            }
-            for child in children.into_iter().rev() {
+            for (child, _) in self.children(node).into_iter().rev() {
                 stack.push((
                     child,
                     child_block,
                     child_scope.clone(),
                     block_kind.or(parent_kind),
+                    depth + 1,
                 ));
             }
         }
@@ -424,6 +463,11 @@ impl<'a> Extractor<'a> {
         let symbol = self
             .resolver
             .resolve_declaration(self.path, &scope, &name)
+            .filter(|decl| {
+                decl.span.as_ref().is_some_and(|decl_span| {
+                    decl_span.start_byte <= span.start_byte && decl_span.end_byte >= span.end_byte
+                })
+            })
             .unwrap_or_else(|| {
                 let mut symbol = SymbolRef::local(name.clone(), kind, self.path, &scope);
                 symbol.span = Some(span.clone());
@@ -439,7 +483,10 @@ impl<'a> Extractor<'a> {
         self.declarations.insert(node.id(), declaration);
         let key = (scope.clone(), name.clone());
         let symbols = self.local_symbols.entry(key).or_default();
-        if !symbols.iter().any(|existing| existing.id == symbol.id) {
+        if !symbols
+            .iter()
+            .any(|existing| existing.id == symbol.id && existing.span == symbol.span)
+        {
             symbols.push(symbol);
         }
         if let Some(block) = self.blocks.get_mut(block_index) {
@@ -478,7 +525,7 @@ impl<'a> Extractor<'a> {
         declaration_kind(kind)
     }
 
-    fn block_kind(&self, kind: &str, parent: Option<BlockKind>) -> Option<BlockKind> {
+    fn block_kind(kind: &str, parent: Option<BlockKind>) -> Option<BlockKind> {
         let function = matches!(
             kind,
             "function_definition"
@@ -810,19 +857,13 @@ impl<'a> Extractor<'a> {
                     let call = CallSite {
                         name: compact(spelling, MAX_TEXT),
                         span: syntax_span(current, self.path),
-                        target: self.resolver.resolve(self.path, &current_scope, spelling),
+                        target: self.call_target(current, &current_scope, spelling),
                         note: "Static call site; dynamic dispatch or reflection may change the runtime target.".into(),
                     };
                     self.blocks[current_block].calls.push(call);
                 }
             }
-            let mut children = Vec::new();
-            for index in 0..current.child_count() {
-                if let Some(child) = current.child(index) {
-                    children.push(child);
-                }
-            }
-            for child in children.into_iter().rev() {
+            for (child, _) in self.children(current).into_iter().rev() {
                 stack.push((child, child_scope.clone(), child_block));
             }
         }
@@ -885,13 +926,7 @@ impl<'a> Extractor<'a> {
                     self.statements.push(statement);
                 }
             }
-            let mut children = Vec::new();
-            for index in 0..current.child_count() {
-                if let Some(child) = current.child(index) {
-                    children.push(child);
-                }
-            }
-            for child in children.into_iter().rev() {
+            for (child, _) in self.children(current).into_iter().rev() {
                 stack.push((child, child_block, child_scope.clone()));
             }
         }
@@ -913,10 +948,15 @@ impl<'a> Extractor<'a> {
         } else {
             span
         };
-        if span.end_byte <= span.start_byte {
+        if span.end_byte <= span.start_byte
+            || self
+                .window
+                .as_ref()
+                .is_some_and(|w| !w.intersects(span.start_byte, span.end_byte))
+        {
             return None;
         }
-        let text_value = compact(text(node, self.source), MAX_TEXT);
+        let text_value = compact(&self.source[span.start_byte..span.end_byte], MAX_TEXT);
         let mut reads = Vec::new();
         let mut writes = Vec::new();
         let mut calls = Vec::new();
@@ -1092,7 +1132,11 @@ impl<'a> Extractor<'a> {
                 continue;
             }
             visited += 1;
+            if self.depth_limited.contains(&current.id()) {
+                continue;
+            }
             if visited > 5000 {
+                self.truncated = true;
                 self.push_limitation("Per-statement scan budget reached; some uses were omitted.");
                 break;
             }
@@ -1113,7 +1157,7 @@ impl<'a> Extractor<'a> {
                     calls.push(CallSite {
                         name: compact(spelling, 240),
                         span: syntax_span(current, self.path),
-                        target: self.resolver.resolve(self.path, scope, spelling),
+                        target: self.call_target(current, scope, spelling),
                         note: "Static call syntax; runtime dispatch is not proven.".into(),
                     });
                 }
@@ -1127,7 +1171,7 @@ impl<'a> Extractor<'a> {
                 let name = text(current, self.source).trim();
                 let span = syntax_span(current, self.path);
                 if !name.is_empty() {
-                    let symbol = self.resolve_name(scope, name);
+                    let symbol = self.resolve_name(current, scope, name);
                     if is_write_target(current, self.source) {
                         if writes.len() < MAX_READS
                             && seen_writes.insert((name.to_owned(), span.start_byte))
@@ -1161,7 +1205,13 @@ impl<'a> Extractor<'a> {
         }
     }
 
-    fn resolve_name(&self, scope: &str, name: &str) -> Option<SymbolRef> {
+    fn resolve_name(&self, node: Syntax<'_>, scope: &str, name: &str) -> Option<SymbolRef> {
+        if self.window.is_some() {
+            if let Some(symbol) = self.focused_binding(node, scope, name, false) {
+                return Some(symbol);
+            }
+            return self.resolver.resolve(self.path, scope, name);
+        }
         if let Some(local) = self.local_symbols.get(&(scope.to_owned(), name.to_owned())) {
             if local.len() == 1 {
                 return Some(local[0].clone());
@@ -1214,6 +1264,10 @@ impl<'a> Extractor<'a> {
                         };
                     }
                 }
+            }
+            if self.tokens.len() >= MAX_TOKENS {
+                self.truncated = true;
+                break;
             }
             let is_string = kind.contains("string") && !kind.contains("interpolation");
             let is_comment = kind.contains("comment");
@@ -1278,20 +1332,13 @@ impl<'a> Extractor<'a> {
                     continue;
                 }
             }
-            let mut children = Vec::new();
-            for index in 0..current.child_count() {
-                if let Some(child) = current.child(index) {
-                    let name = current.field_name_for_child(index).map(str::to_owned);
-                    children.push((child, name));
-                }
-            }
-            for (child, name) in children.into_iter().rev() {
+            for (child, name) in self.children(current).into_iter().rev() {
                 stack.push((
                     child,
                     child_scope.clone(),
                     child_block,
                     Some(kind.to_owned()),
-                    name,
+                    name.map(str::to_owned),
                 ));
             }
         }
@@ -1390,7 +1437,7 @@ impl<'a> Extractor<'a> {
             return Some(decl.symbol.clone());
         }
         if let Some((spelling, _)) = call {
-            return self.resolver.resolve(self.path, scope, spelling);
+            return self.call_target(node, scope, spelling);
         }
         if !is_name_like(role) || role == TokenRole::Member {
             return None;
@@ -1400,7 +1447,7 @@ impl<'a> Extractor<'a> {
                 .resolver
                 .resolve(self.path, scope, text(node, self.source));
         }
-        self.resolve_name(scope, text(node, self.source).trim())
+        self.resolve_name(node, scope, text(node, self.source).trim())
     }
 
     fn statements_at(&self, line: usize, start: usize, end: usize) -> Vec<String> {
@@ -1418,12 +1465,17 @@ impl<'a> Extractor<'a> {
     }
 
     fn finish_tokens(&mut self) {
-        let mut references: BTreeMap<String, Vec<SourceSpan>> = BTreeMap::new();
+        let mut references = BTreeMap::new();
         for token in &self.tokens {
             if token.is_reference
                 && let Some(symbol) = &token.symbol
             {
-                let list = references.entry(symbol.id.clone()).or_default();
+                let list: &mut Vec<SourceSpan> = references
+                    .entry((
+                        symbol.id.clone(),
+                        symbol.span.as_ref().map(|s| s.start_byte),
+                    ))
+                    .or_default();
                 if list.len() < MAX_REFERENCES {
                     list.push(token.span.clone());
                 }
@@ -1432,7 +1484,10 @@ impl<'a> Extractor<'a> {
         for token in &mut self.tokens {
             if token.is_declaration
                 && let Some(symbol) = &token.symbol
-                && let Some(list) = references.get(&symbol.id)
+                && let Some(list) = references.get(&(
+                    symbol.id.clone(),
+                    symbol.span.as_ref().map(|s| s.start_byte),
+                ))
             {
                 token.references = list
                     .iter()
@@ -1481,6 +1536,10 @@ impl<'a> Extractor<'a> {
             .iter()
             .enumerate()
             .filter(|(_, block)| {
+                if let Some(window) = &self.window {
+                    return window.flow_block == Some((block.span.start_byte, block.span.end_byte))
+                        && block.kind != BlockKind::Module;
+                }
                 matches!(
                     block.kind,
                     BlockKind::Module
@@ -2023,14 +2082,15 @@ fn statement_word(kind: StatementKind) -> &'static str {
 }
 
 fn compact(text: &str, max: usize) -> String {
-    let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if collapsed.chars().count() > max {
-        let mut value: String = collapsed.chars().take(max).collect();
+    let mut chars = text
+        .split_whitespace()
+        .enumerate()
+        .flat_map(|(i, word)| (i > 0).then_some(' ').into_iter().chain(word.chars()));
+    let mut value: String = chars.by_ref().take(max).collect();
+    if chars.next().is_some() {
         value.push('…');
-        value
-    } else {
-        collapsed
     }
+    value
 }
 
 fn is_whitespace_text(text: &str) -> bool {
@@ -2195,30 +2255,34 @@ fn is_parameter_context(node: Syntax<'_>) -> bool {
 }
 
 fn rightmost_name_node(node: Syntax<'_>) -> Option<Syntax<'_>> {
-    if matches!(
-        node.kind(),
-        "identifier" | "field_identifier" | "property_identifier" | "type_identifier" | "name"
-    ) {
-        return Some(node);
-    }
-    let mut cursor = node.walk();
-    let children: Vec<_> = node.named_children(&mut cursor).collect();
-    for child in children.into_iter().rev() {
-        if let Some(found) = rightmost_name_node(child) {
-            return Some(found);
+    let mut stack = vec![node];
+    for _ in 0..5000 {
+        let next = stack.pop()?;
+        if matches!(
+            next.kind(),
+            "identifier" | "field_identifier" | "property_identifier" | "type_identifier" | "name"
+        ) {
+            return Some(next);
         }
+        let mut cursor = next.walk();
+        stack.extend(next.named_children(&mut cursor));
     }
     None
 }
 
 fn contains_kind(node: Syntax<'_>, kind: &str) -> bool {
-    if node.kind() == kind {
-        return true;
+    let mut stack = vec![node];
+    for _ in 0..5000 {
+        let Some(next) = stack.pop() else {
+            break;
+        };
+        if next.kind() == kind {
+            return true;
+        }
+        let mut cursor = next.walk();
+        stack.extend(next.named_children(&mut cursor));
     }
-    let mut cursor = node.walk();
-    node.named_children(&mut cursor)
-        .into_iter()
-        .any(|child| contains_kind(child, kind))
+    false
 }
 
 fn contains_direct_kind(node: Syntax<'_>, kind: &str) -> bool {

@@ -214,6 +214,76 @@ fn explain_node(
         serde_json::to_value(explanation).map_err(|e| e.to_string())
     })
 }
+/// The native picker makes the file itself the user's read grant.
+#[tauri::command]
+async fn open_learning_range(
+    app: tauri::AppHandle,
+    start_line: usize,
+    end_line: usize,
+) -> Result<Option<glyphibe_core::RangeAnalysis>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let picked = app
+            .dialog()
+            .file()
+            .add_filter(
+                "Source",
+                &[
+                    "py", "rs", "js", "jsx", "cjs", "mjs", "ts", "mts", "cts", "tsx", "toml",
+                ],
+            )
+            .blocking_pick_file();
+        let Some(picked) = picked else {
+            return Ok(None);
+        };
+        let path = picked.into_path().map_err(|e| e.to_string())?;
+        analyze_learning_range(&path, start_line, end_line).map(Some)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn analyze_learning_range(
+    path: &Path,
+    start_line: usize,
+    end_line: usize,
+) -> Result<glyphibe_core::RangeAnalysis, String> {
+    glyphibe_core::ensure_no_symlinks(path).map_err(|e| e.to_string())?;
+    let parent = path
+        .parent()
+        .ok_or("File must have a parent directory")?
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    let name = path
+        .file_name()
+        .and_then(|v| v.to_str())
+        .ok_or("Invalid file name")?
+        .to_owned();
+    let source = glyphibe_parser::read_learning_source(&parent, &name, 2_097_152)
+        .map_err(|e| e.to_string())?;
+    let (repository, revision) = glyphibe_parser::repository_identity(&parent);
+    let mut engine = glyphibe_learning::LearningEngine::for_source(
+        repository,
+        revision,
+        glyphibe_learning::RegisterSource {
+            path: name.clone(),
+            source,
+            snapshot: None,
+        },
+    )
+    .map_err(|e| e.to_string())?;
+    engine
+        .analyze_scope(glyphibe_core::AnalysisScopeRequest {
+            path: name,
+            scope: glyphibe_core::AnalysisScopeKind::LineRange,
+            start_line: Some(start_line),
+            end_line: Some(end_line),
+            start_column: None,
+            end_column: None,
+            unit: None,
+        })
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn read_source(id: String, state: tauri::State<'_, Session>) -> Result<String, String> {
     state.query(|loaded| read_node_source(&loaded.root, &loaded.graph, &id))
@@ -242,6 +312,43 @@ fn read_node_source(root: &Path, graph: &Graph, id: &str) -> Result<String, Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn main_window_can_invoke_the_native_file_range_picker() {
+        let manifest: serde_json::Value = serde_json::from_str(include_str!(concat!(
+            env!("OUT_DIR"),
+            "/acl-manifests.json"
+        )))
+        .expect("Tauri generated the application ACL");
+        let capabilities: serde_json::Value =
+            serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/capabilities.json")))
+                .expect("Tauri generated the main capability");
+        let permission = "allow-open-learning-range";
+        let command = &manifest["__app-acl__"]["permissions"][permission]["commands"]["allow"];
+        assert_eq!(command, &serde_json::json!(["open_learning_range"]));
+        let main = &capabilities["main"];
+        assert_eq!(main["local"], true);
+        assert_eq!(main["windows"], serde_json::json!(["main"]));
+        assert!(main["remote"].is_null());
+        assert!(
+            main["permissions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|p| p == permission)
+        );
+    }
+
+    #[test]
+    fn file_range_opens_without_a_repository_scan() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("example.py");
+        std::fs::write(&file, "def twice(x):\n    return x + x\n").unwrap();
+        let result = analyze_learning_range(&file, 2, 2).unwrap();
+        assert_eq!(result.requested.start_line, 2);
+        assert!(result.coverage.complete);
+        assert!(result.tokens.iter().any(|token| token.text == "return"));
+    }
+
     #[test]
     fn scan_gate_rejects_queries_and_duplicates_and_recovers_on_drop() {
         let session = Session::default();
@@ -396,6 +503,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            open_learning_range,
             open_repository,
             startup_repository,
             cancel_scan,

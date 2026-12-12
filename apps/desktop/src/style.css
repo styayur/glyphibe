@@ -384,6 +384,38 @@ pre {
   width: min(540px, calc(100vw - 50px));
   text-align: left;
 }
+.file-range {
+  margin-top: 14px;
+}
+.file-range summary {
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+}
+.file-range form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.file-range label {
+  margin: 0;
+}
+.file-range input {
+  display: block;
+  width: 6em;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--field);
+}
+.file-range section {
+  max-height: 24vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
 .welcome-glyph {
   font-size: 67px;
   line-height: 1;

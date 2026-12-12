@@ -117,6 +117,52 @@ function Island({
   );
 }
 
+type FileRange = {
+  snapshot: { path: string };
+  requested: { start_line: number; end_line: number };
+  effective: { start_line: number; end_line: number }[];
+  coverage: { complete: boolean; analyzed_statements: number; notes: string[] };
+  tokens: { text: string }[];
+};
+
+function OpenFileRange({ zh }: { zh: boolean }) {
+  const [start, setStart] = useState(1);
+  const [end, setEnd] = useState(1);
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<FileRange | null>(null);
+  const [error, setError] = useState("");
+  return (
+    <details className="file-range">
+      <summary>{zh ? "读取文件行范围" : "Read a file range"}</summary>
+      <form onSubmit={async (event) => {
+        event.preventDefault();
+        setError("");
+        setResult(null);
+        setPending(true);
+        try {
+          setResult(await invoke<FileRange | null>("open_learning_range", { startLine: start, endLine: end }));
+        } catch (failure) {
+          setError(String(failure));
+        } finally {
+          setPending(false);
+        }
+      }}>
+        <label>{zh ? "起始行" : "From line"} <input type="number" required min={1} value={start || ""} onChange={event => setStart(Number(event.target.value))} /></label>
+        <label>{zh ? "结束行" : "To line"} <input type="number" required min={start || 1} value={end || ""} onChange={event => setEnd(Number(event.target.value))} /></label>
+        <button disabled={pending}>{zh ? "选择源码文件" : "Choose source file"}</button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      {result && <section aria-live="polite">
+        <strong>{result.snapshot.path} · L{result.requested.start_line}–{result.requested.end_line}</strong>
+        <p>{zh ? "有效范围" : "Effective lines"} {result.effective.map(span => `${span.start_line}–${span.end_line}`).join(", ")}</p>
+        <p>{result.coverage.complete ? (zh ? "覆盖完整" : "Complete coverage") : (zh ? "部分覆盖" : "Partial coverage")} · {result.coverage.analyzed_statements} {zh ? "条语句" : result.coverage.analyzed_statements === 1 ? "statement" : "statements"}</p>
+        <code>{result.tokens.slice(0, 40).map(token => token.text).join(" ")}</code>
+        {result.coverage.notes.map(note => <p key={note}>{note}</p>)}
+      </section>}
+    </details>
+  );
+}
+
 export default function App() {
   const [graph, setGraph] = useState<CodeGraph | null>(null);
   const snapshots = useRef(new SnapshotRequests());
@@ -681,6 +727,7 @@ export default function App() {
               isTauri() ? "打开代码仓库" : "导入已分析的图谱",
             )}
           </button>
+          {isTauri() && <OpenFileRange zh={view.locale === "zh"} />}
           <p className="muted">
             {text(
               "Local analysis · No model or API key required",

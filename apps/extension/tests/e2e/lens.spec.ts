@@ -67,6 +67,44 @@ test("explains a selected function, retargets, and exposes structure, trace and 
   await panel.locator(".learn input.search").fill("recursion");
 });
 
+test("a real double-click in the GitHub source overlay supersedes the URL range", async ({ context, extensionId }) => {
+  const page = await context.newPage();
+  await page.goto(BLOB_URL + "#L4-L7", { waitUntil: "domcontentloaded" });
+  const panel = await openPanel(context, extensionId);
+  const scope = panel.getByRole("combobox", { name: "Analysis scope" });
+  await expect(scope).toHaveValue("line_range");
+  await expect(panel.getByRole("spinbutton", { name: "Start line" })).toHaveValue("4");
+  await page.bringToFront();
+  const overlay = page.locator("textarea#read-only-cursor-text-area[data-testid='read-only-cursor-text-area'][aria-readonly='true']");
+  await expect(overlay).toHaveValue(/def indirect/);
+  const word = page.locator(".react-code-lines .react-file-line").nth(8);
+  await word.scrollIntoViewIfNeeded();
+  const hit = await word.evaluate((row) => {
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const start = node.textContent?.indexOf("indirect") ?? -1;
+      if (start < 0) continue;
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, start + "indirect".length);
+      const rect = range.getBoundingClientRect();
+      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+      return { x, y, target: document.elementFromPoint(x, y)?.id };
+    }
+    throw new Error("Fixture word is missing");
+  });
+  expect(hit.target).toBe("read-only-cursor-text-area");
+  await page.mouse.dblclick(hit.x, hit.y);
+  await expect.poll(() => overlay.evaluate((area: HTMLTextAreaElement) =>
+    area.value.slice(area.selectionStart, area.selectionEnd))).toBe("indirect");
+  await expect(scope).toHaveValue("selection");
+  await expect(panel.getByRole("spinbutton", { name: "Start line" })).toHaveValue("9");
+  await expect(panel.locator(".object-head h2")).toHaveText("indirect");
+  await expect(panel.getByRole("radio", { name: "Token", exact: true })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => overlay.evaluate((area: HTMLTextAreaElement) => area.selectionStart === area.selectionEnd)).toBe(true);
+});
+
 test("prefills a line range from a GitHub URL anchor", async ({ context, extensionId }) => {
   const page = await context.newPage();
   await page.goto(`${BLOB_URL}#L4-L7`, { waitUntil: "domcontentloaded" });
@@ -83,12 +121,13 @@ test("prefills a line range from a GitHub URL anchor", async ({ context, extensi
 
 test("tracks client-side navigation without a reload", async ({ context, extensionId }) => {
   const page = await openGitHubFile(context);
-  await selectToken(page, 4, "calculate");
   await page.evaluate(() => {
     (window as unknown as { __glyphibeSpa: boolean }).__glyphibeSpa = true;
   });
 
   const panel = await openPanel(context, extensionId);
+  await expect(panel.getByRole("combobox", { name: "Analysis scope" })).toBeVisible();
+  await selectToken(page, 4, "calculate");
   await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
 
   // GitHub uses Turbo for client-side navigation; the content script must
@@ -102,7 +141,9 @@ test("tracks client-side navigation without a reload", async ({ context, extensi
       "/styayur/glyphibe/blob/main/tests/fixtures/python/main.py",
     );
   });
-  await expect(panel.locator(".object-head h2")).toBeVisible({ timeout: 60_000 });
+  await expect(panel.getByRole("combobox", { name: "Analysis scope" })).toBeVisible({ timeout: 60_000 });
+  await selectToken(page, 4, "calculate");
+  await expect(panel.locator(".object-head h2")).toHaveText("calculate");
   const soft = await page.evaluate(() => (window as unknown as { __glyphibeSpa?: boolean }).__glyphibeSpa === true);
   expect(soft).toBe(true);
 });
@@ -131,7 +172,7 @@ test("token mode stores the credential outside the DOM and clears it", async ({ 
   test.skip(!token, "Requires GLYPHIBE_TEST_PAT (fine-grained Contents:Read)");
   const page = await openGitHubFile(context);
   const panel = await openPanel(context, extensionId);
-  await expect(panel.locator(".object-head h2")).toBeVisible({ timeout: 60_000 });
+  await expect(panel.getByRole("combobox", { name: "Analysis scope" })).toBeVisible({ timeout: 60_000 });
 
   await panel.getByRole("button", { name: "Settings" }).click();
   await panel.locator('.token-form input[type="password"]').fill(token!);
@@ -263,5 +304,5 @@ test("exhausted anonymous quota surfaces the rate-limit error", async ({ context
 test("settings expose the packaged version", async ({ context, extensionId }) => {
   const panel = await openPanel(context, extensionId);
   await panel.getByRole("button", { name: "Settings" }).click();
-  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.2");
+  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.3");
 });

@@ -37,9 +37,9 @@ export async function fileCacheIdentity(
  * Repository scope is keyed by the immutable full commit SHA. A moving branch
  * name is not cached because it cannot identify one tree.
  */
-export function repositoryCacheIdentity(owner: string, repo: string, revision: string): CacheIdentity | null {
+export function repositoryCacheIdentity(owner: string, repo: string, revision: string, policy?: string): CacheIdentity | null {
   if (!owner || !repo || !isCommitSha(revision)) return null;
-  return { owner, repo, revision, scope: "repo", path: null, contentHash: revision };
+  return { owner, repo, revision, scope: "repo", path: null, contentHash: revision, policy };
 }
 
 export async function bundleCacheIdentity(
@@ -67,16 +67,13 @@ export async function cacheKey(identity: CacheIdentity, account: string | null =
       identity.path ?? "",
       identity.contentHash,
       account ?? "",
+      ...(identity.policy ? [identity.policy] : []),
     ]),
   );
 }
 
 /** Digest over sorted path/source pairs, used to detect a modified stored bundle. */
 export async function bundleDigest(bundle: SourceBundle): Promise<string> {
-  const files = bundle.files
-    .slice()
-    .sort((left, right) => left.path.localeCompare(right.path))
-    .map((file) => `${file.path}\u0000${file.source}`)
-    .join("\u0001");
-  return sha256Hex(`${bundle.repository}\u0000${bundle.revision}\u0001${files}`);
+  const files = bundle.files.slice().sort((left, right) => left.path.localeCompare(right.path));
+  return sha256Hex(JSON.stringify([bundle.repository, bundle.revision, bundle.private, bundle.visibleOnly, bundle.coverage, files]));
 }
