@@ -313,6 +313,32 @@ fn read_node_source(root: &Path, graph: &Graph, id: &str) -> Result<String, Stri
 mod tests {
     use super::*;
     #[test]
+    fn main_window_can_invoke_the_native_file_range_picker() {
+        let manifest: serde_json::Value = serde_json::from_str(include_str!(concat!(
+            env!("OUT_DIR"),
+            "/acl-manifests.json"
+        )))
+        .expect("Tauri generated the application ACL");
+        let capabilities: serde_json::Value =
+            serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/capabilities.json")))
+                .expect("Tauri generated the main capability");
+        let permission = "allow-open-learning-range";
+        let command = &manifest["__app-acl__"]["permissions"][permission]["commands"]["allow"];
+        assert_eq!(command, &serde_json::json!(["open_learning_range"]));
+        let main = &capabilities["main"];
+        assert_eq!(main["local"], true);
+        assert_eq!(main["windows"], serde_json::json!(["main"]));
+        assert!(main["remote"].is_null());
+        assert!(
+            main["permissions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|p| p == permission)
+        );
+    }
+
+    #[test]
     fn file_range_opens_without_a_repository_scan() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("example.py");
