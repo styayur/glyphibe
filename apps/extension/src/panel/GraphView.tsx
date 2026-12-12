@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { messages, type Language } from "../shared/i18n";
 import Graph from "graphology";
 import Sigma from "sigma";
 import type { GraphSummary, Projection, ProjectionResult } from "../shared/graph";
 import { project } from "../shared/graph";
+import { graphLabel } from "./reader";
 
 const KIND_COLOURS: Record<string, string> = {
   domain: "#c7d3dd",
@@ -23,11 +25,13 @@ export interface GraphViewProps {
   focusId: string | null;
   mode: Projection;
   onSelect: (id: string) => void;
+  language: Language;
   height?: number;
 }
 
-export function GraphView({ summary, focusId, mode, onSelect, height = 260 }: GraphViewProps) {
+export function GraphView({ summary, focusId, mode, onSelect, language, height = 260 }: GraphViewProps) {
   const container = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
   const projection = useRef<ProjectionResult | null>(null);
 
   useEffect(() => {
@@ -35,11 +39,16 @@ export function GraphView({ summary, focusId, mode, onSelect, height = 260 }: Gr
     const projected = project(summary, focusId, mode);
     projection.current = projected;
     const graph = new Graph({ multi: true });
+    const labelColor = getComputedStyle(container.current).color;
     for (const node of projected.nodes) {
+      const label = graphLabel(summary.nodes[node.id], language);
       graph.addNode(node.id, {
         x: node.x,
         y: node.y,
-        label: node.label,
+        // Long paths should not force the entire graph into a few pixels.
+        label: label.length > 18 ? Array.from(label).slice(0, 17).join("") + "…" : label,
+        labelSize: 12,
+        labelColor,
         size: node.size,
         color: KIND_COLOURS[node.kind] ?? "#c7d3dd",
         kind: node.kind,
@@ -52,20 +61,34 @@ export function GraphView({ summary, focusId, mode, onSelect, height = 260 }: Gr
         size: edge.relation === "calls" ? 1.4 : 0.8,
       });
     }
-    const renderer = new Sigma(graph, container.current, {
-      settings: {
-        renderLabels: true,
-        labelRenderedSizeThreshold: 6,
-        labelDensity: 0.35,
-        allowInvalidContainer: true,
-      },
-    });
+    let renderer: Sigma;
+    try {
+      renderer = new Sigma(graph, container.current, {
+        settings: {
+          itemSizesReference: "screen",
+          autoRescaleContent: "nodes",
+          stagePadding: 22,
+          renderLabels: true,
+          labelRenderedSizeThreshold: 5,
+          labelDensity: 0.35,
+          allowInvalidContainer: true,
+        },
+      });
+      setFailed(false);
+    } catch {
+      setFailed(true);
+      return;
+    }
     renderer.on("clickNode", ({ node }) => onSelect(node));
     void renderer.getCamera().reset({ duration: 250 });
     return () => renderer.kill();
-  }, [summary, focusId, mode, onSelect]);
+  }, [summary, focusId, mode, onSelect, language]);
 
   return (
-    <div className="graph-view" ref={container} style={{ height }} role="img" aria-label="relationship graph" />
+    <>
+      {failed && <p role="alert" className="warning">{messages[language].unavailable}</p>}
+      <div className="graph-view" ref={container} style={{ height: failed ? 0 : height }} role="img"
+        aria-label={messages[language].graph} />
+    </>
   );
 }

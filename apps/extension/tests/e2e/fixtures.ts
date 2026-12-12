@@ -117,3 +117,20 @@ export async function selectLines(
   }
   throw new Error("could not keep a code selection on the GitHub page");
 }
+
+export async function openRange(panel: import("@playwright/test").Page) {
+  const entry = panel.locator(".range-entry");
+  await expect(entry).toBeVisible();
+  if (!(await entry.evaluate((el) => el.hasAttribute("open")))) await entry.locator("summary").click();
+}
+
+export async function explore(panel: import("@playwright/test").Page, intent: "structure" | "trace" | "impact" | "learn" | "graph" | "repository") {
+  const entry = panel.locator(".explore");
+  await expect(entry).toBeVisible();
+  if (!(await entry.evaluate((el) => el.hasAttribute("open")))) await entry.locator("summary").click();
+  await entry.locator(`[data-intent="${intent}"]`).click();
+}
+
+export async function information(panel: import("@playwright/test").Page) {
+  await panel.getByRole("button", { name: "Information and settings" }).click();
+}

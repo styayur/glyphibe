@@ -36,8 +36,12 @@ function load(): Promise<GbExports> {
     const url = new URL("kernel.wasm", self.location.href).href;
     const response = await fetch(url);
     if (!response.ok) throw new Error(`kernel fetch failed: ${response.status}`);
-    const bytes = await response.arrayBuffer();
-    const { instance } = await WebAssembly.instantiate(bytes, {});
+    // Let Chrome compile the packaged module while it reads the local resource.
+    // Some unpacked extension hosts serve binary resources as octet-stream.
+    const mime = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+    const { instance } = mime === "application/wasm"
+      ? await WebAssembly.instantiateStreaming(response, {})
+      : await WebAssembly.instantiate(await response.arrayBuffer(), {});
     wasm = instance.exports as unknown as GbExports;
     return wasm;
   })();
@@ -66,6 +70,10 @@ function call(method: string, payload: unknown): unknown {
   if (!envelope.ok) throw new Error(envelope.error ?? "kernel call failed");
   return envelope.data;
 }
+
+// Workers are created on demand. Start reading the local module immediately.
+// The first request awaits the same promise and reports any startup error.
+void load().catch(() => {});
 
 self.onmessage = async (event: MessageEvent<KernelRequest>) => {
   const { id, method, payload } = event.data;

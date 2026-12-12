@@ -140,10 +140,10 @@ export interface Impact {
 
 export interface ConceptRecord {
   id: string;
-  term: { en: string; zh: string };
-  definition: { en: string; zh: string };
-  syntax?: string[];
-  related?: string[];
+  label: { en: string; zh: string };
+  description: { en: string; zh: string };
+  terms: string[];
+  prerequisites: string[];
 }
 
 export interface IndexedGraph {

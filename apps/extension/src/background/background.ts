@@ -171,8 +171,9 @@ async function github(path: string, init: RequestInit = {}, accept = "applicatio
   throw new GitHubError(FAILURE("network", `GitHub responded with ${response.status}`));
 }
 
-async function validateToken(token: string): Promise<TokenState> {
+async function validateToken(token: string, signal?: AbortSignal): Promise<TokenState> {
   const response = await fetch(`${API}/user`, {
+    signal,
     headers: {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${token}`,
@@ -476,7 +477,9 @@ async function* repositoryBatches(
 function connectRepository(port: chrome.runtime.Port): void {
   let stream: ReturnType<typeof repositoryBatches> | null = null;
   const controller = new AbortController();
-  const generation = authority.generation;
+  // Bind once at connection time, after any session restoration. A later
+  // account switch must invalidate this port, even before its first batch.
+  const origin = initialized.then((ok) => ok ? authority.generation : null);
   let pending = false;
   port.onDisconnect.addListener(() => {
     controller.abort();
@@ -486,6 +489,9 @@ function connectRepository(port: chrome.runtime.Port): void {
     if (pending) return;
     pending = true;
     try {
+      const generation = await origin;
+      if (!generation) throw new Error("Session initialization failed");
+      controller.signal.throwIfAborted();
       if (message.context && !stream) stream = repositoryBatches(message.context, controller.signal, Boolean(message.includeExternal));
       if (!stream) throw new Error("No source session");
       authority.require(generation);
@@ -669,6 +675,12 @@ async function activeContext(): Promise<GitHubContext | null> {  const [tab] = a
 }
 
 async function handle(request: PanelRequest): Promise<unknown> {
+  // Listeners must register synchronously. State-dependent messages wait for
+  // the original settings, credential and private cache cleanup first.
+  if (request.type !== "context/request" && request.type !== "context/highlight" &&
+    !(await initialized)) {
+    throw new GitHubError(FAILURE("internal", "Session initialization failed"));
+  }
   switch (request.type) {
     case "context/request":
       return { context: await activeContext() };
@@ -785,22 +797,22 @@ chrome.tabs.onRemoved.addListener((tabId) => state.contexts.delete(tabId));
 // ---------- startup ----------
 
 async function startup(): Promise<void> {
-  await loadSettings();
-  if (!state.settings.persistentCache) await purgePrivateCache().catch(() => undefined);
-  await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
-  await chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).catch(() => {});
-  const stored = await sessionArea().get("token");
+  const [stored] = await Promise.all([
+    sessionArea().setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).then(() => sessionArea().get("token")),
+    loadSettings(),
+    chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {}),
+  ]);
   if (typeof stored.token === "string" && stored.token) {
     try {
-      state.token = await validateToken(stored.token);
+      state.token = await validateToken(stored.token, AbortSignal.timeout(15_000));
       authority.rotate();
-      broadcast({ type: "auth", status: authStatus() });
     } catch {
       await persistToken(null);
     }
   }
-  // Without a verified account, protected persistent data must not stay usable.
-  if (!state.token) await purgePrivateCache();
+  if (!state.settings.persistentCache || !state.token) await purgePrivateCache();
+  if (state.token) broadcast({ type: "auth", status: authStatus() });
 }
 
-void startup();
+// Convert rejection to a closed gate even when the worker wakes without a panel.
+const initialized = startup().then(() => true, () => false);

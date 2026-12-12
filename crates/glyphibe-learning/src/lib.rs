@@ -4,6 +4,8 @@
 //! The engine keeps syntax caches for files a person actually reads. Tokens,
 //! statements and flow edges never enter the repository graph.
 mod explain;
+mod references;
+pub use references::LocalReference;
 mod scope;
 
 use anyhow::{Context, Result, bail};
@@ -15,7 +17,7 @@ use glyphibe_core::{
 };
 use glyphibe_parser::{
     LearningOptions, LearningSyntax, RangeOptions, SymbolResolver, config_language,
-    learning_capabilities, parse_learning_file_with, parse_learning_flow, supported_language,
+    learning_capabilities, parse_learning_file_with, supported_language,
 };
 use scope::RangeCacheKey;
 use serde::{Deserialize, Serialize};
@@ -191,7 +193,7 @@ pub struct LearningEngine {
     focused: BTreeMap<String, RangeOptions>,
     range_cache: BTreeMap<RangeCacheKey, RangeAnalysis>,
     last_range_cache_hit: bool,
-    flow_ready: BTreeSet<String>,
+    overview_only: BTreeSet<String>,
     graph: GraphIndex,
 }
 
@@ -216,7 +218,7 @@ impl LearningEngine {
             focused: BTreeMap::new(),
             range_cache: BTreeMap::new(),
             last_range_cache_hit: false,
-            flow_ready: BTreeSet::new(),
+            overview_only: BTreeSet::new(),
             graph: GraphIndex::build(graph),
         };
         for source in sources {
@@ -290,13 +292,13 @@ impl LearningEngine {
             self.full_views.clear();
             self.focused.clear();
             self.range_cache.clear();
-            self.flow_ready.clear();
+            self.overview_only.clear();
         }
         self.syntax.remove(&value.path);
         self.focused.remove(&value.path);
         self.cache.remove(&value.path);
         self.full_views.remove(&value.path);
-        self.flow_ready.remove(&value.path);
+        self.overview_only.remove(&value.path);
         self.range_cache.retain(|key, _| key.path != value.path);
         self.sources.insert(
             value.path,
@@ -371,19 +373,12 @@ impl LearningEngine {
             self.full_views.remove(&oldest);
             self.focused.remove(&oldest);
             self.syntax.remove(&oldest);
-            self.flow_ready.remove(&oldest);
+            self.overview_only.remove(&oldest);
             self.range_cache.retain(|key, _| key.path != oldest);
         }
     }
 
-    fn ensure_range(&mut self, path: &str, options: RangeOptions) -> Result<()> {
-        if config_language(path).is_some() {
-            return self.ensure_file(path);
-        }
-        if self.focused.get(path) == Some(&options) {
-            return Ok(());
-        }
-        self.reserve_file(path);
+    fn ensure_syntax(&mut self, path: &str) -> Result<()> {
         if !self.syntax.contains_key(path) {
             let loaded = self.sources.get(path).context("source is not available")?;
             if self.syntax.len() >= 4
@@ -394,6 +389,18 @@ impl LearningEngine {
             let syntax = LearningSyntax::parse(loaded.source.clone(), loaded.snapshot.clone())?;
             self.syntax.insert(path.to_owned(), syntax);
         }
+        Ok(())
+    }
+
+    fn ensure_range(&mut self, path: &str, options: RangeOptions) -> Result<()> {
+        if config_language(path).is_some() {
+            return self.ensure_file(path);
+        }
+        if self.syntax.contains_key(path) && self.focused.get(path) == Some(&options) {
+            return Ok(());
+        }
+        self.reserve_file(path);
+        self.ensure_syntax(path)?;
         let file = self.syntax[path].extract(&self.resolver, options)?;
         if !self.focused.contains_key(path)
             && let Some(full) = self.cache.remove(path)
@@ -402,12 +409,12 @@ impl LearningEngine {
                 && let Some(old) = self.full_views.keys().next().cloned()
             {
                 self.full_views.remove(&old);
+                self.overview_only.remove(&old);
             }
             self.full_views.insert(path.to_owned(), full);
         }
         self.cache.insert(path.to_owned(), file);
         self.focused.insert(path.to_owned(), options);
-        self.flow_ready.remove(path);
         Ok(())
     }
 
@@ -434,11 +441,7 @@ impl LearningEngine {
         self.ensure_anchor_snapshot(anchor)?;
         let path = &anchor.snapshot.path;
         if matches!(anchor.scale, Scale::File | Scale::Architecture) {
-            self.ensure_file(path)?;
-            if flow {
-                self.ensure_flow(path)?;
-            }
-            return Ok(());
+            return self.ensure_file_view(path, true);
         }
         let first_line = anchor.primary.start_line;
         let last_line = anchor
@@ -446,12 +449,15 @@ impl LearningEngine {
             .end_line
             .min(self.sources[path].snapshot.line_count);
         let flow = flow && anchor.scale == Scale::Block;
-        if self.focused.get(path).is_some_and(|options| {
-            options.bytes.is_none()
-                && options.first_line <= first_line
-                && options.last_line >= last_line
-                && (!flow || options.include_control_flow)
-        }) {
+        if self.syntax.contains_key(path)
+            && self.focused.get(path).is_some_and(|options| {
+                (options.bytes.is_none()
+                    || options.bytes == Some((anchor.primary.start_byte, anchor.primary.end_byte)))
+                    && options.first_line <= first_line
+                    && options.last_line >= last_line
+                    && (!flow || options.include_control_flow)
+            })
+        {
             return Ok(());
         }
         self.ensure_range(
@@ -472,23 +478,42 @@ impl LearningEngine {
     }
 
     fn ensure_file(&mut self, path: &str) -> Result<()> {
+        self.ensure_file_view(path, false)
+    }
+
+    fn ensure_file_view(&mut self, path: &str, overview: bool) -> Result<()> {
         let loaded = self
             .sources
             .get(path)
-            .with_context(|| format!("file {path} is not loaded in this session"))?
+            .context("source is not available")?
             .clone();
-        if let Some(cached) = self.cache.get(path)
-            && !self.focused.contains_key(path)
-            && cached.snapshot.content_hash == loaded.snapshot.content_hash
-        {
-            return Ok(());
+        let is_code = config_language(path).is_none();
+        if overview && is_code {
+            self.ensure_syntax(path)?;
         }
-        if let Some(full) = self.full_views.remove(path) {
-            if !full.control_flow.is_empty() {
-                self.flow_ready.insert(path.to_owned());
+        // An explicit full-file or ID query may upgrade a cached outline. Never
+        // treat an outline as a full semantic index.
+        if overview || !self.overview_only.contains(path) {
+            if self.cache.contains_key(path) && !self.focused.contains_key(path) {
+                return Ok(());
             }
-            self.cache.insert(path.to_owned(), full);
+            if let Some(full) = self.full_views.remove(path) {
+                self.cache.insert(path.to_owned(), full);
+                self.focused.remove(path);
+                return Ok(());
+            }
+        }
+        self.full_views.remove(path);
+        self.reserve_file(path);
+        if overview {
+            let file = if is_code {
+                self.syntax[path].overview(&self.resolver)
+            } else {
+                glyphibe_parser::toml_overview(&loaded.source, &loaded.snapshot)?
+            };
+            self.cache.insert(path.to_owned(), file);
             self.focused.remove(path);
+            self.overview_only.insert(path.to_owned());
             return Ok(());
         }
         let file = parse_learning_file_with(
@@ -502,42 +527,9 @@ impl LearningEngine {
                 include_control_flow: false,
             },
         )?;
-        self.reserve_file(path);
         self.focused.remove(path);
-        self.flow_ready.remove(path);
+        self.overview_only.remove(path);
         self.cache.insert(path.to_owned(), file);
-        Ok(())
-    }
-
-    /// Control flow is built only when mechanism/design depth needs it.
-    fn ensure_flow(&mut self, path: &str) -> Result<()> {
-        if self.flow_ready.contains(path) {
-            return Ok(());
-        }
-        let Some(file) = self.cache.get(path) else {
-            bail!("file {path} has no learning index");
-        };
-        if file.language == "toml" {
-            self.flow_ready.insert(path.to_owned());
-            return Ok(());
-        }
-        let loaded = self
-            .sources
-            .get(path)
-            .with_context(|| format!("file {path} is not loaded in this session"))?
-            .clone();
-        let flow = parse_learning_flow(
-            &self.repository,
-            &self.revision,
-            path,
-            &loaded.source,
-            &self.resolver,
-            Some(loaded.snapshot),
-        )?;
-        if let Some(file) = self.cache.get_mut(path) {
-            file.control_flow = flow;
-        }
-        self.flow_ready.insert(path.to_owned());
         Ok(())
     }
 
@@ -549,7 +541,12 @@ impl LearningEngine {
 
     pub fn inspect(&mut self, request: TargetRequest) -> Result<LearningAnchor> {
         let scale = request.scale.unwrap_or(Scale::Line);
-        if let Some(line) = request.line
+        if matches!(scale, Scale::File | Scale::Architecture)
+            && request.token_id.is_none()
+            && request.block_id.is_none()
+        {
+            self.ensure_file_view(&request.path, true)?;
+        } else if let Some(line) = request.line
             && !matches!(scale, Scale::File | Scale::Architecture)
         {
             let line_count = self
@@ -637,7 +634,27 @@ impl LearningEngine {
         let source = &self.sources[&snapshot.path];
         if source.line_span(line).is_some() {
             if scale == Scale::Line {
-                return Ok(self.line_anchor(file, line));
+                let mut anchor = self.line_anchor(file, line);
+                if let Some(end) = request.end_line.filter(|&end| end > line) {
+                    if end > snapshot.line_count
+                        || (!snapshot.complete && !(line..=end).all(|n| snapshot.observed(n)))
+                    {
+                        bail!("the requested range was not observed in this snapshot");
+                    }
+                    let last = source.line_span(end).context("end line is absent")?;
+                    anchor.primary.end_line = end;
+                    anchor.primary.end_column = last.end_column;
+                    anchor.primary.end_byte = last.end_byte;
+                    anchor.id = anchor_id(Scale::Line, &anchor.snapshot, &format!("{line}-{end}"));
+                    anchor.statement_ids = file
+                        .statements
+                        .iter()
+                        .filter(|s| s.span.start_line <= end && s.span.end_line >= line)
+                        .take(MAX_PROJECTED)
+                        .map(|s| s.id.clone())
+                        .collect();
+                }
+                return Ok(anchor);
             }
             if scale == Scale::Block {
                 if let Some(block) = block_at(
@@ -946,6 +963,9 @@ impl LearningEngine {
         self.ensure_anchor_snapshot(&request.anchor)?;
         let path = request.anchor.snapshot.path.clone();
         if matches!(request.target, Scale::File | Scale::Architecture) {
+            self.ensure_file_view(&path, true)?;
+        } else if matches!(request.anchor.scale, Scale::File | Scale::Architecture) {
+            // A projection into the file explicitly requests smaller objects.
             self.ensure_file(&path)?;
         } else {
             self.ensure_anchor_view(&request.anchor, false)?;
@@ -1124,6 +1144,8 @@ impl LearningEngine {
                 {
                     if !token.is_declaration
                         && let Some(symbol) = &token.symbol
+                        && symbol.resolved
+                        && symbol.span.is_some()
                     {
                         related.push(RelatedObject {
                             scale: Scale::Token,
@@ -1150,31 +1172,34 @@ impl LearningEngine {
                 }
             }
             Scale::Line => {
-                if let Some(statement) = anchor
-                    .statement_ids
-                    .first()
-                    .and_then(|id| file.statements.iter().find(|statement| &statement.id == id))
-                {
+                for statement in file.statements.iter().filter(|s| {
+                    s.span.start_line <= anchor.primary.end_line
+                        && s.span.end_line >= anchor.primary.start_line
+                }) {
                     for call in &statement.calls {
-                        related.push(RelatedObject {
-                            scale: Scale::Block,
-                            id: call
-                                .target
-                                .as_ref()
-                                .map(|target| target.id.clone())
-                                .unwrap_or_else(|| {
-                                    anchor_id(
-                                        Scale::Block,
-                                        &anchor.snapshot,
-                                        &call.span.start_byte.to_string(),
-                                    )
-                                }),
-                            label: format!("call {}", call.name),
-                            span: Some(call.span.clone()),
-                            relation: RelatedRelation::CallTarget,
-                            evidence: EvidenceKind::Inferred,
-                            note: call.note.clone(),
-                        });
+                        if related.len() == MAX_RELATED {
+                            break;
+                        }
+                        // Call syntax is a navigable part. Only the resolved
+                        // destination, never the use site, is a call target.
+                        if let Some(target) = call
+                            .target
+                            .as_ref()
+                            .filter(|t| t.resolved && t.span.is_some())
+                        {
+                            related.push(RelatedObject {
+                                scale: Scale::Block,
+                                id: target.id.clone(),
+                                label: format!("call {}", call.name),
+                                span: target.span.clone(),
+                                relation: RelatedRelation::CallTarget,
+                                evidence: EvidenceKind::Inferred,
+                                note: call.note.clone(),
+                            });
+                        }
+                    }
+                    if related.len() == MAX_RELATED {
+                        break;
                     }
                 }
             }
@@ -1182,7 +1207,11 @@ impl LearningEngine {
                 for id in &anchor.block_ids {
                     if let Some(block) = file.blocks.iter().find(|block| &block.id == id) {
                         for call in &block.calls {
-                            if let Some(target) = &call.target {
+                            if let Some(target) = call
+                                .target
+                                .as_ref()
+                                .filter(|t| t.resolved && t.span.is_some())
+                            {
                                 related.push(RelatedObject {
                                     scale: Scale::Block,
                                     id: target.id.clone(),
@@ -1414,7 +1443,7 @@ pub fn symbol_scale(kind: SymbolKind) -> Scale {
 }
 
 pub fn knowledge_refs(ids: &[String], language: &str) -> Vec<KnowledgeRef> {
-    let registry = glyphibe_knowledge::registry();
+    let registry = glyphibe_knowledge::bundled();
     let mut seen = BTreeSet::new();
     ids.iter()
         .filter_map(|id| registry.get(id))
@@ -1424,8 +1453,12 @@ pub fn knowledge_refs(ids: &[String], language: &str) -> Vec<KnowledgeRef> {
             label: concept.label.text(language).to_owned(),
             description: concept.description.text(language).to_owned(),
             prerequisites: concept.prerequisites.clone(),
-            evidence: "Bundled original knowledge entry; syntax association only, not a claim about this program's runtime behavior."
-                .into(),
+            evidence: if language.starts_with("zh") {
+                "内置原创知识条目。关联依据是语法，无法据此确定运行行为。"
+            } else {
+                "Bundled original knowledge entry. Syntax alone cannot establish runtime behavior."
+            }
+            .into(),
         })
         .collect()
 }
@@ -1460,6 +1493,48 @@ mod tests {
             }],
         )
         .unwrap()
+    }
+
+    #[test]
+    fn file_reading_avoids_token_statement_and_flow_extraction_even_at_design_depth() {
+        for (path, source) in [
+            ("one.ts", "export function entry(x: number){return x;}\n"),
+            ("settings.toml", "[commands.run]\nargs = [\"a\", \"b\"]\n"),
+        ] {
+            let mut engine = engine(path, source);
+            for scale in [Scale::File, Scale::Architecture] {
+                let anchor = engine
+                    .inspect(TargetRequest {
+                        path: path.into(),
+                        scale: Some(scale),
+                        line: None,
+                        column: None,
+                        end_line: None,
+                        end_column: None,
+                        unit: None,
+                        token_id: None,
+                        block_id: None,
+                    })
+                    .unwrap();
+                let explanation = engine
+                    .explain(ExplainRequest {
+                        anchor,
+                        depth: 4,
+                        language: None,
+                    })
+                    .unwrap();
+                assert_eq!(explanation.scale, scale);
+                let file = engine.file(path).unwrap();
+                assert!(
+                    file.tokens.is_empty()
+                        && file.statements.is_empty()
+                        && file.control_flow.is_empty()
+                );
+                assert!(file.blocks_by_line.is_empty());
+            }
+            engine.ensure_file(path).unwrap();
+            assert!(!engine.file(path).unwrap().tokens.is_empty());
+        }
     }
 
     #[test]

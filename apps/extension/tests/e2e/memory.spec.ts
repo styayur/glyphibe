@@ -2,7 +2,7 @@
 import { writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { expect, test } from "./fixtures";
+import { openRange, explore, expect, test } from "./fixtures";
 import { installProbe } from "./probe";
 
 test("samples retained learning state across 20,000-line range changes and cancellation", async ({ context, extensionId }, info) => {
@@ -43,15 +43,21 @@ test("samples retained learning state across 20,000-line range changes and cance
   const end = panel.getByRole("spinbutton", { name: "End line" });
   for (let i = 0; i < 128; i++) {
     const line = 1 + (i % 80) * 121;
+    await openRange(panel);
     await start.fill(String(line)); await end.fill(String(line + 1));
     await panel.getByRole("button", { name: "Analyze range" }).click();
     await expect(panel.locator(".meta-row")).toContainText(`large.py:${line}–`);
+    await panel.locator(".evidence summary").click();
     await panel.locator(".source-peek").waitFor();
+    await panel.locator(".evidence summary").click();
     await panel.evaluate(() => window.readLearningStats());
     if ((i + 1) % 32 === 0) samples.push({ requests: i + 2, ...await read(), resident: await residentBytes() });
   }
+  await openRange(panel);
   await panel.getByRole("combobox", { name: "Analysis scope" }).selectOption("file");
   await panel.getByRole("button", { name: "Analyze range" }).click();
+  await expect(panel.locator(".learning-view[data-scale=file]")).toBeVisible();
+  await explore(panel, "graph");
   const cancelGraph = panel.locator(".status").getByRole("button", { name: "Cancel" });
   await cancelGraph.click();
   await expect.poll(() => panel.evaluate(() => window.focusProbe.activeWorkers)).toBeLessThan(2);

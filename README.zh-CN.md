@@ -1,55 +1,34 @@
 # Glyphibe
 
-**每个词法单元、每一行、每个语法块、每个文件、每种架构，都能在你需要的尺度上理解。**
+**理解 AI 为你构建的代码，从一个词到整个系统。**
 
-Glyphibe 是一个用于阅读陌生 GitHub 源码的 Chrome 扩展：选中一个词，先得到
-有证据支撑的词法单元解释，再向外扩展到所在行、语法块、文件与仓库位置。动态
-调用、宏与反射限制、部分页面和未能证明的绑定都会被明确标注，而不是猜测。源码
-分析在本地完成：无模型、无 API Key、无云端、无遥测。
+在 GitHub 上读到一行陌生代码，双击一个词，Glyphibe 就在 Chrome 侧栏中解释它在这里做了什么。想改动一段代码时，可以先找到定义、检查调用方，再决定还需要读哪些文件。
 
-**1.3.3「Focus」** 在打开文件时准备源码快照。有选区或 GitHub 行号锚点时会立即分析，当两者都没有时可输入行范围开始学习。Structure、Trace 和仓库索引由用户主动开启。验证进展见 [Focus 验收记录](docs/development/v1.3.3-acceptance.md)，可下载的正式版本见 [GitHub Releases](https://github.com/styayur/glyphibe/releases)。
-[English](README.md)。
+试试 [Python 示例的第 23 行](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23)。这里把 `value` 交给 `calculate`，用返回值给 `base` 赋值。选中 `calculate`，跳到定义，再切换到「代码块」，就能看到不同条件下可能返回的结果。
+
+**1.3.4「Lucidity」** · [扩展安装](docs/user-guide/browser-extension.md) · [验收记录](docs/development/v1.3.4-acceptance.md) · [正式下载](https://github.com/styayur/glyphibe/releases) · [English](README.md)
+
+![Chrome 原生侧栏与 GitHub 源码](docs/images/lucidity/window.png)
 
 <p>
-<img src="docs/images/extension-explain.png" alt="打包扩展在真实 GitHub 页面解释 calculate 函数" width="24%">
-<img src="docs/images/extension-structure.png" alt="打包扩展 Structure 视图列出函数与源码范围" width="24%">
-<img src="docs/images/native-galaxy.png" alt="实际安装的桌面版 Galaxy，选中函数及其源码" width="24%">
-<img src="docs/images/native-frontier.png" alt="已安装桌面版 Frontier 展示真实的双函数调用邻域" width="24%">
+<img src="docs/images/lucidity/token.png" alt="选词释义" width="31%">
+<img src="docs/images/lucidity/block.png" alt="函数的输入和可能返回值" width="31%">
+<img src="docs/images/lucidity/toml.png" alt="配置表及字段类型" width="31%">
 </p>
 
-前两张截图来自打包后的 v1.3.0 扩展侧边栏文档，运行在真实 GitHub 页面上，展示
-词法单元与 Structure 视图；同一次运行还记录了
-[代码块学习视图](docs/images/extension-block.png)。由于 Chrome 不提供原生侧边栏
-的自动化接口，自动化将该文档作为标签页打开。后两张来自实际安装运行的 Windows
-桌面应用。全部使用本项目原创公开测试夹具。实际执行记录见
-[扩展验收记录](docs/development/extension-acceptance.md)。
+截图来自打包后的 1.3.4 扩展与真实 GitHub 页面。[Chrome 原生侧栏记录及 Focus 对照](docs/development/lucidity-chrome.md)
 
-## 浏览器扩展（主要界面）
+## 顺着问题读下去
 
-- **按选择学习**：在 GitHub 文件中选中词法单元，或在面板输入行范围。面板将请求
-  范围与命名上下文（`enclosing_block`、`import_context`、`referenced_symbol` 等）
-  分开呈现，再按四档深度解释。尺度与缩放控件从词法单元移动到行、语法块、文件和
-  架构，同时保持快照绑定。
-- **范围优先分析**：优先级依次为选择、行范围、所在语法块与显式整文件。GitHub
-  `#L10-L20` 锚点会预填范围；不会自行启动整仓分析。面板显示范围、完整性、缓存
-  命中与已声明的字节预算。
-- **配置文档**：`.codeforge.toml` 以表、键和值呈现。声明中的程序、参数与脚本
-  永不执行；JSON/YAML 仅保留接口，不宣称已支持。
-- **诚实的锚点**：每个锚点都带 `complete`、`partial`、`ambiguous`、`unknown` 或
-  `stale` 状态、精确的一基源码范围与快照内容哈希。部分渲染的 DOM 不会被冒充为
-  完整文件，靠后的渲染范围也不会被重编号为第 1 行。
-- **证据与限制**：解释区分观察到的语法与推断结构，引用源码范围，并披露有界控制流
-  与投影上限。绝不因名称相同而认定两个标识符是同一符号。
-- **Context**：搜索文件或整个仓库，跨文件追踪调用与引用，查看有界图谱、调用链
-  和有方向的修改影响。仓库分析可增量、可取消、可重试，并如实报告覆盖范围。
-- 深/浅/跟随系统主题、中英文界面，侧边栏跟随 GitHub Turbo 导航而无需刷新。
-- **只在本地**：共享 Rust 内核编译为 WebAssembly，在独立 Worker 中运行。无模型、
-  无 API Key、无云端、无遥测，不上传源码；不执行被分析代码，也不安装其依赖。
+- **这段代码做了什么？** 选择一行或多行，查看读取、写入、调用和分段解释。没有选区也可以输入起止行。点「源码」回到 GitHub 对应位置。
+- **这个词是什么意思？** 在「看懂、语法、机制、设计」之间切换，点术语看释义。教学示例和项目源码分开展示。
+- **修改它会影响哪里？** 从词进入代码块，查看静态调用和可能受影响的关系。遇到动态调用、权限问题和不完整页面时，先看限制说明。
+- **接下来读哪个文件？** 文件目录列出声明和导入。架构视图从当前文件的依赖线索开始。只有主动请求时才分析整个仓库，可以取消、重试。
+- **这项配置代表什么？** TOML 视图将字段、类型和所属表放在一起。配置读取程序决定实际行为，声明的命令永不执行。
 
-安装发行包：打开 `chrome://extensions` 启用开发者模式，选择 **Load unpacked**，
-指向解压后的 `Glyphibe-1.3.3-chrome-extension.zip` 文件夹。需要 Chrome 116 或更高。
-安装、令牌、私有仓库、缓存与限制见[扩展指南](docs/user-guide/browser-extension.md)，
-学习流程见[学习指南](docs/user-guide/learning.md)。
+分析在浏览器本地进行，无需模型或 AI 密钥，不上传源码，不记录遥测，也不执行所读代码。支持中英文、浅色、深色和跟随系统。点 ⓘ 修改偏好或查看分析详情。
+
+在 Chrome 116 或更高版本打开 `chrome://extensions`，启用开发者模式，选择 **加载已解压的扩展程序** 并指向解压后的 `Glyphibe-1.3.4-chrome-extension.zip` 文件夹。参阅[学习指南](docs/user-guide/learning.md)和[扩展指南](docs/user-guide/browser-extension.md)。
 
 ## 桌面、CLI 与 MCP
 
@@ -66,13 +45,13 @@ Windows x64 发行文件：
 
 | 文件 | 用途 |
 |---|---|
-| `Glyphibe-1.3.3-chrome-extension.zip` | Chrome/Chromium 扩展，解压加载 |
-| `Glyphibe_1.3.3_x64-setup.exe` | 桌面安装器；安装后启动 Glyphibe |
-| `Glyphibe-1.3.3-windows-x64-portable.zip` | 完整解压后运行 `glyphibe-desktop.exe` |
-| `Glyphibe-1.3.3-windows-x64-cli.zip` | 完整解压后运行 `glyphibe.exe --help`，无需 GUI |
+| `Glyphibe-1.3.4-chrome-extension.zip` | Chrome/Chromium 扩展，解压加载 |
+| `Glyphibe_1.3.4_x64-setup.exe` | 桌面安装器；安装后启动 Glyphibe |
+| `Glyphibe-1.3.4-windows-x64-portable.zip` | 完整解压后运行 `glyphibe-desktop.exe` |
+| `Glyphibe-1.3.4-windows-x64-cli.zip` | 完整解压后运行 `glyphibe.exe --help`，无需 GUI |
 
 保留随附的 `licenses` 目录。单独的 CLI 可执行文件应同时取得
-`Glyphibe-1.3.3-licenses.zip`。桌面程序需要 Microsoft WebView2；CLI 需要
+`Glyphibe-1.3.4-licenses.zip`。桌面程序需要 Microsoft WebView2；CLI 需要
 [Microsoft Visual C++ v14 x64 运行库](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)。
 原生安装包未签名，Windows 可能显示发布者或 SmartScreen 警告。使用
 `Get-FileHash 文件 -Algorithm SHA256` 与发布的 `SHA256SUMS` 比对。平台和安装
@@ -115,13 +94,9 @@ npm run tauri -- dev
 
 ## 第一次使用
 
-1. 打开 GitHub 上受支持的文件，点击 Glyphibe 图标打开侧边栏；选择代码行以定位函数。
-2. 在 **Explain** 中查看证据、源码行号，并用 1–4 切换深度。
-3. **Structure** 搜索并跳转节点，**Trace** 查看有界调用与影响，**Learn** 使用
-   原创双语概念问答。
-4. 选择 **Analyze the whole repository** 获取跨文件上下文，随时 **Cancel** 与
-   **Retry**；覆盖范围和被跳过文件会列出。
-5. 在 **Settings** 中为私有仓库填入只读令牌、查看缓存或清除令牌。私有缓存需主动启用。
+1. 在 GitHub 打开支持的文件，点 Glyphibe 图标。双击一个词，或用 GitHub 行号选择一段代码。
+2. 阅读首句，按需切换尺度和深度。打开源码证据或相关术语。
+3. 在「继续探索」中查找符号、查看依赖和可能影响，或主动分析整个仓库。在「信息与设置」管理私有仓库所需的只读令牌。私有缓存需显式开启。
 
 桌面版：选择 **Open folder**，没有 Git 的普通目录也可以分析。缓存位于应用的
 用户缓存目录。快捷键 Ctrl+K 搜索、Ctrl+O 打开、F 专注、Esc 恢复。浏览器导入

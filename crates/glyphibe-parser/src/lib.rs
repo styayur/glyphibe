@@ -13,6 +13,7 @@ use ignore::WalkBuilder;
 pub use learning_extract::{
     LearningOptions, LearningSyntax, RangeOptions, capabilities as learning_capabilities,
     config_language, parse_learning_file, parse_learning_file_with, parse_learning_flow,
+    toml_overview,
 };
 use serde::{Deserialize, Serialize};
 #[cfg(feature = "fs")]
@@ -29,6 +30,7 @@ use std::{
 };
 #[cfg(feature = "fs")]
 use std::{fs, time::Instant};
+pub use tree_sitter::Node as SyntaxNode;
 use tree_sitter::{Language, Node as Syntax, ParseOptions, Parser, Tree};
 
 /// Bumped when extraction changes; part of range-cache identities.
@@ -302,7 +304,7 @@ fn parse_cached(
     }
     Ok((tree, hash))
 }
-fn span(node: Syntax<'_>, path: &str) -> SourceSpan {
+pub fn span(node: Syntax<'_>, path: &str) -> SourceSpan {
     let start = node.start_position();
     let end = node.end_position();
     SourceSpan {

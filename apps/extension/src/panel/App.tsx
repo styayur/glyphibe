@@ -11,26 +11,26 @@ import type {
 import { buildGraph, type Scope } from "./graph-analysis";
 import { declarationContext, importCandidates } from "./import-source";
 import { loadSource, openLearning } from "./learning-source";
-import type { ConceptRecord, GraphNode, Impact, IndexedGraph } from "../shared/graph";
+import type { ConceptRecord, GraphNode, Impact, IndexedGraph, Projection, SourceSpan } from "../shared/graph";
+import { graphFocus, preferredDepth, readableError, scaleTarget, selectedTarget, spanTarget } from "./reader";
+import type { Direction, Intent, Theme } from "./reader";
 import { indexGraph, nodeAt } from "../shared/graph";
 import type {
   AnalysisScopeKind,
   AnalysisScopeRequest,
   Capabilities,
-  EffectiveRange,
   LearningAnchor,
   LearningExplanation,
   LearningTarget,
   RangeAnalysis,
   RelatedObject,
   Scale,
-  ScaleProjection,
 } from "../shared/learning";
 import type { Language } from "../shared/i18n";
 import { detectLanguage, messages } from "../shared/i18n";
 import { KernelClient } from "./kernel-client";
 import { RequestError, connectPanel, request } from "./api";
-import { Chip, Empty, Section, Spinner } from "./bits";
+import { Empty, Section, Spinner } from "./bits";
 import { LearningView } from "./LearningView";
 import { RangeView } from "./RangeView";
 import { StructureView } from "./StructureView";
@@ -38,9 +38,6 @@ import { TraceView } from "./TraceView";
 import { LearnView } from "./LearnView";
 import { GraphView } from "./GraphView";
 import { Settings } from "./Settings";
-
-type Tab = "explain" | "structure" | "trace" | "learn";
-
 
 interface AnalysisState {
   status: "idle" | "loading" | "ready" | "error";
@@ -57,7 +54,6 @@ interface LearningState {
   status: "idle" | "loading" | "ready" | "error";
   anchor: LearningAnchor | null;
   explanation: LearningExplanation | null;
-  related: RelatedObject[];
   capabilities: Capabilities | null;
   error: string | null;
   notice: string | null;
@@ -78,7 +74,6 @@ const emptyLearning: LearningState = {
   status: "idle",
   anchor: null,
   explanation: null,
-  related: [],
   capabilities: null,
   error: null,
   notice: null,
@@ -92,46 +87,12 @@ function scopeOf(context: GitHubContext): string {
   return context.kind === "file" ? context.path ?? "" : context.url;
 }
 
-function selectionTarget(context: GitHubContext | null): LearningTarget | null {
-  if (!context?.path) return null;
-  if (context.startLine == null) return null;
-  if (context.selectionKind === "anchor" && context.startColumn == null) return { path: context.path, scale: "line", line: context.startLine };
-  if (context.endLine != null && context.endLine > context.startLine) {
-    return { path: context.path, scale: "block", line: context.startLine };
-  }
-  return {
-    path: context.path,
-    scale: "token",
-    line: context.startLine,
-    column: context.startColumn ?? 0,
-    end_line: context.endLine ?? context.startLine,
-    end_column: context.endColumn ?? context.startColumn ?? 0,
-    unit: "utf16_code_unit",
-  };
-}
-
-function pickProjected(projection: ScaleProjection, current: LearningAnchor): LearningAnchor | null {
-  if (projection.anchors.length === 0) return null;
-  const offset = current.primary.start_byte;
-  const containing = projection.anchors.filter(
-    (anchor) =>
-      anchor.primary.path === current.primary.path &&
-      anchor.primary.start_byte <= offset &&
-      offset <= anchor.primary.end_byte,
-  );
-  if (containing.length === 0) return projection.anchors[0];
-  return containing.sort(
-    (left, right) =>
-      left.primary.end_byte - left.primary.start_byte - (right.primary.end_byte - right.primary.start_byte),
-  )[0];
-}
-
 export function App() {
   const [language, setLanguage] = useState<Language>(() => detectLanguage());
   const [context, setContext] = useState<GitHubContext | null>(null);
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [cache, setCache] = useState<CachedRepository[]>([]);
-  const [tab, setTab] = useState<Tab>("explain");
+  const [tab, setTab] = useState<Intent>("explain");
   const [scope, setScope] = useState<Scope | null>(null);
   const [includeExternal, setIncludeExternal] = useState(false);
   const [sourceStatus, setSourceStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -139,27 +100,32 @@ export function App() {
   const [sourceAttempt, setSourceAttempt] = useState(0);
   const [repositoryIndexStatus, setRepositoryIndexStatus] = useState<"idle" | "indexing" | "partial" | "ready">("idle");
   const [analysis, setAnalysis] = useState<AnalysisState>(emptyAnalysis);
-  const [pendingScale, setPendingScale] = useState<{ target: Scale; anchor: LearningAnchor } | null>(null);
+  const [theme, setTheme] = useState<Theme>("system");
+  const [preferencesReady, setPreferencesReady] = useState(false);
+  const [rangeOpen, setRangeOpen] = useState(true);
+  const origin = useRef<LearningTarget | null>(null);
   const [selectedExtra, setSelectedExtra] = useState<GraphNode | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [learning, setLearning] = useState<LearningState>(emptyLearning);
-  const [depth, setDepth] = useState(2);
+  const [depth, setDepth] = useState(1);
   const [showGraph, setShowGraph] = useState(false);
+  const [graphMode, setGraphMode] = useState<Projection>("frontier");
   const [impact, setImpact] = useState<Impact | null>(null);
   const [direction, setDirection] = useState<"upstream" | "downstream" | "both">("upstream");
   const [hops, setHops] = useState(2);
   const [traceLoading, setTraceLoading] = useState(false);
+  const [traceError, setTraceError] = useState(false);
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<GraphNode[]>([]);
   const [searching, setSearching] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [conceptQuery, setConceptQuery] = useState("");
   const [conceptResults, setConceptResults] = useState<ConceptRecord[]>([]);
-  const [conceptMatches, setConceptMatches] = useState<ConceptRecord[]>([]);
   const [learningPath, setLearningPath] = useState<{ path: string[]; concepts: ConceptRecord[] }>({ path: [], concepts: [] });
+  const [sessionFailed, setSessionFailed] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
-  const [version, setVersion] = useState("1.2.0");
+  const [version, setVersion] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [rangeScope, setRangeScope] = useState<AnalysisScopeKind>("selection");
   const [rangeStart, setRangeStart] = useState("");
@@ -169,8 +135,8 @@ export function App() {
   const [rangeError, setRangeError] = useState<string | null>(null);
   const [rangeElapsedMs, setRangeElapsedMs] = useState<number | null>(null);
 
-  const kernel = useRef(new KernelClient()).current;
-  const graphKernel = useRef(new KernelClient()).current;
+  const [kernel] = useState(() => new KernelClient());
+  const [graphKernel] = useState(() => new KernelClient());
   const selectedKernel = useRef(kernel);
   const sourceBundle = useRef<SourceBundle | null>(null);
   const graphJob = useRef<AbortController | null>(null);
@@ -211,28 +177,13 @@ export function App() {
           language: nextLanguage ?? languageRef.current,
         });
         if (sequence !== learnSequence.current) return;
-        setLearning({ status: "ready", anchor, explanation, related: [], capabilities: null, error: null, notice: null });
-        const [related, capabilities] = await Promise.allSettled([
-          selectedKernel.current.call<RelatedObject[]>("learning/related", { anchor }),
-          selectedKernel.current.call<Capabilities>("learning/capabilities", { path: anchor.snapshot.path }),
-        ]);
-        if (sequence !== learnSequence.current) return;
-        setLearning({
-          status: "ready",
-          anchor,
-          explanation,
-          related: related.status === "fulfilled" ? related.value : [],
-          capabilities: capabilities.status === "fulfilled" ? capabilities.value : null,
-          error: null,
-          notice: null,
-        });
+        setLearning({ status: "ready", anchor, explanation, capabilities: null, error: null, notice: null });
       } catch (error) {
         if (sequence !== learnSequence.current) return;
         setLearning({
           status: "error",
           anchor,
           explanation: null,
-          related: [],
           capabilities: null,
           error: error instanceof Error ? error.message : t.learningError,
           notice: null,
@@ -247,14 +198,19 @@ export function App() {
       const sequence = ++learnSequence.current;
       setLearning((state) => ({ ...state, status: "loading", explanation: null, error: null, notice: null }));
       try {
-        const anchor = await selectedKernel.current.call<LearningAnchor>("learning/inspect", target);
+        let anchor = await selectedKernel.current.call<LearningAnchor>("learning/inspect", target);
         if (sequence !== learnSequence.current) return;
+        // Several tokens selected on one line describe a statement, not a single word.
+        if (target.scale === "token" && target.end_column != null && anchor.candidates.length > 0) {
+          anchor = await selectedKernel.current.call<LearningAnchor>("learning/inspect",
+            { path: target.path, line: target.line, scale: "line" });
+          if (sequence !== learnSequence.current) return;
+        }
         anchorRef.current = anchor;
         setLearning({
           status: "loading",
           anchor,
           explanation: null,
-          related: [],
           capabilities: null,
           error: null,
           notice: null,
@@ -266,7 +222,6 @@ export function App() {
           status: "error",
           anchor: null,
           explanation: null,
-          related: [],
           capabilities: null,
           error: error instanceof Error ? error.message : t.learningError,
           notice: null,
@@ -276,78 +231,16 @@ export function App() {
     [explainAnchor, t.learningError],
   );
 
-  const projectTo = useCallback(
-    async (target: Scale, method: "learning/project" | "learning/zoomIn" | "learning/zoomOut") => {
-      const current = anchorRef.current;
-      if (!current || (method === "learning/project" && target === current.scale)) return;
-      const sequence = ++learnSequence.current;
-      setLearning((state) => ({ ...state, status: "loading", error: null, notice: null }));
-      try {
-        const projection = await selectedKernel.current.call<ScaleProjection>(method, {
-          anchor: current,
-          ...(method === "learning/project" ? { target, limit: 40 } : { limit: 40 }),
-        });
-        if (sequence !== learnSequence.current) return;
-        const next = pickProjected(projection, current);
-        if (!next) {
-          setLearning((state) => ({ ...state, status: "ready", notice: projection.note, error: null }));
-          return;
-        }
-        anchorRef.current = next;
-        await explainAnchor(next, depthRef.current);
-      } catch (error) {
-        if (sequence !== learnSequence.current) return;
-        setLearning((state) => ({
-          ...state,
-          status: "error",
-          error: error instanceof Error ? error.message : t.learningError,
-          notice: null,
-        }));
-      }
-    },
-    [explainAnchor, t.learningError],
-  );
-
-  const changeScale = useCallback(
-    (target: Scale) => {
-      const current = anchorRef.current;
-      if (!current || target === current.scale) return;
-      if (target === "token") {
-        const selected = selectionTarget(contextRef.current);
-        if (
-          selected &&
-          selected.path === current.primary.path &&
-          current.primary.start_line <= (selected.line ?? 0) &&
-          (selected.line ?? 0) <= current.primary.end_line
-        ) {
-          void inspectLearning(selected, depthRef.current);
-          return;
-        }
-      }
-      void projectTo(target, "learning/project");
-    },
-    [inspectLearning, projectTo],
-  );
-
-  const openRelated = useCallback(
-    (object: RelatedObject) => {
-      const span = object.span;
-      if (!span) return;
-      const target: LearningTarget = {
-        path: span.path,
-        scale: object.scale,
-        line: span.start_line,
-      };
-      if (object.scale === "token") {
-        target.column = Math.max(0, span.start_column - 1);
-        target.end_line = span.end_line;
-        target.end_column = Math.max(0, span.end_column - 1);
-        target.unit = "utf8_byte";
-      }
-      void inspectLearning(target, depthRef.current);
-    },
-    [inspectLearning],
-  );
+  const readTarget = useCallback((target: LearningTarget) => {
+    selectedKernel.current = target.path === contextRef.current?.path ? kernel : graphKernel;
+    origin.current = target;
+    setTab("explain");
+    setShowGraph(false);
+    setLearningPath({ path: [], concepts: [] });
+    setConceptQuery("");
+    window.scrollTo(0, 0);
+    void inspectLearning(target, depthRef.current);
+  }, [inspectLearning, kernel, graphKernel]);
 
   const selectNode = useCallback(
     (id: string | null, extra?: GraphNode) => {
@@ -356,13 +249,9 @@ export function App() {
       if (!id) return;
       const node = extra ?? graphRef.current?.summary.nodes[id];
       if (!node?.source?.path) return;
-      selectedKernel.current = node.source.path === contextRef.current?.path ? kernel : graphKernel;
-      void inspectLearning(
-        { path: node.source.path, scale: "block", line: node.source.start_line },
-        depthRef.current,
-      );
+      readTarget(spanTarget(node.source, node.kind === "file" ? "file" : "block"));
     },
-    [inspectLearning, kernel, graphKernel],
+    [readTarget],
   );
 
   const runRangeAnalysis = useCallback(
@@ -375,7 +264,9 @@ export function App() {
       learnSequence.current++;
       selectedKernel.current = kernel;
       setRange(null);
-      setPendingScale(null);
+      origin.current = null;
+      setTab("explain");
+      setShowGraph(false);
       setLearning(emptyLearning);
       const needsLines =
         nextScope === "selection" || nextScope === "line_range" || nextScope === "enclosing_block";
@@ -423,6 +314,14 @@ export function App() {
           if (sequence !== rangeSequence.current) return;
           hasLearningSession.current = true;
         }
+        if (nextScope === "file") {
+          // File outlines use the bounded Rust projection. A whole-file range
+          // would eagerly construct every learning object.
+          setRangeStatus("ready");
+          setRangeOpen(false);
+          readTarget({ path: current.path, scale: "file", line: 1 });
+          return;
+        }
         const result = await kernel.call<RangeAnalysis>("learning/range", analysisRequest);
         if (sequence !== rangeSequence.current) return;
         setRange(result);
@@ -430,22 +329,22 @@ export function App() {
         setRangeElapsedMs(performance.now() - started);
         void request({ type: "context/highlight", url: current.url,
           startLine: result.requested.start_line, endLine: result.requested.end_line }).catch(() => {});
-        const target = nextScope === "selection" ? selectionTarget(current) : {
-          path: current.path, scale: nextScope === "enclosing_block" ? "block" : nextScope === "file" ? "file" : "line",
-          line: result.requested.start_line,
-        } satisfies LearningTarget;
-        if (target && result.document_kind !== "config_document") void inspectLearning(target, depthRef.current);
+        setRangeOpen(false);
+        readTarget(selectedTarget(current, result));
       } catch (error) {
         if (sequence !== rangeSequence.current) return;
         setRangeStatus("error");
         setRangeError(error instanceof Error ? error.message : t.learningError);
       }
     },
-    [kernel, inspectLearning, t.learningError, t.rangeInvalid, t.rangeNoSelection],
+    [kernel, readTarget, t.learningError, t.rangeInvalid, t.rangeNoSelection],
   );
 
   const runAnalysis = useCallback(
     async (target: GitHubContext, nextScope: Scope) => {
+      // The repository action lives below the reader. Bring progress, Cancel,
+      // partial coverage and any authentication failure into the viewport.
+      if (nextScope === "repo") window.scrollTo(0, 0);
       const token = ++generation.current;
       const key = `${contextKey(target)}#${nextScope}`;
       analysisKeyRef.current = key;
@@ -456,9 +355,11 @@ export function App() {
       const started = performance.now();
       setScope(nextScope);
       setAnalysis({ ...emptyAnalysis, key, status: "loading", visibleOnly: nextScope === "file" });
+      setNotice(null);
       setRepositoryIndexStatus(nextScope === "repo" ? "indexing" : "idle");
       setImpact(null);
       setSelectedId(null);
+      setSelectedExtra(null);
       const deadline = setTimeout(() => {
         if (token !== generation.current) return;
         controller.abort();
@@ -476,8 +377,10 @@ export function App() {
           if (token !== generation.current) return;
           const graph = indexGraph(frame.summary);
           const line = target.startLine ?? 1;
-          const node = target.path && nodeAt(graph, target.path, line, target.endLine ?? line);
-          if (node) setSelectedId((id) => id && frame.summary.nodes[id] ? id : node.id);
+          const node = anchorRef.current ? graphFocus(graph, anchorRef.current)
+            : target.path && nodeAt(graph, target.path, line, target.endLine ?? line);
+          if (anchorRef.current) setSelectedId(node ? node.id : null);
+          else if (node) setSelectedId((id) => id && frame.summary.nodes[id] ? id : node.id);
           setAnalysis({ key, status: "ready", graph, bundle: frame.bundle, coverage: frame.bundle.coverage,
             visibleOnly: nextScope === "file", elapsedMs: performance.now() - started, error: null });
           if (nextScope === "repo" && frame.done) setRepositoryIndexStatus(frame.indexComplete ? "ready" : "partial");
@@ -502,27 +405,26 @@ export function App() {
   const chooseScale = useCallback((target: Scale) => {
     const anchor = anchorRef.current;
     if (!anchor || anchor.scale === target) return;
-    if (target === "architecture") {
-      setPendingScale({ target, anchor });
+    // The outline and map are source-only. Graph work requires an explicit
+    // request for dependencies, structure, impact or a drawn graph.
+    void inspectLearning(scaleTarget(anchor, origin.current, target, range), depthRef.current);
+  }, [inspectLearning, range]);
+
+  const openIntent = useCallback((intent: Intent, nextDirection: Direction = "both") => {
+    setTab(intent);
+    setDirection(nextDirection);
+    setImpact(null);
+    setTraceError(false);
+    if (intent === "structure" || intent === "trace" || intent === "impact") {
       ensureGraph();
-      return;
+      const graph = graphRef.current;
+      if (anchorRef.current) {
+        const focus = graph ? graphFocus(graph, anchorRef.current, selectedExtra) : null;
+        setSelectedId(focus?.id ?? null);
+      }
     }
-    if (target === "file") ensureGraph();
-    changeScale(target);
-  }, [changeScale, ensureGraph]);
-
-  useEffect(() => {
-    if (!pendingScale || !analysis.graph || analysis.status !== "ready" || repositoryIndexStatus === "indexing") return;
-    setPendingScale(null);
-    if (anchorRef.current?.id !== pendingScale.anchor.id) return;
-    selectedKernel.current = graphKernel;
-    void inspectLearning({ path: pendingScale.anchor.primary.path, scale: pendingScale.target,
-      line: pendingScale.anchor.primary.start_line }, depthRef.current);
-  }, [pendingScale, analysis.graph, analysis.status, repositoryIndexStatus, graphKernel, inspectLearning]);
-
-  useEffect(() => {
-    if (sourceStatus === "ready" && (tab === "structure" || tab === "trace")) ensureGraph();
-  }, [sourceStatus, tab, ensureGraph]);
+    window.scrollTo(0, 0);
+  }, [ensureGraph, selectedExtra]);
 
   // Context from the service worker: analyze files automatically, show a
   // deliberate entry point for repository pages.
@@ -539,11 +441,11 @@ export function App() {
         setCache(event.entries);
       }
     });
-    void request<{ status: AuthStatus }>({ type: "auth/status" }).then(({ status }) => setAuth(status)).catch(() => {});
+    void request<{ status: AuthStatus }>({ type: "auth/status" })
+      .then(({ status }) => setAuth(status)).catch(() => setSessionFailed(true));
     void request<{ context: GitHubContext | null }>({ type: "context/request" })
       .then(({ context: current }) => { if (!receivedContext) setContext(current); })
       .catch(() => {});
-    void request<{ entries: CachedRepository[] }>({ type: "cache/list" }).then(({ entries }) => setCache(entries)).catch(() => {});
     setVersion(chrome.runtime.getManifest().version);
     return () => port.disconnect();
   }, []);
@@ -555,7 +457,12 @@ export function App() {
     analysisKeyRef.current = null;
     selectedKernel.current = kernel;
     hasLearningSession.current = false;
-    setPendingScale(null);
+    origin.current = null;
+    setRangeOpen(target?.startLine == null);
+    setNotice(null);
+    setSearchResults([]);
+    setQuery("");
+    setLearningPath({ path: [], concepts: [] });
     setSelectedExtra(null);
     setScope(null);
     setTab("explain");
@@ -572,6 +479,9 @@ export function App() {
     setImpact(null);
     if (target?.kind === "file" && account) {
       setSourceStatus("loading");
+      // Overlap local module startup with hashing and retrieving the visible
+      // source. No source is passed to the worker before the generation check.
+      if (target.source) kernel.start();
       void loadSource(target, controller.signal).then(async (bundle) => {
         controller.signal.throwIfAborted();
         if (bundle.private && bundle.sourceGeneration !== account) throw new Error("Source authorization changed");
@@ -635,7 +545,7 @@ export function App() {
   // without requiring repository-wide work.
   useEffect(() => {
     if (
-      sourceStatus !== "ready" || !sourceBundle.current ||
+      !preferencesReady || sourceStatus !== "ready" || !sourceBundle.current ||
       !context?.path ||
       context.startLine == null
     ) {
@@ -659,29 +569,12 @@ export function App() {
       String(context.startLine),
       String(context.endLine ?? context.startLine),
     );
-  }, [sourceStatus, snapshotKey, context, rangeScope, runRangeAnalysis]);
-
-  // Concepts linked by the current learning explanation.
-  useEffect(() => {
-    const terms = learning.explanation?.knowledge.map((concept) => concept.label) ?? [];
-    if (terms.length === 0) {
-      setConceptMatches([]);
-      return;
-    }
-    let cancelled = false;
-    void kernel
-      .call<{ concepts: ConceptRecord[] }>("knowledge/search", { query: terms.join(" ") })
-      .then(({ concepts }) => {
-        if (!cancelled) setConceptMatches(concepts.slice(0, 8));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [learning.explanation, kernel]);
+  }, [preferencesReady, sourceStatus, snapshotKey, context, rangeScope, runRangeAnalysis]);
 
   useEffect(() => {
-    if (tab !== "trace" || !selectedId || analysis.status !== "ready") return;
+    if (tab !== "impact" || !selectedId || analysis.status !== "ready") return;
+    setTraceError(false);
+    setImpact(null);
     let cancelled = false;
     setTraceLoading(true);
     const timer = setTimeout(() => {
@@ -690,7 +583,7 @@ export function App() {
         .then((value) => {
           if (!cancelled) setImpact(value);
         })
-        .catch(() => undefined)
+        .catch(() => { if (!cancelled) setTraceError(true); })
         .finally(() => {
           if (!cancelled) setTraceLoading(false);
         });
@@ -699,7 +592,7 @@ export function App() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [tab, selectedId, direction, hops, analysis.status, graphKernel]);
+  }, [tab, selectedId, direction, hops, analysis.status, analysis.graph, graphKernel]);
 
   useEffect(() => {
     if (!query.trim() || analysis.status !== "ready") {
@@ -723,7 +616,7 @@ export function App() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, analysis.status, graphKernel]);
+  }, [query, analysis.status, analysis.graph, graphKernel]);
 
   useEffect(() => {
     if (!conceptQuery.trim()) {
@@ -745,11 +638,16 @@ export function App() {
     };
   }, [conceptQuery, kernel]);
 
+  const conceptSequence = useRef(0);
   const openConcept = useCallback(
     (id: string) => {
+      const sequence = ++conceptSequence.current;
+      setTab("learn");
+      window.scrollTo(0, 0);
+      setLearningPath({ path: [], concepts: [] });
       void kernel
         .call<{ path: string[]; concepts: ConceptRecord[] }>("knowledge/path", { conceptId: id })
-        .then((value) => setLearningPath(value))
+        .then((value) => { if (sequence === conceptSequence.current) setLearningPath(value); })
         .catch(() => undefined);
     },
     [kernel],
@@ -802,10 +700,14 @@ export function App() {
     }
   };
 
-  const highlightAnchor = useCallback(() => {
-    const anchor = anchorRef.current;
-    if (anchor) revealSpan(anchor.primary.path, anchor.primary.start_line, anchor.primary.end_line);
+  const reveal = useCallback((span: SourceSpan) => {
+    revealSpan(span.path, span.start_line, span.end_line);
   }, [revealSpan]);
+  const openSpan = useCallback((span: SourceSpan, scale: Scale) => {
+    reveal(span);
+    if (span.path !== contextRef.current?.path) return;
+    readTarget(spanTarget(span, scale));
+  }, [reveal, readTarget]);
 
   const saveToken = useCallback((token: string) => {
     setAuthBusy(true);
@@ -839,6 +741,7 @@ export function App() {
     graphJob.current?.abort();
     graphKernel.cancel();
     setRepositoryIndexStatus("idle");
+    setShowGraph(false);
     setNotice(t.cancelled);
     setAnalysis((state) => ({ ...state, status: "idle" }));
   }, [graphKernel, t.cancelled]);
@@ -862,16 +765,41 @@ export function App() {
   );
 
   useEffect(() => {
-    void chrome.storage.local.get("language").then((stored) => {
+    void chrome.storage.local.get(["language", "depth", "theme"]).then((stored) => {
       if (stored.language === "zh" || stored.language === "en") setLanguage(stored.language);
-    });
-    void chrome.storage.local.get("depth").then((stored) => {
-      if (typeof stored.depth === "number" && stored.depth >= 1 && stored.depth <= 4) setDepth(stored.depth);
-    });
+      if (stored.theme === "light" || stored.theme === "dark") setTheme(stored.theme);
+      setDepth(preferredDepth(stored.depth));
+    }).catch(() => undefined).finally(() => setPreferencesReady(true));
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+    document.documentElement.dataset.theme = theme;
+  }, [language, theme]);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    let stale = false;
+    void request<{ entries: CachedRepository[] }>({ type: "cache/list" })
+      .then(({ entries }) => { if (!stale) setCache(entries); })
+      .catch(() => { if (!stale) setCache([]); });
+    return () => { stale = true; };
+  }, [settingsOpen, account]);
+
+  useEffect(() => {
+    const anchor = learning.anchor;
+    if (!settingsOpen || !anchor || learning.capabilities) return;
+    let stale = false;
+    void selectedKernel.current.call<Capabilities>("learning/capabilities", { path: anchor.snapshot.path })
+      .then((capabilities) => {
+        if (!stale) setLearning((old) => old.anchor === anchor ? { ...old, capabilities } : old);
+      }).catch(() => undefined);
+    return () => { stale = true; };
+  }, [settingsOpen, learning.anchor, learning.capabilities]);
 
   const depthChange = useCallback(
     (next: number) => {
+      if (next === depthRef.current) return;
       setDepth(next);
       void chrome.storage.local.set({ depth: next });
       const anchor = anchorRef.current;
@@ -880,82 +808,138 @@ export function App() {
     [explainAnchor],
   );
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
+      if (event.key === "Escape") {
+        if (settingsOpen) setSettingsOpen(false);
+        else if (tab !== "explain") setTab("explain");
+        return;
+      }
+      if (settingsOpen || tab !== "explain" || !learning.anchor ||
+        (event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable]"))) return;
+      if (/^[1-4]$/.test(event.key)) depthChange(Number(event.key));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tab, settingsOpen, depthChange, learning.anchor]);
+
   const expandRepository = useCallback(() => {
     ensureGraph("repo");
     if (contextRef.current?.kind !== "file") setTab("structure");
   }, [ensureGraph]);
 
-  const headerLabel = context?.owner ? `${context.owner}/${context.repo}` : t.appName;
+  const reader = tab === "explain";
+  const hasGraph = analysis.status === "ready" && !!analysis.graph;
+  const graphLoading = analysis.status === "loading" || repositoryIndexStatus === "indexing";
+  const graphLimited = analysis.coverage && !analysis.coverage.complete;
+  const graphBudget = analysis.coverage?.diagnostics.some(({ code }) => code === "budget" || code === "input_truncated");
+  const isConfig = range?.document_kind === "config_document" || context?.language === "toml";
+  const selected = learning.anchor;
+  const headerPath = selected?.primary.path ?? context?.path;
+  const graphFocusId = useMemo(() => selected && analysis.graph ?
+    graphFocus(analysis.graph, selected)?.id ?? null : selectedId, [selected, analysis.graph, selectedId]);
+  const graphAction = () => {
+    if (!showGraph) ensureGraph();
+    setShowGraph((shown) => !shown);
+  };
 
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">
-          <span className="mark" aria-hidden>G</span>
-          <div>
-            <strong>{t.appName}</strong>
-            <span className="breadcrumb">{headerLabel}{context?.path ? ` · ${context.path}` : ""}</span>
-          </div>
-        </div>
-        <div className="top-actions">
-          <button type="button" className="ghost" onClick={() => setSettingsOpen((open) => !open)} aria-label={t.settings}>
-            ⚙
-          </button>
-        </div>
+        <strong>{t.appName}</strong>
+        <span className="breadcrumb" title={context?.owner ? `${context.owner}/${context.repo}/${headerPath ?? ""}` : undefined}>
+          {headerPath ?? context?.repo}
+        </span>
+        <button type="button" className="info" onClick={() => setSettingsOpen(!settingsOpen)}
+          aria-expanded={settingsOpen} aria-label={t.settings} title={t.settings}>
+          {settingsOpen ? "×" : "ⓘ"}
+        </button>
       </header>
 
-      {!context && <Empty>{t.noContext}</Empty>}
-      {context && context.kind !== "file" && !scope && (
+      {sessionFailed && !auth && <p role="alert" className="error-panel">{t.sessionFailed}</p>}
+      {settingsOpen ? (
+        <Settings auth={auth} cache={cache} language={language} version={version} busy={authBusy}
+          error={authError} onLanguage={changeLanguage} onToken={saveToken} onClearToken={clearToken}
+          onPersistent={togglePersistent} onDelete={deleteCache} onPurge={purgeCache} theme={theme}
+          onTheme={(next) => { setTheme(next); void chrome.storage.local.set({ theme: next }); }}>
+          {(range || selected || analysis.coverage || sourceError) && (
+            <RangeView analysis={range} language={language} anchor={selected} explanation={learning.explanation}
+              capabilities={learning.capabilities} elapsed={rangeElapsedMs} graphElapsed={analysis.elapsedMs}
+              coverage={analysis.coverage} errors={[sourceError, analysis.error, rangeError, learning.error, authError]}
+              onReveal={(item) => range && revealSpan(range.snapshot.path, item.start_line, item.end_line)} />
+          )}
+        </Settings>
+      ) : !context ? <Empty>{t.noContext}</Empty> : context.kind !== "file" && !scope ? (
         <div className="landing">
           <Section title={`${context.owner}/${context.repo}`}>
-            <p className="note">{t.notCode}</p>
-            <button type="button" className="primary" onClick={expandRepository}>
-              {t.expandRepo}
-            </button>
+            <p>{t.notCode}</p>
+            <button type="button" className="primary" onClick={expandRepository}>{t.expandRepo}</button>
             <p className="note">{t.expandHint}</p>
           </Section>
         </div>
-      )}
-
-      {context && (context.kind === "file" || scope === "repo") && !settingsOpen && (
-        <>
-          <nav className="tabs" role="tablist">
-            {(["explain", "structure", "trace", "learn"] as Tab[]).map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={tab === value}
-                className={tab === value ? "tab active" : "tab"}
-                onClick={() => { setTab(value); if (value === "structure" || value === "trace") ensureGraph(); }}
-              >
-                {value === "explain" ? t.tabExplain : value === "structure" ? t.tabStructure : value === "trace" ? t.tabTrace : t.tabLearn}
-              </button>
-            ))}
-          </nav>
-
-          <div className="status">
-            {sourceStatus === "loading" && <Spinner label={t.loadingKernel} />}
-            {scope && <Chip>{scope === "repo" ? t.scopeRepo : t.scopeFile}</Chip>}
+      ) : (
+        <main>
+          {!reader && <button className="back link" type="button" onClick={() => openIntent("explain")}>
+            ← {t.back}
+          </button>}
+          {sourceStatus === "loading" && <Spinner label={t.loadingKernel} />}
+          {sourceStatus === "error" && <div className="error-panel" role="alert">
+            <p>{readableError(sourceError ?? t.unavailable, language)}</p>
+            <button type="button" className="ghost" onClick={() => setSourceAttempt((i) => i + 1)}>{t.retry}</button>
+          </div>}
+          {scope && <div className="status">
+            <span>{scope === "repo" ? t.scopeRepo : t.scopeFile}</span>
+            {/* Keep the pointer target before the changing progress count. */}
+            {graphLoading && <button type="button" className="link" onClick={cancel}>{t.cancel}</button>}
+            {graphLoading && <Spinner label={repositoryIndexStatus === "indexing" ? t.indexing : t.analyzing} />}
             {analysis.coverage && <span>{analysis.coverage.analyzedFiles} / {analysis.coverage.requestedFiles} {t.structureFiles}</span>}
-            {analysis.coverage && !analysis.coverage.complete && <Chip tone="warn">{t.partial}</Chip>}
-            {analysis.elapsedMs != null && <span className="timing">{Math.round(analysis.elapsedMs)} ms</span>}
-            {(analysis.status === "loading" || repositoryIndexStatus === "indexing") && <>
-              <Spinner label={repositoryIndexStatus === "indexing" ? t.indexing : t.analyzing} />
-              <button type="button" className="link" onClick={cancel}>{t.cancel}</button>
-            </>}
-          </div>
-          {sourceStatus === "error" && <div className="error-panel"><p>{sourceError}</p>
-            <button type="button" onClick={() => setSourceAttempt((attempt) => attempt + 1)}>{t.retry}</button></div>}
-          {sourceStatus === "ready" && tab === "explain" && (
-            <Section title={t.analysisScope}>
-              <div className="range-controls">
+            {graphLimited && <p role="status" className="warning">
+              {analysis.error && hasGraph ? readableError(analysis.error, language) : graphBudget ? t.budget : t.incomplete}
+            </p>}
+          </div>}
+          {scope && (analysis.status === "idle" || analysis.status === "error") && <div className="error-panel" role="alert">
+            {analysis.error && <p>{readableError(analysis.error, language)}</p>}
+            <button type="button" className="ghost" onClick={() => void runAnalysis(context, scope)}>{t.retry}</button>
+          </div>}
+
+          {reader && <>
+            {sourceStatus === "ready" && !selected && rangeStatus === "idle" && <p>{t.selectCode}</p>}
+            {rangeError && <p role="alert" className="error-text">{readableError(rangeError, language)}</p>}
+            {(rangeStatus === "loading" || learning.status === "loading") &&
+              <div className="actions busy">
+                {rangeStatus === "loading" && <Spinner label={t.analyzing} />}
+                <button type="button" className="link" onClick={() => { invalidateRange(); setRangeOpen(true); }}>{t.cancel}</button>
+              </div>}
+            <LearningView anchor={selected} explanation={learning.explanation}
+              range={range?.snapshot.path === selected?.snapshot.path ? range : null}
+              depth={depth} language={language} loading={learning.status === "loading"}
+              error={learning.error} notice={learning.notice} source={sourceText} onDepth={depthChange}
+              onScale={chooseScale} onOpen={openSpan} onReveal={reveal} onIntent={openIntent} onConcept={openConcept}
+              onReferences={(anchor) => selectedKernel.current.call<RelatedObject[]>("learning/related", { anchor, references: true })}
+              onImport={importedPaths.length ? expandImport : undefined}>
+              {selected?.scale === "architecture" && hasGraph && analysis.graph && (
+                <TraceView mode="map" kernel={graphKernel} summary={analysis.graph.summary}
+                  node={graphFocusId ? analysis.graph.summary.nodes[graphFocusId] : null}
+                  impact={null} loading={false} direction="both" hops={1} language={language}
+                  onDirection={setDirection} onHops={setHops} onSelect={selectNode} />
+              )}
+            </LearningView>
+            {isConfig && !learning.explanation?.presentation && <p className="note">{t.configNotice}</p>}
+            {sourceStatus === "ready" && (
+              <details className="range-entry" open={rangeOpen} onToggle={(event) => setRangeOpen(event.currentTarget.open)}>
+                <summary>{t.lineRange}</summary>
+                <form className="range-controls" onSubmit={(event) => {
+                  event.preventDefault();
+                  if (rangeScope === "repository") { expandRepository(); setTab("structure"); return; }
+                  void runRangeAnalysis(rangeScope, rangeStart, rangeEnd);
+                }}>
                 <select
                   aria-label={t.analysisScope}
                   value={rangeScope}
-                  onChange={(event) => { invalidateRange(); setRangeScope(event.target.value as AnalysisScopeKind); }}
+                  onChange={(event) => { setRangeScope(event.target.value as AnalysisScopeKind); }}
                 >
-                  <option value="selection">{t.scopeSelection}</option>
+                  <option value="selection" disabled={context.startLine == null}>{t.scopeSelection}</option>
                   <option value="line_range">{t.scopeLineRange}</option>
                   <option value="enclosing_block">{t.scopeBlock}</option>
                   <option value="file">{t.scopeCurrentFile}</option>
@@ -970,7 +954,7 @@ export function App() {
                         min={1}
                         value={rangeStart}
                         disabled={rangeScope === "selection"}
-                        onChange={(event) => { invalidateRange(); setRangeStart(event.target.value); }}
+                        onChange={(event) => { setRangeStart(event.target.value); }}
                       />
                     </label>
                     <label>
@@ -980,221 +964,70 @@ export function App() {
                         min={1}
                         value={rangeEnd}
                         disabled={rangeScope === "selection"}
-                        onChange={(event) => { invalidateRange(); setRangeEnd(event.target.value); }}
+                        onChange={(event) => { setRangeEnd(event.target.value); }}
                       />
                     </label>
                   </>
                 )}
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={rangeStatus === "loading"}
-                  onClick={() => {
-                    if (rangeScope === "repository") { expandRepository(); setTab("structure"); return; }
-                    if (rangeScope === "file") ensureGraph();
-                    void runRangeAnalysis(rangeScope, rangeStart, rangeEnd);
-                  }}
-                >
-                  {t.analyzeRange}
-                </button>
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={() => {
-                    if (context.startLine == null || context.selectionKind !== "selection") {
-                      setRangeError(t.rangeNoSelection);
-                      return;
-                    }
-                    setRangeScope("selection");
-                    setRangeStart(String(context.startLine));
-                    setRangeEnd(String(context.endLine ?? context.startLine));
-                    setRangeError(null);
-                    void runRangeAnalysis("selection", String(context.startLine), String(context.endLine ?? context.startLine));
-                  }}
-                >
-                  {t.fillSelection}
-                </button>
+                  <button type="submit" className="primary" disabled={rangeStatus === "loading"}>{t.analyzeRange}</button>
+                </form>
+              </details>
+            )}
+          </>}
+          {tab === "structure" && analysis.graph && hasGraph && (
+            <StructureView summary={analysis.graph.summary} currentPath={context.path} language={language}
+              results={searchResults} searching={searching} query={query} onQuery={setQuery}
+              kernel={graphKernel} onSelect={selectNode} />
+          )}
+          {(tab === "trace" || tab === "impact") && analysis.graph && hasGraph && (
+            <TraceView mode={tab} kernel={graphKernel} summary={analysis.graph.summary} node={selectedNode}
+              impact={impact} loading={traceLoading} error={traceError} direction={direction} hops={hops} language={language}
+              onDirection={setDirection} onHops={setHops} onSelect={selectNode} />
+          )}
+          {tab === "learn" && (
+            <LearnView concepts={learning.explanation?.knowledge ?? []} language={language}
+              path={learningPath.concepts} query={conceptQuery} results={conceptResults}
+              onQuery={setConceptQuery} onConcept={openConcept} />
+          )}
+          {reader && (sourceStatus === "ready" || hasGraph) && (
+            <details className="explore" key={selected?.id ?? "empty"}>
+              <summary>{t.more}</summary>
+              <div className="intent-actions">
+                <button data-intent="structure" onClick={() => openIntent("structure")}>{t.browse}</button>
+                {!isConfig && <>
+                  <button data-intent="trace" onClick={() => openIntent("trace")}>{t.traceRelations}</button>
+                  <button data-intent="impact" onClick={() => openIntent("impact")}>{t.impact}</button>
+                </>}
+                <button data-intent="learn" onClick={() => openIntent("learn")}>{t.termGuide}</button>
+                <button data-intent="graph" onClick={graphAction}>{showGraph ? t.hideGraph : t.showGraph}</button>
+                {scope !== "repo" ? <>
+                  <button data-intent="repository" onClick={expandRepository}>{t.expandRepo}</button>
+                  <label className="toggle"><input type="checkbox" checked={includeExternal}
+                    onChange={(event) => setIncludeExternal(event.target.checked)} />{t.includeExternal}</label>
+                  <p className="note">{t.expandHint}</p>
+                </> : sourceStatus === "ready" &&
+                  <button onClick={() => void runAnalysis(context, "file")}>{t.scopeFile}</button>}
               </div>
-              {rangeError && <p className="note error-text">{rangeError}</p>}
-              {(rangeStatus === "loading" || learning.status === "loading") && <button type="button" className="link" onClick={invalidateRange}>{t.cancel}</button>}
-              {rangeStatus === "ready" && rangeElapsedMs != null && (
-                <span className="timing">
-                  {t.analysisMs} {Math.round(rangeElapsedMs)} ms
-                </span>
-              )}
-              {range && (
-                <RangeView
-                  analysis={range}
-                  language={language}
-                  onReveal={(item: EffectiveRange) =>
-                    revealSpan(context.path ?? "", item.start_line, item.end_line)
-                  }
-                />
-              )}
-            </Section>
+            </details>
           )}
-
-          {analysis.status === "idle" && scope && (
-            <div className="error-panel">
-              <p>{t.selectCode}</p>
-              <button type="button" className="primary" onClick={() => void runAnalysis(context, scope ?? "file")}>
-                {t.retry}
-              </button>
-            </div>
-          )}
-
-          {analysis.status === "error" && (
-            <div className="error-panel">
-              <p>{analysis.error}</p>
-              <button type="button" className="primary" onClick={() => context && void runAnalysis(context, scope ?? "file")}>
-                {t.retry}
-              </button>
-              {scope === "file" && context.source && (
-                <button type="button" className="ghost" onClick={expandRepository}>
-                  {t.expandRepo}
-                </button>
-              )}
-            </div>
-          )}
-
-          {(sourceStatus === "ready" || analysis.graph) && (
-            <>
-              {tab === "explain" && (
-                <>
-                  <LearningView
-                    anchor={learning.anchor}
-                    explanation={learning.explanation}
-                    related={learning.related}
-                    capabilities={learning.capabilities}
-                    depth={depth}
-                    language={language}
-                    loading={learning.status === "loading"}
-                    error={learning.error}
-                    notice={learning.notice}
-                    source={sourceText}
-                    onDepth={depthChange}
-                    onScale={chooseScale}
-                    onZoomIn={() => void projectTo("token", "learning/zoomIn")}
-                    onZoomOut={() => {
-                      const scale = anchorRef.current?.scale;
-                      if (scale === "file") chooseScale("architecture");
-                      else if (scale === "block") chooseScale("file");
-                      else void projectTo("file", "learning/zoomOut");
-                    }}
-                    onRelated={openRelated}
-                    onHighlight={highlightAnchor}
-                  />
-                  <div className="footer-actions">
-                    {importedPaths.length > 0 && <button type="button" className="ghost" onClick={() => void expandImport()}>{t.openImport}</button>}
-                    <button type="button" className="ghost" onClick={() => { if (!showGraph) ensureGraph(); setShowGraph((value) => !value); }}>
-                      {t.showGraph}
-                    </button>
-                    <label><input type="checkbox" checked={includeExternal} onChange={(event) => setIncludeExternal(event.target.checked)} />{t.includeExternal}</label>
-                    {scope !== "repo" ? (
-                      <button type="button" className="ghost" onClick={expandRepository}>
-                        {t.expandRepo}
-                      </button>
-                    ) : (
-                      <button type="button" className="ghost" onClick={() => void runAnalysis(context, "file")}>
-                        {t.scopeFile}
-                      </button>
-                    )}
-                    {learning.anchor && (
-                      <button type="button" className="ghost" onClick={highlightAnchor}>
-                        {t.openOnGithub}
-                      </button>
-                    )}
-                  </div>
-                  {showGraph && analysis.graph && (
-                    <GraphView
-                      summary={analysis.graph.summary}
-                      focusId={selectedId}
-                      mode="frontier"
-                      onSelect={(id) => selectNode(id)}
-                    />
-                  )}
-                  {analysis.graph && analysis.visibleOnly && <p className="note">{t.pageModeNote}</p>}
-                  {analysis.graph && !analysis.visibleOnly && <p className="note">{t.repoModeNote}</p>}
-                  {context.privateView && !auth?.tokenSession && <p className="note">{t.authNeeded}</p>}
-                </>
-              )}
-              {tab === "structure" && analysis.graph && (
-                <StructureView
-                  summary={analysis.graph.summary}
-                  currentPath={context.path}
-                  language={language}
-                  results={searchResults}
-                  searching={searching}
-                  query={query}
-                  onQuery={setQuery}
-                  kernel={graphKernel}
-                  onSelect={selectNode}
-                />
-              )}
-              {tab === "trace" && analysis.graph && (
-                <TraceView
-                  summary={analysis.graph.summary}
-                  node={selectedNode}
-                  impact={impact}
-                  loading={traceLoading}
-                  direction={direction}
-                  hops={hops}
-                  language={language}
-                  onDirection={setDirection}
-                  onHops={setHops}
-                  onSelect={selectNode}
-                />
-              )}
-              {tab === "learn" && (
-                <LearnView
-                  conceptIds={learning.explanation?.knowledge.map((concept) => concept.id) ?? []}
-                  language={language}
-                  concepts={conceptMatches}
-                  path={learningPath.path}
-                  pathConcepts={learningPath.concepts}
-                  query={conceptQuery}
-                  results={conceptResults}
-                  onQuery={setConceptQuery}
-                  onConcept={openConcept}
-                />
-              )}
-              {analysis.coverage && analysis.coverage.diagnostics.length > 0 && (
-                <Section title={t.diagnostics}>
-                  <ul className="diagnostics">
-                    {analysis.coverage.diagnostics.map((diagnostic, index) => (
-                      <li key={`${diagnostic.code}-${index}`}>
-                        <code>{diagnostic.code}</code>
-                        <span>{diagnostic.message}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </Section>
-              )}
-            </>
-          )}
-          {notice && (
-            <button type="button" className="toast" onClick={() => setNotice(null)}>
-              {notice}
-            </button>
-          )}
-        </>
-      )}
-
-      {settingsOpen && (
-        <Settings
-          auth={auth}
-          cache={cache}
-          language={language}
-          version={version}
-          busy={authBusy}
-          error={authError}
-          onLanguage={changeLanguage}
-          onToken={saveToken}
-          onClearToken={clearToken}
-          onPersistent={togglePersistent}
-          onDelete={deleteCache}
-          onPurge={purgeCache}
-        />
+          {reader && showGraph && hasGraph && analysis.graph &&
+            <section className="section">
+              <label className="controls">{t.graphMode}
+                <select value={graphMode} onChange={(event) => setGraphMode(event.target.value as Projection)}>
+                  <option value="frontier">{t.frontier}</option>
+                  <option value="dense">{t.dense}</option>
+                  <option value="cluster">{t.cluster}</option>
+                </select>
+              </label>
+              {graphMode === "cluster" && <p className="note">{t.clusterNote}</p>}
+              <GraphView summary={analysis.graph.summary} focusId={graphMode === "cluster" ? null : graphFocusId ?? null}
+                mode={graphMode} language={language} onSelect={selectNode} />
+            </section>}
+          {context.privateView && !auth?.tokenSession && <p className="warning">{t.authNeeded}</p>}
+          {notice && <button type="button" className="toast" onClick={() => setNotice(null)}>
+            {readableError(notice, language)}
+          </button>}
+        </main>
       )}
     </div>
   );

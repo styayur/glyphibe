@@ -1,64 +1,30 @@
-# Learning from token to architecture
+# Read from a word to the surrounding system
 
-Version 1.3.0 turns the side panel's first tab into a learning surface. Open a
-supported GitHub file, select a word, and the panel explains that word from the
-parsed source snapshot. Then zoom out to the line, block, file or architecture.
+Try [lines 31–35 of the Python example](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L31-L35). The function starts with `result = 0`, loops over `values`, passes the current result and `double(item)` into `h.add`, then returns `result`. The names alone cannot prove what the imported functions do. Follow their definitions to check.
 
-## Reading flow
+| Scale | What to look for |
+| --- | --- |
+| Token | Select `return` for a definition, its use in this function and a separately labeled example. For a resolved name, follow the definition. |
+| Line | Select a calculation. Follow the observed reads, writes and calls. For several lines, check the operations in source order. A longer statement can continue on either side of a line break. |
+| Block | Look for parameters, possible results, conditions and loops. The list describes possible paths. No execution took place. |
+| File | Find top-level declarations, imports and explicit exports. TOML uses tables and fields. Counts refer to the available outline. |
+| Architecture | Follow outgoing module references from the current path. Request wider analysis for more context. A cluster alone cannot establish a business boundary. |
 
-1. Select a token on a GitHub `blob` page. The panel sends the physical line and
-   UTF-16 start/end columns, not a copied string.
-2. The shared kernel finds the token, its role and its unique static binding. It
-   never assumes two matching names are the same symbol.
-3. The explanation opens at depth 2 by default. Depth 1 gives a plain-language
-   orientation; depth 4 adds design trade-offs, alternatives and limitations.
-4. Use the scale strip or zoom controls: token → line → block → file →
-   architecture. The header shows status, span, symbol resolution, language and
-   the current snapshot.
-5. Click **Source** to highlight the exact observed lines. Native selection,
-   copy, links, line-number actions and scrolling remain GitHub's own.
-6. Related definitions, references, calls, callers, children and parent blocks
-   are listed with evidence type. Rows without a proven span are not clickable.
+## Pick a depth
 
-Changing depth or language re-explains the current anchor. A new selection
-inspects a new token without re-running repository analysis. Switching files or
-Turbo navigation invalidates the anchor and reads the new rendered page.
+**Meaning (看懂)** gives the main behavior. **Syntax (语法)** explains the form used here. **Mechanism (机制)** examines data, binding or control. **Design (设计)** suggests constraints and alternatives you can check. It cannot establish the author's intent. New readers start at Meaning. A saved level from 1 to 4 takes precedence. Switch with arrow keys within a group or use the depth shortcuts 1–4.
 
-## Status and partial pages
+For example, in `total += price * quantity`, first read the product and the update to `total`. Check the operator next. Python may use an in-place method. JavaScript addition can involve string concatenation. Look for type evidence before assuming arithmetic. Inspect other uses before changing the operation.
 
-GitHub renders files incrementally and truncates large files. Glyphibe reports
-`partial` when a requested line was not observed, when rendered lines have gaps,
-or when the file payload is truncated. It does not pretend a partial DOM read is
-a complete file, and it does not renumber a later range as if it began at line 1.
-If a selection spans more than one token, the anchor is `ambiguous` and lists
-candidates instead of choosing by name.
+## Check the evidence
 
-## What an explanation contains
+**Source** highlights the physical lines on GitHub. Expand the evidence for an extract. Code in an illustrative example is original teaching material, separate from the repository. A term opens a short definition. Continue to its learning path for prerequisite concepts, questions, hints, answers and review. You can return to the current explanation without completing an exercise.
 
-Each scale has D1–D4 sections, evidence spans, limitations and optional knowledge
-concepts. A token explanation distinguishes a declaration from a reference and
-claims only a provable static binding. A line explanation may list statements,
-reads, writes, calls and conditions. A block explanation summarizes the bounded
-control flow without flattening branches. File and architecture explanations use
-the shared graph projection and say so.
+A scope is where a name is accessible. A reference is a place using that name. A parameter is an input declared by a function. Its return value is the result the caller receives. Control flow describes possible paths, data flow follows values from origin to use, and a dependency is something the code relies on.
 
-No explanation claims runtime values, execution counts, dynamic dispatch,
-network effects or types that were not statically observed.
+## Limits and settings
 
-## Supported languages
-
-Python, Rust, JavaScript, TypeScript and TSX are supported for token, line and
-block scales. C, C++, Java, Go and other languages may still receive repository
-graph navigation but do not pretend to support the same learning scales. The
-capabilities panel lists language-specific limits.
-
-## Keyboard and layout
-
-The scale strip is a radio group, the depth picker follows native button
-semantics, and the zoom controls are ordinary buttons. The panel follows the
-light/dark/system theme and the English/Chinese setting. The side-panel document
-is designed for narrow widths; graph views remain available below the learning
-surface.
+Glyphibe reads Python, Rust, JavaScript, TypeScript, TSX and TOML. A partial page, a missing binding or a limit on analysis leaves uncertainty. Check the warning before relying on a result. Information and settings (ⓘ) contains the full details, language and light, dark or system theme. Selecting a different object refreshes the explanation. Changing pages discards stale evidence.
 
 ## Privacy
 

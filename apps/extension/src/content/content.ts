@@ -72,7 +72,7 @@ function parseLocation(): { owner: string; repo: string; ref: string; path: stri
   let path = rest.slice(1).join("/");
   if (refName && (rest.join("/") === refName || rest.join("/").startsWith(`${refName}/`))) {
     ref = refName;
-    path = rest.slice(refName.split("/").length).join("/");
+    path = rest.join("/").slice(refName.length + 1);
   }
   return { owner, repo, ref, path, kind };
 }
@@ -367,12 +367,18 @@ function languageFor(path: string | null, embeddedLanguage: string | null): stri
 function buildContext(): PageSnapshot | null {
   const parsed = parseLocation();
   if (!parsed) return null;
-  const embedded = readEmbedded();
-  const meta = embedded?.repo;
-  const owner = meta?.ownerLogin ?? parsed.owner;
-  const repo = meta?.name ?? parsed.repo;
+  const { owner, repo, path, ref } = parsed;
   if (!owner || !repo) return null;
-  const path = embedded?.path ?? parsed.path;
+  // Turbo sometimes keeps the previous file's payload mounted after a visit.
+  // Never attribute its symbols, public visibility or commit to the new URL.
+  const payload = readEmbedded();
+  const pinned = /^[0-9a-f]{40}$/i.test(ref);
+  const embedded = payload &&
+    (!payload.repo?.ownerLogin || payload.repo.ownerLogin.toLowerCase() === owner.toLowerCase()) &&
+    (!payload.repo?.name || payload.repo.name.toLowerCase() === repo.toLowerCase()) &&
+    (payload.path == null || payload.path === path) &&
+    (pinned ? payload.refInfo?.currentOid?.toLowerCase() === ref.toLowerCase()
+      : !payload.refInfo?.name || payload.refInfo.name === ref) ? payload : null;
   if (parsed.kind === "file" && state.rendered?.href !== location.href) {
     state.rendered = { href: location.href, code: readCodeLines() };
   }
@@ -385,9 +391,9 @@ function buildContext(): PageSnapshot | null {
     kind: parsed.kind,
     owner,
     repo,
-    ref: embedded?.refInfo?.name ?? parsed.ref ?? null,
-    commit: embedded?.refInfo?.currentOid ?? (/^[0-9a-f]{40}$/i.test(parsed.ref) ? parsed.ref : null),
-    path: parsed.kind === "file" ? path || null : path || null,
+    ref: ref || null,
+    commit: pinned ? ref : embedded?.refInfo?.currentOid ?? null,
+    path: path || null,
     startLine: selection?.startLine ?? anchor?.start ?? null,
     endLine: selection?.endLine ?? anchor?.end ?? null,
     startColumn: selection?.startColumn ?? anchor?.startColumn ?? null,
@@ -398,7 +404,7 @@ function buildContext(): PageSnapshot | null {
     sourcePartial: partial,
     language: languageFor(parsed.kind === "file" ? path : null, embedded?.blob?.language ?? null),
     signedIn: null,
-    privateView: meta ? Boolean(meta.private) : null,
+    privateView: embedded?.repo?.private ?? null,
     discoveredAt: Date.now(),
   };
   return {

@@ -127,6 +127,9 @@ try {
       name: "learning_explain",
       arguments: { path: "main.py", scale: "token", line: 4, column: 4, unit: "utf16_code_unit", depth: 3, language: "en" },
     });
+    expect(explain.structuredContent?.presentation?.version === 1 &&
+      explain.structuredContent?.anchor?.primary?.start_line === 4 &&
+      explain.structuredContent?.title === "calculate", "learning_explain includes the versioned document for the selected function");
     expect((explain.structuredContent?.sections ?? []).length >= 3, "learning_explain returns D3 sections");
 
     const related = await send("tools/call", {

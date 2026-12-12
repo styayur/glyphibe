@@ -260,6 +260,9 @@ export default function GraphCanvas({
     try {
       renderer = new Sigma(graph, host.current, {
         settings: {
+          // Radii and edge widths share the framing margins' screen units.
+          // In layout units, a two-node fit expands a radius of 10 to hundreds of pixels.
+          itemSizesReference: "screen",
           renderEdgeLabels: false,
           labelDensity:
             nodes.length <= 24 || state.density < 500 ? 1 : 0.15,
@@ -273,6 +276,9 @@ export default function GraphCanvas({
           return {
             ...attributes,
             label: displayNodeLabel(node.label),
+            // Sigma 4.0.6 masks the low alpha bit in packed colors, so opaque
+            // fills need this correction before blending with the graph below.
+            opacity: 255 / 254,
             size:
               id === current.state.selected
                 ? 10

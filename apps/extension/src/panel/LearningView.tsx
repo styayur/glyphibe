@@ -1,22 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-import { useMemo } from "react";
-import type {
-  Capabilities,
-  LearningAnchor,
-  LearningExplanation,
-  RelatedObject,
-  Scale,
-} from "../shared/learning";
+import { useState } from "react";
+import type { ReactNode } from "react";
+import type { SourceSpan } from "../shared/graph";
+import type { LearningAnchor, LearningExplanation, RangeAnalysis, RelatedObject, Scale, SemanticPart } from "../shared/learning";
 import { SCALE_ORDER } from "../shared/learning";
 import type { Language } from "../shared/i18n";
 import { messages } from "../shared/i18n";
-import { Chip, DepthPicker, Empty, EvidenceLine, Section, Spinner } from "./bits";
+import { ChoiceBar, DepthPicker, Section, Spinner } from "./bits";
+import { partLabels, readableError, resolvedCallable, roles, term } from "./reader";
+import type { Direction, Intent } from "./reader";
 
 export interface LearningViewProps {
   anchor: LearningAnchor | null;
   explanation: LearningExplanation | null;
-  related: RelatedObject[];
-  capabilities: Capabilities | null;
+  range: RangeAnalysis | null;
   depth: number;
   language: Language;
   loading: boolean;
@@ -25,292 +22,301 @@ export interface LearningViewProps {
   source: string | null;
   onDepth: (depth: number) => void;
   onScale: (scale: Scale) => void;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  onRelated: (object: RelatedObject) => void;
-  onHighlight: () => void;
+  onOpen: (span: SourceSpan, scale: Scale) => void;
+  onReveal: (span: SourceSpan) => void;
+  onIntent: (intent: Intent, direction?: Direction) => void;
+  onConcept: (id: string) => void;
+  onImport?: () => void;
+  onReferences?: (anchor: LearningAnchor) => Promise<RelatedObject[]>;
+  children?: ReactNode;
 }
 
-function scaleLabel(scale: Scale, language: Language): string {
+type Reading = Pick<LearningViewProps, "language" | "onOpen" | "onReveal" | "range"> & {
+  explanation: LearningExplanation;
+};
+
+const location = (span: SourceSpan) =>
+  span.start_line === span.end_line ? `L${span.start_line}` : `L${span.start_line}–${span.end_line}`;
+
+function SourceEvidence({ explanation, language, onReveal, source }: Reading & { source: string | null }) {
+  const [open, setOpen] = useState(false);
   const t = messages[language];
-  switch (scale) {
-    case "token":
-      return t.scaleToken;
-    case "line":
-      return t.scaleLine;
-    case "block":
-      return t.scaleBlock;
-    case "file":
-      return t.scaleFile;
-    case "architecture":
-      return t.scaleArchitecture;
-  }
-}
-
-function statusLabel(status: LearningAnchor["status"], language: Language): string {
-  const t = messages[language];
-  switch (status) {
-    case "complete":
-      return t.statusComplete;
-    case "partial":
-      return t.statusPartial;
-    case "ambiguous":
-      return t.statusAmbiguous;
-    case "unknown":
-      return t.statusUnknown;
-    case "stale":
-      return t.statusStale;
-  }
-}
-
-function statusTone(status: LearningAnchor["status"]): "neutral" | "ok" | "warn" | "error" {
-  if (status === "complete") return "ok";
-  if (status === "stale") return "error";
-  return "warn";
-}
-
-function heading(anchor: LearningAnchor, explanation: LearningExplanation | null): string {
-  if (explanation?.title) return explanation.title;
-  if (anchor.token_id) return anchor.primary.path.split("/").pop() ?? anchor.primary.path;
-  return anchor.primary.path.split("/").pop() ?? anchor.primary.path;
-}
-
-export function LearningView({
-  anchor,
-  explanation,
-  related,
-  capabilities,
-  depth,
-  language,
-  loading,
-  error,
-  notice,
-  source,
-  onDepth,
-  onScale,
-  onZoomIn,
-  onZoomOut,
-  onRelated,
-  onHighlight,
-}: LearningViewProps) {
-  const t = messages[language];
-  const lines = useMemo(() => source?.split("\n") ?? [], [source]);
-  if (!anchor && !loading && !error) return <Empty>{t.learningEmpty}</Empty>;
-
-  const span = explanation?.anchor.primary ?? anchor?.primary ?? null;
-  const peekStart = span ? Math.max(1, span.start_line - 1) : 0;
-  const peekEnd = span ? Math.min(lines.length, span.end_line + 1, peekStart + 79) : 0;
-  const notes = [...(anchor?.notes ?? []), ...(explanation?.limitations ?? [])].filter(
-    (note, index, all) => all.indexOf(note) === index,
-  );
-
+  const span = explanation.anchor.primary;
+  const last = Math.min(span.end_line, span.start_line + 5);
+  const lines = open && source ? source.split("\n", last).slice(span.start_line - 1) : [];
+  const sources = explanation.evidence.sources;
   return (
-    <div className="explain learning-view">
-      <div className="scale-strip" role="radiogroup" aria-label={t.scale}>
-        {SCALE_ORDER.map((scale) => (
-          <button
-            key={scale}
-            type="button"
-            role="radio"
-            aria-checked={anchor?.scale === scale}
-            className={anchor?.scale === scale ? "scale active" : "scale"}
-            onClick={() => onScale(scale)}
-            disabled={!anchor}
-          >
-            {scaleLabel(scale, language)}
-          </button>
-        ))}
-      </div>
-
-      {loading && <Spinner label={t.learningLoading} />}
-      {error && (
-        <div className="error-panel">
-          <p>{error}</p>
+    <details className="evidence" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{t.readSource}</summary>
+      {open && <>
+        <div className="actions">
+          <span className="note">{t[explanation.evidence.kind]}</span>
+          {sources.slice(0, 8).map((item, i) =>
+            <button key={i} className="link" onClick={() => onReveal(item)}>
+              {item.path === span.path ? "" : item.path + " "}{location(item)}
+            </button>)}
+          {sources.length > 8 && <span className="note">{t.truncated}</span>}
         </div>
-      )}
-      {notice && <p className="note inline">{notice}</p>}
+        {lines.length > 0 && <pre className="source-peek" aria-label={t.evidenceSources}>
+          {lines.map((line, i) => <span className="source-line" key={i}>
+            <span className="source-number">{i + span.start_line}</span>
+            <span>{line || " "}</span>
+          </span>)}
+        </pre>}
+        {last < span.end_line && <p className="note">{t.previewLimit}</p>}
+      </>}
+    </details>
+  );
+}
 
-      {anchor && (
-        <>
-          <div className="object-head">
-            <div>
-              <span className="kind">{scaleLabel(anchor.scale, language)}</span>
-              <h2>{heading(anchor, explanation)}</h2>
-            </div>
-            <DepthPicker value={depth} onChange={onDepth} language={language} />
-          </div>
-          <div className="meta-row">
-            <Chip tone={statusTone(anchor.status)}>
-              {t.anchorStatus}: {statusLabel(anchor.status, language)}
-            </Chip>
-            {span && (
-              <Chip>
-                {span.path}:{span.start_line}–{span.end_line}
-              </Chip>
-            )}
-            {explanation?.language && <Chip>{explanation.language}</Chip>}
-            {anchor.symbol && (
-              <Chip tone={anchor.symbol.resolved ? "ok" : "warn"}>
-                {anchor.symbol.resolved ? t.resolvedSymbol : t.unresolvedSymbol}
-              </Chip>
-            )}
-            {span && (
-              <button type="button" className="link" onClick={onHighlight}>
-                {t.source}
-              </button>
-            )}
-          </div>
-          <div className="zoom-row">
-            <button type="button" className="ghost" onClick={onZoomIn} disabled={anchor.scale === "token"}>
-              − {t.zoomIn}
-            </button>
-            <button
-              type="button"
-              className="ghost"
-              onClick={onZoomOut}
-              disabled={anchor.scale === "architecture"}
-            >
-              {t.zoomOut} +
-            </button>
-            {anchor.symbol && (
-              <span className="note inline">
-                {anchor.symbol.name} · {anchor.symbol.scope || t.scaleFile}
+function Parts({ parts, language, onOpen, onReveal, range, explanation }: Reading & { parts: SemanticPart[] }) {
+  const [limit, setLimit] = useState(16);
+  const scale = explanation.scale;
+  const t = messages[language];
+  const chosen = range?.requested;
+  return <>
+    <ol className="parts">
+      {parts.slice(0, limit).map(({ span, kind, text, detail }, index) => {
+        const token = ["read", "write", "read_write", "operator", "call", "input"].includes(kind);
+        const block = kind === "table" || kind === "definition" || kind === "export";
+        const current = chosen && span.path === range?.snapshot.path &&
+          chosen.start_line <= span.end_line && chosen.end_line >= span.start_line;
+        return (
+          <li key={index} className={kind}>
+            <button type="button" className="part" aria-current={current && kind === "entry" ? "location" : undefined}
+              onClick={() => {
+                if (scale === "token") onReveal(span);
+                else if (block || token || kind === "entry" || kind === "import") onOpen(span, block ? "block" : token || kind === "import" ? "token" : "line");
+                else onReveal(span);
+              }}>
+              <span className="part-kind">{term(partLabels, kind, language)}</span>
+              <span className="part-body">
+                {text && <code>{text}</code>}
+                {detail && detail !== text && detail !== explanation.summary && detail !== term(partLabels, kind, language) &&
+                  kind !== "table" && kind !== "import" && <span>{detail}</span>}
               </span>
-            )}
-          </div>
+              <span className="part-line">{current && kind === "entry" ? t.current + " · " : ""}{location(span)}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+    {limit < parts.length && <button type="button" className="link" onClick={() => setLimit(limit + 32)}>
+      {t.revealMore} ({parts.length - limit})
+    </button>}
+  </>;
+}
 
-          {explanation && (
-            <>
-              <p className="lead">{explanation.summary}</p>
-              {explanation.sections.map((section) => (
-                <Section key={section.id} title={section.title}>
-                  {section.body.split("\n").filter(Boolean).map((line, index) => (
-                    <p className="section-body" key={`${section.id}-${index}`}>
-                      {line}
-                    </p>
-                  ))}
-                  {section.evidence.length > 0 && (
-                    <p className="evidence-source">
-                      {section.evidence
-                        .slice(0, 3)
-                        .map((evidence) => `${evidence.path}:${evidence.start_line}–${evidence.end_line}`)
-                        .join(" · ")}
-                    </p>
-                  )}
-                </Section>
-              ))}
-            </>
-          )}
+function ScaleReading(props: Reading) {
+  const { explanation, language } = props;
+  const t = messages[language];
+  const doc = explanation.presentation;
+  if (!doc || doc.version !== 1) return <>{explanation.sections.map((section) =>
+    <Section key={section.id} title={section.title}><p>{section.body}</p></Section>)}</>;
+  const parts = doc.parts;
+  const group = (title: string, items: SemanticPart[]) => items.length > 0 &&
+    <Section title={title}><Parts {...props} parts={items} /></Section>;
+  const config = props.range?.document_kind === "config_document" || doc.kind === "table" ||
+    parts.some((part) => part.kind === "table" || part.kind === "entry");
+  switch (explanation.scale) {
+    case "token":
+      return <div className="dictionary">
+        {parts.length === 1 && parts[0].kind === "context" && parts[0].detail ? (
+          <Section title={t.inContext}>
+            <p>{parts[0].detail}</p>
+          </Section>
+        ) : group(t.inContext, parts)}
+        {doc.example && <Section title={t.example}><pre className="example">{doc.example}</pre></Section>}
+      </div>;
+    case "line": {
+      if (config) return group(t.configDocument, parts);
+      const multi = explanation.anchor.primary.start_line !== explanation.anchor.primary.end_line;
+      const operands = new Set(["read", "write", "read_write", "operator", "input", "call"]);
+      const statements = parts.filter(({kind}) => !operands.has(kind));
+      if (multi && statements.length) {
+        const values = parts.filter(({kind}) => operands.has(kind));
+        return <>
+          {group(t.sourceSteps, statements)}
+          {values.length > 0 && <details>
+            <summary>{t.values} ({values.length})</summary>
+            <Parts {...props} parts={values} />
+          </details>}
+        </>;
+      }
+      return group(t.sourceSteps, parts.filter((part) =>
+        parts.length === 1 || part.kind !== "step" || part.detail !== explanation.summary));
+    }
+    case "block": {
+      if (config) return group(t.contents, parts);
+      const io = parts.filter(({ kind }) => kind === "input" || kind === "output");
+      const steps = parts.filter(({ kind }) => kind !== "input" && kind !== "output");
+      return <>
+        {group(t.inputsOutputs, io)}
+        {group(t.sourceSteps, steps)}
+      </>;
+    }
+    case "file":
+      return <div className="outline">{group(config ? t.configDocument : t.contents, parts)}</div>;
+    case "architecture":
+      return <div className="map">
+        {group(t.nearby, parts)}
+        {!config && <span className="note">{t.exploreRepository}</span>}
+      </div>;
+  }
+}
 
-          {anchor.candidates.length > 0 && (
-            <Section title={t.candidates}>
-              <ul className="facts">
-                {anchor.candidates.map((candidate) => (
-                  <li key={candidate}>
-                    <code>{candidate}</code>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
+function References({ explanation, language, onReferences, onOpen }:
+  Pick<LearningViewProps, "language" | "onOpen" | "onReferences"> & { explanation: LearningExplanation }) {
+  const [result, setResult] = useState<RelatedObject[] | "busy" | "error" | null>(null);
+  const t = messages[language];
+  const local = explanation.navigation.filter(({ relation, span }) => relation === "reference" && span);
+  const refs = Array.isArray(result) ? result : local;
+  return <details className="references" onToggle={(event) => {
+    if (!event.currentTarget.open || result !== null || !onReferences) return;
+    setResult("busy");
+    void onReferences(explanation.anchor).then(setResult).catch(() => setResult("error"));
+  }}>
+    <summary>{t.references}</summary>
+    <p className="note">{t.referenceLimit}</p>
+    {result === "busy" ? <Spinner label={t.analyzing} /> : <>
+      {result === "error" && <p role="alert" className="warning">{t.unavailable}</p>}
+      {!refs.length && result !== "error" && <p className="note">{t.noResults}</p>}
+      <div className="actions">
+        {refs.map(({ span, access }, i) => span && <button key={i} className="link" onClick={() => onOpen(span, "token")}>
+          {access && term(partLabels, access, language) + " · "}{location(span)} · {span.start_column}
+        </button>)}
+      </div>
+    </>}
+  </details>;
+}
 
-          {explanation && explanation.knowledge.length > 0 && (
-            <Section title={t.knowledge}>
-              {explanation.knowledge.map((concept) => (
-                <article className="concept" key={concept.id}>
-                  <h4>{concept.label}</h4>
-                  <p>{concept.description}</p>
-                  <p className="note inline">{concept.evidence}</p>
-                </article>
-              ))}
-            </Section>
-          )}
+function Actions({ explanation, language, onScale, onIntent, onOpen, onImport, onReferences }:
+  Pick<LearningViewProps, "language" | "onScale" | "onIntent" | "onOpen" | "onImport" | "onReferences"> &
+  { explanation: LearningExplanation }) {
+  const { anchor, navigation, presentation: doc, scale } = explanation;
+  const t = messages[language];
+  const config = doc?.parts.some(({ kind }) => kind === "table" || kind === "entry") || doc?.kind === "table" ||
+    doc?.role === "config_key" || doc?.role === "config_value";
+  const callable = resolvedCallable(anchor) || (scale === "block" && (doc?.kind === "function" || doc?.kind === "method"));
+  const definition = navigation.find(({ relation }) => relation === "definition")?.span;
+  const related = navigation.filter(({ relation, span }) => span && (
+    relation === "parent_block" || relation === "child_block" || relation === "call_target"));
+  const named = anchor.symbol || doc?.role === "local_variable" || doc?.role === "parameter" || doc?.role === "identifier" ||
+    doc?.role === "function_name" || doc?.role === "method_name";
+  return (
+    <>
+      <div className="actions next">
+        {definition && anchor.symbol?.resolved &&
+          <button className="link" onClick={() => onOpen(definition, "token")}>{t.definition} · {location(definition)}</button>}
+        {onImport && <button className="link" onClick={onImport}>{t.openImport}</button>}
+        {config && scale !== "file" && <button className="link" onClick={() => onScale(scale === "block" ? "file" : "block")}>
+          {scale === "block" ? t.readFile : t.readTable}
+        </button>}
+        {!config && callable && <>
+          <button className="link" onClick={() => onIntent("trace", "upstream")}>{t.whoCalls}</button>
+          <button className="link" onClick={() => onIntent("trace", "downstream")}>{t.calls}</button>
+        </>}
+        {!config && !callable && scale === "token" &&
+          <button className="link" onClick={() => onScale(named ? "block" : "line")}>
+            {named ? t.readBlock : t.readLine}
+          </button>}
+        {!config && scale === "line" && <button className="link" onClick={() => onScale("block")}>{t.readBlock}</button>}
+        {!config && scale === "block" && <button className="link" onClick={() => onIntent("impact")}>{t.impact}</button>}
+        {!config && scale === "file" && <button className="link" onClick={() => onScale("architecture")}>{t.readArchitecture}</button>}
+      </div>
+      {scale === "token" && named && !config &&
+        <References {...{ explanation, language, onReferences, onOpen }} />}
+      {related.length > 0 && <details>
+        <summary>{t.relatedObjects} ({related.length})</summary>
+        {related.map(({ span, scale: next, relation }, i) => span && <button key={i} className="row-button"
+          onClick={() => onOpen(span, next)}>
+          {relation === "parent_block" ? t.parentBlock : relation === "child_block" ? t.childBlock : t.callTarget}
+          <span className="row-label">{span.path}</span>
+          <span className="row-meta">{location(span)}</span>
+        </button>)}
+      </details>}
+    </>
+  );
+}
 
-          {related.length > 0 && (
-            <Section title={t.relatedObjects}>
-              <ul className="rows">
-                {related.map((object) => (
-                  <li key={`${object.relation}-${object.id}`}>
-                    <button
-                      type="button"
-                      className="row-button"
-                      disabled={!object.span}
-                      onClick={() => onRelated(object)}
-                    >
-                      <span className="node-kind">{scaleLabel(object.scale, language)}</span>
-                      <span className="row-label">{object.label}</span>
-                      <span className="row-meta">
-                        {object.span ? `L${object.span.start_line}` : object.relation}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
-
-          {notes.length > 0 && (
-            <Section title={t.limitations}>
-              <ul className="uncertainty">
-                {notes.map((note) => (
-                  <li key={note}>{note}</li>
-                ))}
-              </ul>
-            </Section>
-          )}
-
-          {explanation && (
-            <Section title={t.evidence}>
-              <EvidenceLine evidence={explanation.evidence} language={language} />
-              <p className="note inline">{explanation.evidence.note}</p>
-              {explanation.evidence.sources.slice(0, 8).map((evidence) => (
-                <p
-                  className="evidence-source"
-                  key={`${evidence.path}:${evidence.start_byte}:${evidence.end_byte}`}
-                >
-                  {evidence.path}:{evidence.start_line}–{evidence.end_line}
-                </p>
-              ))}
-            </Section>
-          )}
-
-          {capabilities && (
-            <Section title={`${t.scale} · ${capabilities.language}`}>
-              <div className="chips">
-                {capabilities.token && <Chip tone="ok">{t.scaleToken}</Chip>}
-                {capabilities.line && <Chip tone="ok">{t.scaleLine}</Chip>}
-                {capabilities.block && <Chip tone="ok">{t.scaleBlock}</Chip>}
-                {capabilities.control_flow && <Chip tone="ok">CFG</Chip>}
-                {!capabilities.data_flow && <Chip tone="warn">data-flow</Chip>}
-              </div>
-              {capabilities.limitations.slice(0, 4).map((limit) => (
-                <p className="note inline" key={limit}>
-                  {limit}
-                </p>
-              ))}
-            </Section>
-          )}
-
-          {source && span && (
-            <Section title={t.source}>
-              <pre className="source-peek" aria-label={`${span.path} lines ${peekStart}-${peekEnd}`}>
-                {lines.slice(peekStart - 1, peekEnd).map((line, index) => {
-                  const number = peekStart + index;
-                  const active = number >= span.start_line && number <= span.end_line;
-                  return (
-                    <div key={number} className={active ? "source-line active" : "source-line"}>
-                      <span className="source-number">{number}</span>
-                      <span className="source-text">{line.replace(/\t/g, "    ") || " "}</span>
-                    </div>
-                  );
-                })}
-              </pre>
-              <p className="note inline">{t.learningFooter}</p>
-              {anchor.status === "partial" && <p className="note inline">{statusLabel(anchor.status, language)}</p>}
-            </Section>
-          )}
-        </>
-      )}
+function Terms({ explanation, language, onConcept }: {
+  explanation: LearningExplanation; language: Language; onConcept: (id: string) => void;
+}) {
+  const [termId, setTermId] = useState<string | null>(null);
+  const terms = explanation.knowledge;
+  if (!terms.length) return null;
+  const active = terms.find(({ id }) => id === termId);
+  const t = messages[language];
+  return <section className="terms">
+    <div className="actions">
+      <span className="note">{t.terms}</span>
+      {terms.slice(0, 3).map(({ id, label }) =>
+        <button key={id} className="link" aria-expanded={termId === id}
+          onClick={() => setTermId(id === termId ? null : id)}>{label}</button>)}
     </div>
+    {active && <article className="concept">
+      <p>{active.description}</p>
+      <button className="link" onClick={() => onConcept(active.id)}>{t.prerequisites}</button>
+    </article>}
+  </section>;
+}
+
+export function LearningView(props: LearningViewProps) {
+  const { anchor, explanation, language, depth, loading, error, notice, range,
+    source, onDepth, onScale, onReveal, onOpen, onConcept, children } = props;
+  const t = messages[language];
+  if (!anchor && !loading && !error) return null;
+  const doc = explanation?.presentation;
+  const span = anchor?.primary;
+  const status = anchor?.status;
+  const warnings = new Set<string>();
+  if (status === "stale") warnings.add(t.statusStale);
+  if (!doc?.uncertainties.length) {
+    if (status === "unknown") warnings.add(t.statusUnknown);
+    if (status === "ambiguous") warnings.add(t.statusAmbiguous);
+    if (status === "partial") warnings.add(t.statusPartial);
+    if (range && !range.coverage.complete && status !== "partial") warnings.add(t.rangePartial);
+    if (anchor?.symbol?.resolved === false) warnings.add(t.unresolvedSymbol);
+    if (doc?.truncated) warnings.add(t.truncated);
+  }
+  if (range?.limitations.some((note) => note.startsWith("Extraction stopped at a safety budget"))) warnings.add(t.budget);
+  for (const note of doc?.uncertainties ?? explanation?.limitations ?? []) {
+    if (note && note !== explanation?.summary) warnings.add(note);
+  }
+  return (
+    <article className="learning-view" data-scale={explanation?.scale} data-depth={explanation?.depth}>
+      {anchor && <ChoiceBar className="scale" label={t.scale} active={SCALE_ORDER.indexOf(anchor.scale)}
+        items={[t.scaleToken, t.scaleLine, t.scaleBlock, t.scaleFile, t.scaleArchitecture]}
+        onPick={(index) => onScale(SCALE_ORDER[index])} />}
+      {loading && <Spinner label={t.learningLoading} />}
+      {error && <p role="alert" className="error-panel">{readableError(error, language)}</p>}
+      {notice && <p className="note">{readableError(notice, language)}</p>}
+      {anchor && span && <>
+        <div className="meta-row">
+          <span title={span.path}>{span.path.split("/").pop()}:{span.start_line}
+            {span.end_line !== span.start_line && "–" + span.end_line}</span>
+          <button type="button" className="link" onClick={() => onReveal(span)}>{t.source}</button>
+        </div>
+        {explanation && <div className="meaning" aria-live="polite">
+          <div className="object-head">
+            <h2>{anchor.scale === "file" ? t.scopeCurrentFile :
+              anchor.scale === "architecture" ? t.scaleArchitecture : explanation.title}</h2>
+            {doc?.role && <span className="note">{term(roles, doc.role, language)}</span>}
+          </div>
+          <p className="lead">{explanation.summary}</p>
+        </div>}
+        <DepthPicker value={depth} onChange={onDepth} language={language} />
+        {warnings.size > 0 && <aside role="status" className="warning" aria-label={t.important}>
+          {Array.from(warnings, (note) => <p key={note}>{note}</p>)}
+        </aside>}
+        {explanation && <>
+          <Actions key={"actions" + anchor.id} {...props} explanation={explanation} />
+          <ScaleReading key={anchor.id} {...{ language, explanation, onOpen, onReveal, range }} />
+          {children}
+          <Terms key={"terms" + anchor.id} {...{ explanation, language, onConcept }} />
+          <SourceEvidence key={"source" + anchor.id} {...{ explanation, language, onOpen, onReveal, range, source }} />
+        </>}
+      </>}
+    </article>
   );
 }

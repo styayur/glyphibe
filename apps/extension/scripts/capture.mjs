@@ -53,9 +53,11 @@ try {
   await mkdir(join(root, "../../docs/images"), { recursive: true });
   await panel.screenshot({ path: join(root, "../../docs/images/extension-explain.png") });
   await panel.getByRole("radio", { name: "Block", exact: true }).click();
-  await panel.locator(".object-head h2").filter({ hasText: "function calculate" }).waitFor({ timeout: 30_000 });
+  await panel.locator(".learning-view[data-scale=block] .object-head h2").filter({ hasText: "calculate" }).waitFor({ timeout: 30_000 });
   await panel.screenshot({ path: join(root, "../../docs/images/extension-block.png") });
-  await panel.getByRole("tab", { name: "Structure" }).click();
+  await panel.locator(".explore > summary").click();
+  await panel.locator('[data-intent="structure"]').click();
+  await panel.locator(".structure .row-button").first().waitFor();
   await panel.screenshot({ path: join(root, "../../docs/images/extension-structure.png") });
   await page.screenshot({ path: join(root, "../../docs/images/extension-github.png") });
   console.log("captured docs/images/extension-*.png");

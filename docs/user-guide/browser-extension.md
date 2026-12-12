@@ -1,13 +1,8 @@
 # Browser extension
 
-The Glyphibe Chrome extension is the primary surface. It reads the GitHub
-file you are already viewing, analyzes it locally in WebAssembly and shows an
-evidence-bearing side panel: token, line and block learning, structure, trace and
-concept learning. The extension never sends source to a model or a third-party
-service.
+Select a name, an operator or several lines in a GitHub file. The side panel explains the selection locally. It can tell you what a statement reads, where a name is defined or what may depend on a function. No account or model key is needed for public source.
 
-Source version **1.3.3**, manifest version 3, minimum Chrome 116. The release
-asset is `Glyphibe-1.3.3-chrome-extension.zip`; the zip has `manifest.json` at
+Source version **1.3.4**, manifest version 3, minimum Chrome 116. The package name is `Glyphibe-1.3.4-chrome-extension.zip`; the zip has `manifest.json` at
 its root.
 
 ## Install from the release zip
@@ -15,9 +10,9 @@ its root.
 The package is not published in the Chrome Web Store. Install it as an
 unpacked developer-mode extension:
 
-1. Download `Glyphibe-1.3.3-chrome-extension.zip` and `SHA256SUMS` from
+1. Download `Glyphibe-1.3.4-chrome-extension.zip` and `SHA256SUMS` from
    [Releases](https://github.com/styayur/glyphibe/releases).
-2. Verify with `Get-FileHash .\Glyphibe-1.3.3-chrome-extension.zip -Algorithm SHA256`
+2. Verify with `Get-FileHash .\Glyphibe-1.3.4-chrome-extension.zip -Algorithm SHA256`
    and compare the full hash with the `SHA256SUMS` entry.
 3. Extract the zip to a folder you keep; do not delete it while the extension is
    loaded.
@@ -29,56 +24,24 @@ unpacked developer-mode extension:
 Chrome can disable developer-mode extensions at startup. Re-enable or reload the
 extension from `chrome://extensions`; the analysis cache survives reloads.
 
-## What the panel shows
+## Start with a question
 
-- **Learn by selection** – select a word in the rendered file. The panel
-  identifies the token, its syntax role, one provable static binding and a
-  bilingual explanation at depths D1–D4. The scale ribbon moves to the physical
-  line, enclosing block, file and architecture while keeping the same snapshot.
-  Status chips distinguish `complete`, `partial`, `ambiguous`, `unknown` and
-  `stale` anchors.
-- **Structure** – searchable nodes for the current scope. Frontier/Dense/Cluster
-  graph views use the same graph data; selecting a node follows it in the page.
-- **Trace** – bounded call tracing and directional impact reachability. These
-  are possible dependencies, not failure probabilities.
-- **Learn** – bundled bilingual concept explanations, questions, hints and
-  answers. No network call and no generated text.
+Open [the public Python example](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23). At line 23, `calculate(value)` supplies the value assigned to `base`.
 
-A multi-line selection opens at block scale; selecting a single word opens at
-token scale. Evidence and limits quote exact source spans and the snapshot
-content hash. A partially rendered page stays `partial` and a later visible range
-is never relabelled as line 1. The panel follows GitHub Turbo navigation without
-a page reload.
+1. Double-click `calculate`. Use **Go to definition** when the binding is confirmed. **Source** highlights the supporting lines on GitHub. Expand the evidence to read a short extract.
+2. Choose **Block** to read the function's parameters and possible returns. **Who calls this function?** requests the graph. Possible dependencies describe what to review, without guaranteeing a particular failure.
+3. Choose **File** for a directory of declarations. **Architecture** starts with module references from this file. For a wider search open **Explore further**. Repository analysis is explicit and cancellable.
+4. Select a term for a short definition or continue to the learning path. Change language, theme, authorization or cache settings under **Information and settings** (ⓘ). The same entry contains analysis details.
 
-## Range-first analysis
+## Choose a range
 
-The panel has an **Analysis scope** control: Selection, Line range, Enclosing
-block, Current file and Repository projection, with Start/End line inputs,
-**Analyze** and **Use page selection**.
+A live selection wins over an old GitHub line anchor. A single word opens in Token. A multi-line selection opens in Line, with operations across the requested lines. GitHub anchors such as `#L10-L20` and `#L10C3-L12C8` also work. With no selection, enter inclusive start and end lines. **Choose lines** reopens the form. A manual range is distinct from context added to find an enclosing block, declaration, import or configuration table. Invalid inputs show an error.
 
-- A live GitHub selection fills the range and is preferred when analysis starts.
-- A GitHub URL anchor such as `#L10` or `#L10-L20` prefills the range; columns in
-  `#L10C3-L12C8` are read as well.
-- Invalid or out-of-file lines are rejected before any analysis. Opening a file
-  alone opens the range input. Structure and Trace start a file graph on demand.
-- Results separate the requested range from named context. Each context row says
-  why it exists (`enclosing_block`, `import_context`, `referenced_symbol`,
-  `configuration_table`, …) and can be revealed in the page. `complete` means the
-  request is fully covered by a complete snapshot; otherwise the panel says
-  partial and why.
-- Switching scope or editing the range cancels the stale result: an older
-  response cannot overwrite a newer request.
-
-`.codeforge.toml` files are shown as configuration documents: tables, keys and
-values with exact lines. A "configuration document" chip and the notice that
-declared programs and scripts are never executed accompany the result. JSON and
-YAML are not supported and are reported as unsupported.
+For a TOML file, choose **File** for all visible tables and fields or select one key to see its type and neighbors. In the [Calligra example](https://github.com/styayur/calligra/blob/583590dd6e3c2ca010de9d54a616dae46b917a55/.codeforge.toml#L3), `args` belongs to `commands.syntax`. Its string array and the adjacent `program` suggest Python arguments. Only the consuming application determines the behavior. Glyphibe never runs the command or assumes the script exists. JSON and YAML remain unsupported.
 
 ## Scope
 
-- **Range** is the default. Open a selection or enter lines to get a learning result. **File** explicitly requests the visible file graph. The content script reads the
-  rendered source from the page, so this works offline and while the GitHub API
-  quota is exhausted.
+- **Range** and **File** read the available page locally. A partial page stays partial. The reader keeps GitHub's physical line numbers. A new selection supersedes an older response. Changing files via Turbo navigation invalidates the previous snapshot.
 - **Repository** fetches the recursive tree and supported files through the
   GitHub API. Defaults: 300 files, 2 MiB per file, 24 MiB total. Larger trees,
   submodules, LFS pointers, binaries and unsupported languages are disclosed in
@@ -101,7 +64,7 @@ panel never claims otherwise.
 - Repository-wide analysis of a private repository requires a read-only token.
   Use a fine-grained personal access token limited to the intended repositories
   with **Contents: Read**.
-- Enter the token only in the panel's **Settings**. It is kept in
+- Enter the token only in the panel's **Information and settings**. It is kept in
   `chrome.storage.session`, whose access is restricted to trusted extension
   contexts. It is sent only by the service worker to `api.github.com`, never to
   the page, content script, DOM, logs, telemetry or sync storage.
@@ -125,7 +88,7 @@ panel never claims otherwise.
   range creates a different entry. These caches disappear when the extension
   session ends and are never reused across accounts.
 - Private results are not written to IndexedDB by default. Enabling
-  **Persistent private cache** in Settings is an explicit opt-in and stores
+  **Persistent private cache** under ⓘ is an explicit opt-in and stores
   decrypted private analysis on this device; leave it off on shared machines.
   Disabling it, forgetting the token or changing accounts purges private
   entries. On startup, private entries are purged while the setting is off.
@@ -143,11 +106,7 @@ panel never claims otherwise.
   incomplete and remain explicit diagnostics.
 - The extension cannot analyze private pages that the current GitHub session
   cannot render, nor repositories the user is not authorized to read.
-- Automated acceptance runs on Playwright's bundled Chromium (same engine as
-  Chrome) because branded Chrome 137+ ignores `--load-extension`. Manual
-  install in Chrome follows the steps above; the packaged manifest is the same.
-  See [extension acceptance](../development/extension-acceptance.md) for the
-  exact executed and `NOT_EXECUTED` checks.
+- The [native Chrome record](../development/lucidity-chrome.md) covers the browser's real side panel. The [paired measurements](../benchmarks/lucidity-performance.md) use separate Chromium tabs for repeatability.
 
 ## Troubleshooting
 

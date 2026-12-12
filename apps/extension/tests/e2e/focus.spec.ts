@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { expect, selectToken, test } from "./fixtures";
+import { openRange, explore, information, expect, selectToken, test } from "./fixtures";
 import { installProbe } from "./probe";
 
 const url = "https://github.com/example/focus/blob/abcd/src/main.py";
@@ -21,6 +21,7 @@ test("opens only a learning session, invalidates stale text and keeps learning a
   expect(await methods()).toContain("learning/session/open");
   expect(await methods()).not.toContain("session/new");
   expect(await methods()).not.toContain("learning/range");
+  expect(await methods()).not.toContain("cache/list");
   expect(await panel.locator(".object-head h2").count()).toBe(0);
   const start = panel.getByRole("spinbutton", { name: "Start line" });
   const end = panel.getByRole("spinbutton", { name: "End line" });
@@ -30,15 +31,25 @@ test("opens only a learning session, invalidates stale text and keeps learning a
   await expect(panel.locator(".lead").first()).toBeVisible();
   await expect(panel.locator(".meta-row")).toContainText("main.py:2");
   expect(await methods()).not.toContain("session/new");
+  await openRange(panel);
   await analyze.click();
+  await expect.poll(async () => (await methods()).filter((m) => m === "learning/range").length).toBe(2);
+  await information(panel);
+  await expect.poll(methods).toContain("cache/list");
   await expect(panel.getByText("Range cache hit", { exact: true })).toBeVisible();
+  await information(panel);
   await page.locator(".react-file-line").nth(1).evaluate((row) => { row.textContent = "    return value + 4"; });
   await expect(panel.locator(".object-head")).toHaveCount(0);
+  await openRange(panel);
   await analyze.click();
+  await expect(panel.locator(".lead")).toBeVisible();
+  await information(panel);
   await expect(panel.getByText("New range analysis", { exact: true })).toBeVisible();
+  await information(panel);
   await context.setOffline(true);
-  await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();
+  await explore(panel, "repository");
   await expect(panel.locator(".error-panel")).toContainText("could not be reached");
+  await openRange(panel);
   await start.fill("4"); await end.fill("4"); await analyze.click();
   await expect(panel.locator(".meta-row")).toContainText("main.py:4");
   await page.goto("about:blank");
@@ -56,6 +67,7 @@ test("new anchors supersede the previous selection while preserving native page 
   await expect(panel.locator(".meta-row")).toContainText("main.py:2");
   await page.evaluate(() => { location.hash = "L1"; location.hash = "L4"; });
   await expect(panel.locator(".meta-row")).toContainText("main.py:4");
+  await openRange(panel);
   await expect(panel.getByRole("spinbutton", { name: "Start line" })).toHaveValue("4");
   expect(await panel.evaluate(() => window.focusProbe.events.map((e) => e.method))).not.toContain("session/finish");
 });
@@ -81,7 +93,7 @@ test("private API results stay with the credential generation that fetched them"
     const target = { kind: "file", owner: "sample", repo: "private", commit: revision, path: "a.py", language: "python",
       url: "https://github.com/sample/private/blob/main/a.py", source: null, privateView: true };
     const auth = await send({ type: "auth/set", token: "fixture-account-A" });
-    await send({ type: "settings/persistentCache", enabled: true });
+    const enabled = await send({ type: "settings/persistentCache", enabled: true });
     const fetched = await send({ type: "source/fetch", scope: "file", context: target });
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("value = 1"));
     const identity = { owner: "sample", repo: "private", revision, scope: "file", path: "a.py",
@@ -89,13 +101,25 @@ test("private API results stay with the credential generation that fetched them"
     const save = { type: "cache/put", identity, visibility: "private", value: { bundle: fetched.data } };
     const put = await send(save);
     const hit = await send({ type: "cache/get", identity });
-    await send({ type: "auth/set", token: "fixture-account-B" });
+    const next = await send({ type: "auth/set", token: "fixture-account-B" });
     const stale = await send(save);
     const isolated = await send({ type: "cache/get", identity });
-    await send({ type: "auth/clear" });
-    return { auth: auth.ok, fetched: fetched.ok, put: put.ok, firstRead: !!hit.data?.value, stale: stale.ok, secondRead: !!isolated.data?.value };
+    const cleared = await send({ type: "auth/clear" });
+    const generation = auth.data?.status?.sourceGeneration;
+    return {
+      auth: auth.ok, enabled: enabled.ok && enabled.data?.settings?.persistentCache, fetched: fetched.ok,
+      sameGeneration: !!generation && fetched.data?.sourceGeneration === generation,
+      put: put.ok, putError: put.error?.code ?? null, firstRead: hit.ok && !!hit.data?.value,
+      rotated: next.ok && next.data?.status?.sourceGeneration !== generation,
+      stale: stale.ok, staleError: stale.error?.message, isolated: isolated.ok,
+      secondRead: !!isolated.data?.value, cleared: cleared.ok && !cleared.data?.status?.tokenSession,
+    };
   });
-  expect(result).toEqual({ auth: true, fetched: true, put: true, firstRead: true, stale: false, secondRead: false });
+  expect(result).toEqual({
+    auth: true, enabled: true, fetched: true, sameGeneration: true, put: true, putError: null,
+    firstRead: true, rotated: true, stale: false, staleError: "Source authorization changed",
+    isolated: true, secondRead: false, cleared: true,
+  });
 });
 
 test("reads the declared relative source only after explicit expansion", async ({ context, extensionId }) => {
@@ -118,13 +142,19 @@ test("reads the declared relative source only after explicit expansion", async (
   const fileUrl = `https://github.com/example/focus/blob/${revision}/src/main.ts`;
   await context.route("https://github.com/example/focus/blob/**", (route) => route.fulfill({
     contentType: "text/html", body: '<div class="react-code-lines"><div data-line-number="1" class="react-file-line">' +
-      (route.request().url().includes("helper.ts") ? "export function helper() { return 42; }" : 'import { helper } from "./helper.ts";') + '</div></div>',
+      (route.request().url().includes("helper.ts") ? "export function helper() { return 42; }" :
+        'import { helper } from "./helper.ts";</div><div data-line-number="2" class="react-file-line">function run() { return helper(); }') +
+      '</div></div>',
   }));
   const page = await context.newPage();
   await page.goto(fileUrl);
-  await selectToken(page, 1, "helper");
+  await selectToken(page, 2, "run");
   const panel = await context.newPage();
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await expect(panel.locator(".object-head h2")).toHaveText("run");
+  await panel.getByRole("radio", { name: "Block", exact: true }).click();
+  await expect(panel.locator(".learning-view[data-scale=block]")).toContainText("helper");
+  await selectToken(page, 1, "helper");
   const open = panel.getByRole("button", { name: "Open imported source" });
   await expect(open).toBeVisible();
   const reads = () => worker.evaluate(() => (globalThis as typeof globalThis & { requestedModules: string[] }).requestedModules);
@@ -132,4 +162,20 @@ test("reads the declared relative source only after explicit expansion", async (
   await open.click();
   await expect.poll(reads).toEqual([`/example/focus/${revision}/src/helper.ts`]);
   await expect.poll(() => context.pages().some((tab) => tab.url().includes("/src/helper.ts"))).toBe(true);
+});
+
+test("a failed local session is visible without starting analysis", async ({ context, extensionId }) => {
+  await context.serviceWorkers()[0].evaluate(() => chrome.storage.local.set({ language: "zh" }));
+  const panel = await context.newPage();
+  await installProbe(panel);
+  await panel.addInitScript(() => {
+    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = ((message: { type: string }) => message.type === "auth/status"
+      ? Promise.resolve({ ok: false, error: { code: "internal", message: "Session initialization failed" } })
+      : send(message)) as typeof chrome.runtime.sendMessage;
+  });
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await expect(panel.getByRole("alert")).toContainText("无法启动本地会话");
+  await expect(panel.getByRole("alert")).toBeInViewport();
+  expect(await panel.evaluate(() => window.focusProbe.peakWorkers)).toBe(0);
 });

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import { writeFile } from "node:fs/promises";
-import { expect, selectLines, test } from "./fixtures";
+import { openRange, information, expect, selectLines, test } from "./fixtures";
 import { installProbe } from "./probe";
 
 const url = process.env.GLYPHIBE_E2E_FILE ??
@@ -38,7 +38,7 @@ test("records source, range, explanation, linear memory and rendered result timi
       observer.observe(document, { childList: true, subtree: true });
     });
     await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`, { waitUntil: "domcontentloaded" });
-    await expect(panel.locator(".object-head h2")).toContainText("calculate");
+    await expect(panel.locator(baseline ? ".object-head h2" : ".learning-view[data-scale=line]")).toContainText("calculate");
     await panel.waitForFunction(() => !!document.documentElement.dataset.firstUseful);
     const evidence = await panel.evaluate(() => ({
       ...window.focusProbe, firstUsefulMs: Number(document.documentElement.dataset.firstUseful),
@@ -61,9 +61,14 @@ test("records source, range, explanation, linear memory and rendered result timi
     if (memory.length) add("peak_sampled_wasm_bytes", Math.max(...memory));
     latestCounts = { active: evidence.activeWorkers, peak: evidence.peakWorkers };
     const button = panel.getByRole("button", { name: "Analyze range" });
+    if (!baseline) await openRange(panel);
     await button.click();
     if (baseline) await panel.waitForFunction(() => window.focusProbe.events.filter((e) => e.method === "learning/range").length >= 2);
-    else await expect(panel.getByText("Range cache hit", { exact: true })).toBeVisible();
+    else {
+      await panel.waitForFunction(() => window.focusProbe.events.filter((e) => e.method === "learning/range").length >= 2);
+      await information(panel);
+      await expect(panel.getByText("Range cache hit", { exact: true })).toBeVisible();
+    }
     const warm = await panel.evaluate(() => window.focusProbe.events.filter((e) => e.method === "learning/range").at(-1)!);
     add("hot_range_worker_ms", warm.wasmMs!);
     await panel.close();
