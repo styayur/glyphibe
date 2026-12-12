@@ -3,14 +3,14 @@
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
     "Cargo.lock": "30dab0e1684520ed7cb9c7a0363556f0baa32da54b59ad827e80523f8244db93",
-    "apps/desktop/package-lock.json": "e5bc0eac9bba55e5e8492357a2411be75a7381eb102b5cc11c2bc11b07b461de"
+    "apps/desktop/package-lock.json": "8fb24a9da1906987d5dc522226d341c15b1b2c35509e895931f1033b2896cc19"
   },
   "input_sha256": {
     "Cargo.toml": "ae76c1543586d55e44f7d5aeab79e29e9cf6a2d3284793bc27a6083a6541cd5a",
     "Cargo.lock": "30dab0e1684520ed7cb9c7a0363556f0baa32da54b59ad827e80523f8244db93",
     "apps/desktop/src-tauri/Cargo.toml": "f1883c47cef47c11bed34229a39dd76c331408b1082ea102f9c8f512c9e079d0",
-    "apps/desktop/package.json": "1cc9cb894a502232a54538677c5282f46626c05bae175fd1c4d92f14930d6db1",
-    "apps/desktop/package-lock.json": "e5bc0eac9bba55e5e8492357a2411be75a7381eb102b5cc11c2bc11b07b461de",
+    "apps/desktop/package.json": "fe54d3864bd664e67817d12d22b92ee30ef9bbd185c69a7350a5249e975a8272",
+    "apps/desktop/package-lock.json": "8fb24a9da1906987d5dc522226d341c15b1b2c35509e895931f1033b2896cc19",
     "crates/glyphibe-analysis/Cargo.toml": "73b3f25b34acdb017eb42d9a712eaf71e6ca154917acfce91e80cc0655afabee",
     "crates/glyphibe-browser/Cargo.toml": "3287e6dbf6b54b70ce8f3e150d487b9843466f4f99ff365a43120bab9e043d66",
     "crates/glyphibe-cli/Cargo.toml": "6c09215d609c85609516358874d1578268408c5bf33a5bad9209fe82feb932a4",
@@ -24504,11 +24504,11 @@
     {
       "ecosystem": "npm",
       "name": "minimatch",
-      "version": "11.0.10",
+      "version": "11.0.12",
       "license_declared": "BlueOak-1.0.0",
-      "source": "https://www.npmjs.com/package/minimatch/v/11.0.10",
-      "download": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.10.tgz",
-      "integrity": "sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==",
+      "source": "https://www.npmjs.com/package/minimatch/v/11.0.12",
+      "download": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.12.tgz",
+      "integrity": "sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg==",
       "scopes": [
         "dev"
       ],
@@ -24518,7 +24518,7 @@
       "platform_conditions": [],
       "license_selected": "BlueOak-1.0.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:minimatch@11.0.10",
+      "id": "npm:minimatch@11.0.12",
       "notices": [
         {
           "source_file": "LICENSE.md",
