@@ -143,6 +143,8 @@ test("tracks client-side navigation without a reload", async ({ context, extensi
     (window as unknown as { Turbo: { visit: (url: string) => void } }).Turbo.visit("/styayur/glyphibe/tree/main/tests");
   });
   await expect(panel.getByRole("button", { name: /Analyze the whole repository/i })).toBeVisible({ timeout: 30_000 });
+  await expect(panel.locator(".breadcrumb")).toHaveText("tests");
+  await expect(panel.locator(".learning-view")).toHaveCount(0);
   await page.evaluate(() => {
     (window as unknown as { Turbo: { visit: (url: string) => void } }).Turbo.visit(
       "/styayur/glyphibe/blob/main/tests/fixtures/python/main.py",
@@ -294,6 +296,7 @@ test("offline repository fetch reports a retryable failure", async ({ context, e
   await context.setOffline(true);
   await explore(panel, "repository");
   await expect(panel.locator(".error-panel")).toContainText("could not be reached", { timeout: 30_000 });
+  await expect(panel.locator(".error-panel")).toBeInViewport();
   await expect(panel.getByRole("button", { name: "Retry" })).toBeVisible();
   await context.setOffline(false);
 });

@@ -152,11 +152,25 @@ async function sample(app: Awaited<ReturnType<typeof launch>>, python: string, t
   await page.goto(tomlUrl + "#L3");
   await page.waitForTimeout(180);
   const config = await open(context, panelUrl, true);
-  const tomlMs = await config.evaluate(() => Number(document.documentElement.dataset.paint));
+  const configSample = await config.evaluate(() => {
+    const events = window.focusProbe.events;
+    const session = events.find((e) => e.method === "learning/session/open");
+    const range = events.find((e) => e.method === "learning/range");
+    const explanation = events.find((e) => e.method === "learning/explain");
+    return {
+      tomlMs: Number(document.documentElement.dataset.paint),
+      tomlSessionStartMs: session?.start ?? null,
+      tomlSessionReadyMs: session?.end ?? null,
+      tomlStartupWorkerMs: session?.wasmMs ?? null,
+      tomlRangeWorkerMs: range?.wasmMs ?? null,
+      tomlRangeReadyMs: range?.end ?? null,
+      tomlExplainReadyMs: explanation?.end ?? null,
+    };
+  });
   await config.close();
   await page.close();
   return { ...initial, selectionMs, lineMs, blockMs, scaleMs: lineMs + blockMs, depthMs, wasmBytes, heapBytes,
-    retainedHeapBytes, graphMs, graphPaintMs, tomlMs,
+    retainedHeapBytes, graphMs, graphPaintMs, ...configSample,
     sessionReadyMs: probe.events.find((e) => e.method === "learning/session/open")?.end,
     firstExplainMs: probe.events.find((e) => e.method === "learning/explain")?.end,
     rangeWorkerMs: probe.events.find((e) => e.method === "learning/range")?.wasmMs };

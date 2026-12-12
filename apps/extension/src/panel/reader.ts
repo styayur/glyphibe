@@ -89,14 +89,44 @@ export function spanTarget(span: SourceSpan, scale: Scale): LearningTarget {
     unit: "utf8_byte", ...(scale === "line" ? { end_line: span.end_line } : {}) };
 }
 
-// Use only the Rust-resolved symbol span or a real containing node. An identical
-// label in a different scope is never enough to infer a binding.
-export function graphFocus(graph: IndexedGraph, anchor: LearningAnchor): GraphNode | null {
-  const span = anchor.symbol?.resolved && anchor.symbol.span ? anchor.symbol.span : anchor.primary;
+export function graphLabel(node: Pick<GraphNode, "label" | "kind" | "tags">, language: Language): string {
+  const { label, kind } = node;
+  if (language !== "zh" || !node.tags?.includes("glyphibe:derived-structure")) return label;
+  if (kind === "domain" && label === "Repository") return "仓库";
+  if (kind === "component" && label.startsWith("Directory ")) return "目录 " + label.slice("Directory ".length);
+  if (kind === "cluster") return label.replace(/^Unnamed cluster (\d+)$/, "未命名聚类 $1");
+  return label;
+}
+
+export function resolvedCallable(anchor: LearningAnchor) {
+  const symbol = anchor.symbol;
+  return !!(symbol?.resolved && symbol.span && (symbol.kind === "function" || symbol.kind === "method"));
+}
+
+// A call site's enclosing function is the caller, never a fallback for a
+// missing callee. A paginated search result must pass the same checks.
+export function graphFocus(graph: IndexedGraph, anchor: LearningAnchor, extra?: GraphNode | null): GraphNode | null {
+  const candidates = extra?.source && !graph.summary.nodes[extra.id] ? [...graph.bySource, extra] : graph.bySource;
+  const span = anchor.primary;
   if (anchor.scale === "file" || anchor.scale === "architecture") {
-    return graph.bySource.find((node) => node.kind === "file" && node.source?.path === span.path) ?? null;
+    return candidates.find((node) => node.kind === "file" && node.source?.path === span.path && node.change !== "removed") ?? null;
   }
-  const container = graph.bySource.filter((node) =>
+  if (anchor.scale === "token") {
+    const symbol = anchor.symbol;
+    if (!symbol?.resolved || !symbol.span || !(resolvedCallable(anchor) || symbol.kind === "class")) return null;
+    const target = symbol.span;
+    const matches = candidates.filter((node) => node.change !== "removed" &&
+      node.kind === (symbol.kind === "class" ? "class" : "function") && node.label === symbol.name &&
+      node.source?.path === target.path && node.source.start_byte <= target.start_byte && node.source.end_byte >= target.end_byte);
+    return matches.length === 1 ? matches[0] : null;
+  }
+  if (anchor.scale === "block") {
+    const matches = candidates.filter((node) => node.change !== "removed" &&
+      (node.kind === "function" || node.kind === "class" || node.kind === "block") && node.source?.path === span.path &&
+      node.source.start_byte === span.start_byte && node.source.end_byte === span.end_byte);
+    return matches.length === 1 ? matches[0] : null;
+  }
+  const container = candidates.filter((node) => node.change !== "removed" &&
     (node.kind === "function" || node.kind === "class") && node.source?.path === span.path &&
     node.source.start_line <= span.start_line && node.source.end_line >= span.end_line,
   ).sort((a, b) => (a.source!.end_byte - a.source!.start_byte) - (b.source!.end_byte - b.source!.start_byte));

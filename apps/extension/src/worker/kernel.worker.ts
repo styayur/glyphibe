@@ -36,8 +36,12 @@ function load(): Promise<GbExports> {
     const url = new URL("kernel.wasm", self.location.href).href;
     const response = await fetch(url);
     if (!response.ok) throw new Error(`kernel fetch failed: ${response.status}`);
-    const bytes = await response.arrayBuffer();
-    const { instance } = await WebAssembly.instantiate(bytes, {});
+    // Let Chrome compile the packaged module while it reads the local resource.
+    // Some unpacked extension hosts serve binary resources as octet-stream.
+    const mime = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+    const { instance } = mime === "application/wasm"
+      ? await WebAssembly.instantiateStreaming(response, {})
+      : await WebAssembly.instantiate(await response.arrayBuffer(), {});
     wasm = instance.exports as unknown as GbExports;
     return wasm;
   })();

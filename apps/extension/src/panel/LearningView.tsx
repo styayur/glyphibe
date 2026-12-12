@@ -7,7 +7,7 @@ import { SCALE_ORDER } from "../shared/learning";
 import type { Language } from "../shared/i18n";
 import { messages } from "../shared/i18n";
 import { ChoiceBar, DepthPicker, Section, Spinner } from "./bits";
-import { partLabels, readableError, roles, term } from "./reader";
+import { partLabels, readableError, resolvedCallable, roles, term } from "./reader";
 import type { Direction, Intent } from "./reader";
 
 export interface LearningViewProps {
@@ -197,12 +197,12 @@ function Actions({ explanation, language, onScale, onIntent, onOpen, onImport, o
   const t = messages[language];
   const config = doc?.parts.some(({ kind }) => kind === "table" || kind === "entry") || doc?.kind === "table" ||
     doc?.role === "config_key" || doc?.role === "config_value";
-  const callable = anchor.symbol?.kind === "function" || anchor.symbol?.kind === "method" ||
-    doc?.role === "function_name" || doc?.role === "method_name" || (scale === "block" && (doc?.kind === "function" || doc?.kind === "method"));
+  const callable = resolvedCallable(anchor) || (scale === "block" && (doc?.kind === "function" || doc?.kind === "method"));
   const definition = navigation.find(({ relation }) => relation === "definition")?.span;
   const related = navigation.filter(({ relation, span }) => span && (
     relation === "parent_block" || relation === "child_block" || relation === "call_target"));
-  const named = anchor.symbol || doc?.role === "local_variable" || doc?.role === "parameter" || doc?.role === "identifier";
+  const named = anchor.symbol || doc?.role === "local_variable" || doc?.role === "parameter" || doc?.role === "identifier" ||
+    doc?.role === "function_name" || doc?.role === "method_name";
   return (
     <>
       <div className="actions next">

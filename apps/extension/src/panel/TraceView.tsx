@@ -5,7 +5,7 @@ import type { Language } from "../shared/i18n";
 import { messages } from "../shared/i18n";
 import { Empty, Section, Spinner, kindLabel } from "./bits";
 import type { KernelClient } from "./kernel-client";
-import type { Direction } from "./reader";
+import { graphLabel, type Direction } from "./reader";
 
 interface Neighborhood {
   nodes: GraphNode[];
@@ -54,7 +54,7 @@ export function TraceView({ mode, kernel, summary, node, impact, loading, error,
   return (
     <div className="trace">
       {mode !== "map" && <>
-        <h2>{node.label}</h2>
+        <h2>{graphLabel(node, language)}</h2>
         {node.source && <span className="note">{node.source.path} · L{node.source.start_line}</span>}
         <div className="controls">
           <select value={direction} onChange={(event) => onDirection(event.target.value as Direction)}
@@ -86,7 +86,7 @@ export function TraceView({ mode, kernel, summary, node, impact, loading, error,
               return <li key={edge.id}>
                 <button className="row-button" type="button" onClick={() => onSelect(other.id, other)}>
                   <span className="node-kind">{relation}</span>
-                  <span className="row-label">{other.label}</span>
+                  <span className="row-label">{graphLabel(other, language)}</span>
                   <span className="row-meta">{t[edge.evidence.kind]} {other.source && "· " + other.source.path + ":" + other.source.start_line}</span>
                 </button>
               </li>;
@@ -114,7 +114,7 @@ export function TraceView({ mode, kernel, summary, node, impact, loading, error,
                 <li key={item}>
                   <button type="button" className="row-button" onClick={() => onSelect(item, reached)}>
                     <span className="node-kind">{kindLabel(reached.kind, language)}</span>
-                    <span className="row-label">{reached.label}</span>
+                    <span className="row-label">{graphLabel(reached, language)}</span>
                     {reached.source && <span className="row-meta">{reached.source.path}:{reached.source.start_line}</span>}
                   </button>
                 </li>

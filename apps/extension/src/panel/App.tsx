@@ -378,7 +378,8 @@ export function App() {
           const line = target.startLine ?? 1;
           const node = anchorRef.current ? graphFocus(graph, anchorRef.current)
             : target.path && nodeAt(graph, target.path, line, target.endLine ?? line);
-          if (node) setSelectedId((id) => id && frame.summary.nodes[id] ? id : node.id);
+          if (anchorRef.current) setSelectedId(node ? node.id : null);
+          else if (node) setSelectedId((id) => id && frame.summary.nodes[id] ? id : node.id);
           setAnalysis({ key, status: "ready", graph, bundle: frame.bundle, coverage: frame.bundle.coverage,
             visibleOnly: nextScope === "file", elapsedMs: performance.now() - started, error: null });
           if (nextScope === "repo" && frame.done) setRepositoryIndexStatus(frame.indexComplete ? "ready" : "partial");
@@ -416,11 +417,13 @@ export function App() {
     if (intent === "structure" || intent === "trace" || intent === "impact") {
       ensureGraph();
       const graph = graphRef.current;
-      const focus = graph && anchorRef.current ? graphFocus(graph, anchorRef.current) : null;
-      if (focus) setSelectedId(focus.id);
+      if (anchorRef.current) {
+        const focus = graph ? graphFocus(graph, anchorRef.current, selectedExtra) : null;
+        setSelectedId(focus?.id ?? null);
+      }
     }
     window.scrollTo(0, 0);
-  }, [ensureGraph]);
+  }, [ensureGraph, selectedExtra]);
 
   // Context from the service worker: analyze files automatically, show a
   // deliberate entry point for repository pages.
@@ -822,7 +825,7 @@ export function App() {
   const selected = learning.anchor;
   const headerPath = selected?.primary.path ?? context?.path;
   const graphFocusId = useMemo(() => selected && analysis.graph ?
-    graphFocus(analysis.graph, selected)?.id ?? selectedId : selectedId, [selected, analysis.graph, selectedId]);
+    graphFocus(analysis.graph, selected)?.id ?? null : selectedId, [selected, analysis.graph, selectedId]);
   const graphAction = () => {
     if (!showGraph) ensureGraph();
     setShowGraph((shown) => !shown);
@@ -873,11 +876,10 @@ export function App() {
           </div>}
           {scope && <div className="status">
             <span>{scope === "repo" ? t.scopeRepo : t.scopeFile}</span>
+            {/* Keep the pointer target before the changing progress count. */}
+            {graphLoading && <button type="button" className="link" onClick={cancel}>{t.cancel}</button>}
+            {graphLoading && <Spinner label={repositoryIndexStatus === "indexing" ? t.indexing : t.analyzing} />}
             {analysis.coverage && <span>{analysis.coverage.analyzedFiles} / {analysis.coverage.requestedFiles} {t.structureFiles}</span>}
-            {graphLoading && <>
-              <Spinner label={repositoryIndexStatus === "indexing" ? t.indexing : t.analyzing} />
-              <button type="button" className="link" onClick={cancel}>{t.cancel}</button>
-            </>}
             {graphLimited && <p role="status" className="warning">
               {analysis.error && hasGraph ? readableError(analysis.error, language) : graphBudget ? t.budget : t.incomplete}
             </p>}

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { KernelClient } from "./kernel-client";
 import type { GraphNode, GraphSummary } from "../shared/graph";
 import type { Language } from "../shared/i18n";
-import { readableError } from "./reader";
+import { graphLabel, readableError } from "./reader";
 import { messages } from "../shared/i18n";
 import { Chip, Empty, Section, kindLabel } from "./bits";
 
@@ -56,7 +56,7 @@ export function StructureView({ summary, currentPath, language, results, searchi
     <li key={node.id}>
       <button type="button" className="row-button" onClick={() => onSelect(node.id, node)}>
         <span className={`node-kind kind-${node.kind}`}>{kindLabel(node.kind, language)}</span>
-        <span className="row-label">{node.label}</span>
+        <span className="row-label">{graphLabel(node, language)}</span>
         {node.source && (
           <span className="row-meta">
             {node.source.path === currentPath ? `L${node.source.start_line}` : node.source.path}

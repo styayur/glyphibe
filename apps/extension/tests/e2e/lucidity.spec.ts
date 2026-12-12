@@ -164,3 +164,31 @@ test("opt-in TS parameter references distinguish a read from an update without a
   await expect(panel.locator(".references")).toContainText(/Read .*L3/);
   await noGraph(panel);
 });
+
+test("a soft file visit cannot inherit the last blob's identity or visibility", async ({ context, extensionId }) => {
+  const { page, panel } = await read(context, extensionId, "old.py", ["count = 1"], "#L1");
+  await expect(panel.locator(".lead")).toContainText("count");
+  const commit = "b".repeat(40);
+  await page.evaluate((revision) => {
+    const script = document.createElement("script");
+    script.type = "application/json";
+    script.dataset.target = "react-app.embeddedData";
+    script.textContent = JSON.stringify({ payload: {
+      codeViewLayoutRoute: { repo: { name: "reading", ownerLogin: "example", private: false },
+        refInfo: { name: "abcd", currentOid: "a".repeat(40) } },
+      codeViewBlobLayoutRoute: { path: "src/old.py", blob: { language: "python", truncated: true } },
+    } });
+    document.body.append(script);
+    history.pushState({}, "", "/example/reading/blob/" + revision + "/src/new.ts#L1");
+    document.querySelector(".react-file-line")!.textContent = "const total = 2;";
+  }, commit);
+  await expect(panel.locator(".breadcrumb")).toContainText("new.ts");
+  await expect(panel.locator(".lead")).toContainText("total");
+  const current = await context.serviceWorkers()[0].evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: "https://github.com/*" });
+    return (await chrome.tabs.sendMessage(tab.id!, { type: "context/request" })).context;
+  });
+  expect(current).toMatchObject({ path: "src/new.ts", commit, ref: commit, language: "typescript",
+    sourcePartial: false, privateView: null });
+  await noGraph(panel);
+});

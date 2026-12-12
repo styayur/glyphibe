@@ -128,13 +128,19 @@ test("reads the declared relative source only after explicit expansion", async (
   const fileUrl = `https://github.com/example/focus/blob/${revision}/src/main.ts`;
   await context.route("https://github.com/example/focus/blob/**", (route) => route.fulfill({
     contentType: "text/html", body: '<div class="react-code-lines"><div data-line-number="1" class="react-file-line">' +
-      (route.request().url().includes("helper.ts") ? "export function helper() { return 42; }" : 'import { helper } from "./helper.ts";') + '</div></div>',
+      (route.request().url().includes("helper.ts") ? "export function helper() { return 42; }" :
+        'import { helper } from "./helper.ts";</div><div data-line-number="2" class="react-file-line">function run() { return helper(); }') +
+      '</div></div>',
   }));
   const page = await context.newPage();
   await page.goto(fileUrl);
-  await selectToken(page, 1, "helper");
+  await selectToken(page, 2, "run");
   const panel = await context.newPage();
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await expect(panel.locator(".object-head h2")).toHaveText("run");
+  await panel.getByRole("radio", { name: "Block", exact: true }).click();
+  await expect(panel.locator(".learning-view[data-scale=block]")).toContainText("helper");
+  await selectToken(page, 1, "helper");
   const open = panel.getByRole("button", { name: "Open imported source" });
   await expect(open).toBeVisible();
   const reads = () => worker.evaluate(() => (globalThis as typeof globalThis & { requestedModules: string[] }).requestedModules);

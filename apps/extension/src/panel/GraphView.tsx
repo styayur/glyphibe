@@ -5,6 +5,7 @@ import Graph from "graphology";
 import Sigma from "sigma";
 import type { GraphSummary, Projection, ProjectionResult } from "../shared/graph";
 import { project } from "../shared/graph";
+import { graphLabel } from "./reader";
 
 const KIND_COLOURS: Record<string, string> = {
   domain: "#c7d3dd",
@@ -40,11 +41,12 @@ export function GraphView({ summary, focusId, mode, onSelect, language, height =
     const graph = new Graph({ multi: true });
     const labelColor = getComputedStyle(container.current).color;
     for (const node of projected.nodes) {
+      const label = graphLabel(summary.nodes[node.id], language);
       graph.addNode(node.id, {
         x: node.x,
         y: node.y,
         // Long paths should not force the entire graph into a few pixels.
-        label: node.label.length > 18 ? Array.from(node.label).slice(0, 17).join("") + "…" : node.label,
+        label: label.length > 18 ? Array.from(label).slice(0, 17).join("") + "…" : label,
         labelSize: 12,
         labelColor,
         size: node.size,
@@ -80,7 +82,7 @@ export function GraphView({ summary, focusId, mode, onSelect, language, height =
     renderer.on("clickNode", ({ node }) => onSelect(node));
     void renderer.getCamera().reset({ duration: 250 });
     return () => renderer.kill();
-  }, [summary, focusId, mode, onSelect]);
+  }, [summary, focusId, mode, onSelect, language]);
 
   return (
     <>

@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LearningView, type LearningViewProps } from "../src/panel/LearningView";
-import { expansions, preferredDepth, readableError, scaleTarget, selectedTarget, term } from "../src/panel/reader";
-import type { LearningAnchor, LearningExplanation, RangeAnalysis } from "../src/shared/learning";
+import { expansions, graphFocus, graphLabel, preferredDepth, readableError, scaleTarget, selectedTarget, term } from "../src/panel/reader";
+import { indexGraph, type GraphNode } from "../src/shared/graph";
+import type { LearningAnchor, LearningExplanation, RangeAnalysis, SymbolRef } from "../src/shared/learning";
 import type { GitHubContext } from "../src/shared/protocol";
 
 const span = { path: "src/账本.py", start_line: 2, end_line: 2, start_column: 5, end_column: 10,
@@ -15,6 +16,11 @@ const anchor: LearningAnchor = {
   primary: span, spans: [span], token_id: "identifier", symbol: null, statement_ids: [],
   block_ids: ["scope-id"], file_id: null, architecture_id: null, candidates: [], notes: ["technical-note"],
 };
+const callable: SymbolRef = { id: "target", kind: "function", key: null, name: "calculate",
+  scope: "", path: span.path, span, resolved: true, note: "" };
+function indexed(nodes: Record<string, GraphNode>) {
+  return indexGraph({ schema_version: 1, repository: "demo", revision: "initial", nodes, edges: [], diagnostics: [], stats: {} });
+}
 const explanation: LearningExplanation = {
   scale: "token", anchor, depth: 1, language: "zh", title: "total",
   summary: "这里引用当前函数中的值。",
@@ -52,11 +58,48 @@ describe("Lucidity reading surface", () => {
   });
 
   it("escapes hostile names and uses role-specific actions for a callable", () => {
-    const html = render({ title: "<script>name</script>", presentation: { ...explanation.presentation!, role: "function_name" } });
+    const html = render({ title: "<script>name</script>", anchor: { ...anchor, symbol: callable },
+      presentation: { ...explanation.presentation!, role: "function_name" } });
     expect(html).toContain("&lt;script&gt;");
     expect(html).not.toContain("<script>");
     expect(html).toContain("谁调用了它");
     expect(html).not.toContain("阅读所在代码块");
+  });
+
+  it("keeps unresolved call sites out of caller and callee tracing", () => {
+    const caller = { id: "caller", kind: "function", label: "pipeline", source: span } as GraphNode;
+    const graph = indexed({ caller });
+    for (const symbol of [null, { ...callable, resolved: false }, { ...callable, span: null }]) {
+      const target = { ...anchor, symbol };
+      const html = render({ anchor: target, presentation: { ...explanation.presentation!, role: "function_name" } });
+      expect(html).not.toContain("谁调用了它");
+      expect(html).toContain("阅读所在代码块");
+      expect(graphFocus(graph, target)).toBeNull();
+    }
+  });
+
+  it("uses the resolved definition bytes, including paginated results, and never guesses a missing or ambiguous target", () => {
+    const left = { id: "left", kind: "function", label: "calculate", source: { ...span, start_byte: 4, end_byte: 14 } } as GraphNode;
+    const right = { ...left, id: "right", source: { ...span, start_byte: 16, end_byte: 48 } };
+    const reference = { ...anchor, primary: { ...span, start_byte: 80, end_byte: 89 }, symbol: callable };
+    const graph = indexed({ left });
+    expect(graphFocus(graph, reference)).toBeNull();
+    expect(graphFocus(graph, reference, right)?.id).toBe("right");
+    graph.bySource.push(right);
+    expect(graphFocus(graph, reference)?.id).toBe("right");
+    expect(graphFocus(graph, { ...anchor, scale: "block", primary: right.source })?.id).toBe("right");
+    graph.bySource.push({ ...right, id: "duplicate" });
+    expect(graphFocus(graph, reference)).toBeNull();
+  });
+
+  it("translates only generated graph labels without rewriting symbols or directory names", () => {
+    const tags = ["glyphibe:derived-structure"];
+    expect(graphLabel({ tags, kind: "domain", label: "Repository" }, "zh")).toBe("仓库");
+    expect(graphLabel({ tags, kind: "component", label: "Directory Repository/数据" }, "zh")).toBe("目录 Repository/数据");
+    expect(graphLabel({ tags, kind: "cluster", label: "Unnamed cluster 12" }, "zh")).toBe("未命名聚类 12");
+    expect(graphLabel({ tags, kind: "domain", label: "Repository" }, "en")).toBe("Repository");
+    expect(graphLabel({ tags: [], kind: "domain", label: "Repository" }, "zh")).toBe("Repository");
+    expect(graphLabel({ tags, kind: "function", label: "Repository" }, "zh")).toBe("Repository");
   });
 
   it("retains the previous protocol and does not treat examples as source evidence", () => {
