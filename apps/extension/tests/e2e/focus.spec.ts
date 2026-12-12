@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { expect, test } from "./fixtures";
+import { expect, selectToken, test } from "./fixtures";
 import { installProbe } from "./probe";
 
 const url = "https://github.com/example/focus/blob/abcd/src/main.py";
@@ -96,4 +96,40 @@ test("private API results stay with the credential generation that fetched them"
     return { auth: auth.ok, fetched: fetched.ok, put: put.ok, firstRead: !!hit.data?.value, stale: stale.ok, secondRead: !!isolated.data?.value };
   });
   expect(result).toEqual({ auth: true, fetched: true, put: true, firstRead: true, stale: false, secondRead: false });
+});
+
+test("reads the declared relative source only after explicit expansion", async ({ context, extensionId }) => {
+  const worker = context.serviceWorkers()[0];
+  await worker.evaluate(() => {
+    const previous = fetch;
+    const state = globalThis as typeof globalThis & { requestedModules: string[] };
+    state.requestedModules = [];
+    globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+      if (url.origin === "https://api.github.com" && url.pathname === "/repos/example/focus") return Response.json({ private: false, default_branch: "main" });
+      if (url.origin === "https://raw.githubusercontent.com" && url.pathname.endsWith("/src/helper.ts")) {
+        state.requestedModules.push(url.pathname);
+        return new Response("export function helper() { return 42; }");
+      }
+      return previous(input, init);
+    };
+  });
+  const revision = "a".repeat(40);
+  const fileUrl = `https://github.com/example/focus/blob/${revision}/src/main.ts`;
+  await context.route("https://github.com/example/focus/blob/**", (route) => route.fulfill({
+    contentType: "text/html", body: '<div class="react-code-lines"><div data-line-number="1" class="react-file-line">' +
+      (route.request().url().includes("helper.ts") ? "export function helper() { return 42; }" : 'import { helper } from "./helper.ts";') + '</div></div>',
+  }));
+  const page = await context.newPage();
+  await page.goto(fileUrl);
+  await selectToken(page, 1, "helper");
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const open = panel.getByRole("button", { name: "Open imported source" });
+  await expect(open).toBeVisible();
+  const reads = () => worker.evaluate(() => (globalThis as typeof globalThis & { requestedModules: string[] }).requestedModules);
+  expect(await reads()).toEqual([]);
+  await open.click();
+  await expect.poll(reads).toEqual([`/example/focus/${revision}/src/helper.ts`]);
+  await expect.poll(() => context.pages().some((tab) => tab.url().includes("/src/helper.ts"))).toBe(true);
 });

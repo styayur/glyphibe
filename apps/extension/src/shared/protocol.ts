@@ -62,6 +62,7 @@ export interface CoverageReport {
   skippedFiles: number;
   sourceBytes: number;
   truncatedTree: boolean;
+  decodeMs?: number;
   diagnostics: { code: string; message: string }[];
   complete: boolean;
 }
@@ -124,7 +125,7 @@ export type PanelRequest =
   | { type: "cache/list" }
   | { type: "cache/delete"; key: string }
   | { type: "cache/purge" }
-  | { type: "cache/get"; identity: CacheIdentity }
+  | { type: "cache/get"; identity: CacheIdentity; visibility?: "private" | "public" }
   | { type: "cache/put"; identity: CacheIdentity; value: unknown; visibility: "public" | "private" };
 
 export type BackgroundEvent =

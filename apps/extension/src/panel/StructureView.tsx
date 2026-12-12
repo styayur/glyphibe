@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KernelClient } from "./kernel-client";
 import type { GraphNode, GraphSummary } from "../shared/graph";
 import type { Language } from "../shared/i18n";
@@ -25,14 +25,21 @@ export function StructureView({ summary, currentPath, language, results, searchi
   const [page, setPage] = useState<{ items: GraphNode[]; nextCursor: string | null } | null>(null);
   const [error, setError] = useState("");
   const [loadingPage, setLoadingPage] = useState(false);
-  useEffect(() => { setPage(null); setError(""); }, [summary]);
+  const pageSequence = useRef(0);
+  useEffect(() => {
+    setPage(null); setError(""); setLoadingPage(false);
+    return () => { pageSequence.current++; };
+  }, [summary]);
   const loadPage = async (cursor: string | null = null) => {
+    const sequence = ++pageSequence.current;
     setLoadingPage(true);
     try {
-      setPage(await kernel.call("graph/nodes_page", { cursor, limit: 80, maxBytes: 262144 }));
+      const result = await kernel.call<{ items: GraphNode[]; nextCursor: string | null }>("graph/nodes_page", { cursor, limit: 80, maxBytes: 262144 });
+      if (sequence !== pageSequence.current) return;
+      setPage(result);
       setError("");
-    } catch (err) { setError(err instanceof Error ? err.message : t.networkError); }
-    finally { setLoadingPage(false); }
+    } catch (err) { if (sequence === pageSequence.current) setError(err instanceof Error ? err.message : t.networkError); }
+    finally { if (sequence === pageSequence.current) setLoadingPage(false); }
   };
   const nodes = Object.values(summary.nodes);
   const fileNodes = nodes

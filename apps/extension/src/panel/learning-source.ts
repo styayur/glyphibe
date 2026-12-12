@@ -13,7 +13,7 @@ export async function loadSource(context: GitHubContext, signal: AbortSignal): P
       ? await fileCacheIdentity(context.owner, context.repo, context.commit ?? context.ref ?? "", context.path, context.source) : null;
     signal.throwIfAborted();
     if (identity) {
-      const hit = await request<{ value: { bundle: SourceBundle } | null }>({ type: "cache/get", identity });
+      const hit = await request<{ value: { bundle: SourceBundle } | null }>({ type: "cache/get", identity, visibility: context.privateView === false ? "public" : "private" });
       const bundle = hit.value?.bundle;
       if (bundle && bundle.coverage.complete === !context.sourcePartial && bundle.files[0]?.source === context.source) return bundle;
     }

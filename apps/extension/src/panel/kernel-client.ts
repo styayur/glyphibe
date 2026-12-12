@@ -15,7 +15,7 @@ export class KernelClient {
   get busy(): boolean { return this.queued > 0; }
   private pending = new Map<
     number,
-    { method: string; resolve: (value: unknown) => void; reject: (error: Error) => void }
+    { method: string; timeout?: ReturnType<typeof setTimeout>; resolve: (value: unknown) => void; reject: (error: Error) => void }
   >();
   private queue: Promise<unknown> = Promise.resolve();
   readonly timings: KernelTiming[] = [];
@@ -28,6 +28,7 @@ export class KernelClient {
     this.worker.onmessage = (event: MessageEvent<{ id: number; ok: boolean; data?: unknown; error?: string; ms: number }>) => {
       const entry = this.pending.get(event.data.id);
       if (!entry) return;
+      clearTimeout(entry.timeout);
       this.pending.delete(event.data.id);
       if (event.data.ok) {
         this.timings.push({ method: entry.method, ms: event.data.ms });
@@ -39,9 +40,7 @@ export class KernelClient {
     };
     this.worker.onerror = (event) => {
       const message = event.message || "kernel worker crashed";
-      for (const entry of this.pending.values()) entry.reject(new Error(message));
-      this.pending.clear();
-      this.dispose();
+      this.cancel(message);
       this.onFatal(message);
     };
   }
@@ -56,7 +55,14 @@ export class KernelClient {
       new Promise<T>((resolve, reject) => {
         if (this.epoch !== epoch) { reject(new Error("cancelled")); return; }
         const id = ++this.sequence;
-        this.pending.set(id, { method, resolve: resolve as (value: unknown) => void, reject });
+        const bounded = /^(graph(\/|$)|neighbors$|search$|impact$|session\/(finish|checkpoint)$)/.test(method);
+        const requested = (payload as { maxElapsedMs?: number } | undefined)?.maxElapsedMs;
+        const ms = typeof requested === "number" && Number.isFinite(requested) && requested > 0
+          ? Math.min(60000, requested) : 60000;
+        const timeout = bounded ? setTimeout(() => {
+          if (this.epoch === epoch && this.pending.has(id)) this.cancel("Graph time budget reached");
+        }, ms) : undefined;
+        this.pending.set(id, { method, timeout, resolve: resolve as (value: unknown) => void, reject });
         this.worker!.postMessage({ id, method, payload });
       });
     const next = this.queue.then(run, run).finally(() => { if (this.epoch === epoch) this.queued--; });
@@ -65,8 +71,11 @@ export class KernelClient {
   }
 
   /** Terminates the worker, dropping the session, graph and analysis budgets. */
-  cancel(): void {
-    for (const entry of this.pending.values()) entry.reject(new Error("cancelled"));
+  cancel(reason = "cancelled"): void {
+    for (const entry of this.pending.values()) {
+      clearTimeout(entry.timeout);
+      entry.reject(new Error(reason));
+    }
     this.pending.clear();
     this.dispose();
   }

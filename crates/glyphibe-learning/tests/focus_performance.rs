@@ -164,3 +164,52 @@ fn focus_kernel() {
         }
     }
 }
+
+#[test]
+#[ignore = "release-mode in-process TOML structure timing"]
+fn cold_config_structure() {
+    let mut times = Vec::new();
+    let mut explanations = Vec::new();
+    let config = "[commands.syntax]\nprogram = \"python\"\nargs = [\"scripts/verify_web.py\", \"typecheck\"]\ncwd = \".\"\ntimeout_secs = 600\n\n[commands.test]\nprogram = \"python\"\nargs = [\"-m\", \"pytest\", \"-q\"]\ncwd = \"apps/api\"\ntimeout_secs = 600\n\n[commands.build]\nprogram = \"python\"\nargs = [\"scripts/verify_web.py\", \"build\"]\ncwd = \".\"\ntimeout_secs = 900\n";
+    for _ in 0..SAMPLES {
+        let mut engine = LearningEngine::for_source(
+            "styayur/calligra",
+            "583590dd6e3c2ca010de9d54a616dae46b917a55",
+            RegisterSource {
+                path: ".codeforge.toml".into(),
+                source: config.into(),
+                snapshot: None,
+            },
+        )
+        .unwrap();
+        let mut request = range(AnalysisScopeKind::File);
+        request.path = ".codeforge.toml".into();
+        let (structure, ms) = timed(|| engine.analyze_scope(request).unwrap());
+        assert_eq!(structure.coverage.parsed_lines, 17);
+        assert_eq!(structure.statements.len(), 16);
+        times.push(ms);
+        let anchor = structure.anchors[0].clone();
+        explanations.push(
+            timed(|| {
+                engine
+                    .explain(ExplainRequest {
+                        anchor,
+                        depth: 2,
+                        language: None,
+                    })
+                    .unwrap()
+            })
+            .1,
+        );
+    }
+    for (label, mut samples) in [
+        ("cold_toml_file", times),
+        ("first_toml_explanation", explanations),
+    ] {
+        samples.sort_by(f64::total_cmp);
+        eprintln!(
+            "focus lines=17 {label} n={SAMPLES} p50={:.3} p95={:.3} max={:.3} ms",
+            samples[15], samples[28], samples[29]
+        );
+    }
+}

@@ -22,6 +22,7 @@ pub(super) struct Views {
     generation: u64,
     checkpoint: bool,
     incomplete: bool,
+    reasons: BTreeMap<String, usize>,
     nodes: Vec<String>,
     by_file: BTreeMap<String, Vec<usize>>,
     adjacency: BTreeMap<String, Vec<usize>>,
@@ -34,21 +35,35 @@ impl Views {
             cell.set(next);
             next
         });
+        let mut reasons = BTreeMap::new();
+        for diagnostic in &graph.diagnostics {
+            let reason = match diagnostic.code.as_str() {
+                // Coverage messages are fixed by the kernel. File-specific text
+                // stays in the original diagnostic records.
+                "coverage_limit" => diagnostic.message.as_str(),
+                "ast_limit"
+                | "ast_depth"
+                | "syntax_error"
+                | "parse_failed"
+                | "unsafe_path"
+                | "file_skipped"
+                | "unsupported_language" => diagnostic.code.as_str(),
+                _ => continue,
+            };
+            *reasons.entry(reason.to_owned()).or_insert(0) += 1;
+        }
+        let missing = graph
+            .stats
+            .discovered_files
+            .saturating_sub(graph.stats.parsed_files);
+        if missing > 0 {
+            reasons.insert("files_without_indexed_facts".into(), missing);
+        }
         let mut view = Self {
             generation,
             checkpoint,
-            incomplete: checkpoint
-                || graph.stats.parsed_files != graph.stats.discovered_files
-                || graph.diagnostics.iter().any(|d| {
-                    matches!(
-                        d.code.as_str(),
-                        "coverage_limit"
-                            | "ast_limit"
-                            | "ast_depth"
-                            | "parse_failed"
-                            | "syntax_error"
-                    )
-                }),
+            incomplete: checkpoint || !reasons.is_empty(),
+            reasons,
             ..Self::default()
         };
         // Stable ordering puts the navigable repository files before syntax leaves.
@@ -88,7 +103,7 @@ impl Views {
                 "repository": graph.repository, "revision": graph.revision,
                 "generation": self.generation, "nodes": self.nodes.len(),
                 "edges": graph.edges.len(), "diagnostics": graph.diagnostics.len(),
-                "stats": graph.stats, "checkpoint": self.checkpoint, "complete": !self.incomplete,
+                "stats": graph.stats, "checkpoint": self.checkpoint, "complete": !self.incomplete, "indexLimitReasons": self.reasons,
             })),
             "graph/nodes_page" | "graph/edges_page" => self.page(graph, method, args),
             "neighbors" | "graph/related_symbols" => {
@@ -166,7 +181,7 @@ impl Views {
             "schema_version": graph.schema_version, "repository": graph.repository, "revision": graph.revision,
             "nodes": {}, "edges": [], "diagnostics": [], "stats": graph.stats,
             "coverage": {"generation": self.generation, "totalNodes": self.nodes.len(), "totalEdges": graph.edges.len(),
-                "totalDiagnostics": graph.diagnostics.len(), "indexComplete": !self.incomplete, "checkpoint": self.checkpoint},
+                "totalDiagnostics": graph.diagnostics.len(), "indexComplete": !self.incomplete, "checkpoint": self.checkpoint, "indexLimitReasons": self.reasons},
         });
         let mut budget = Budget::new(args)?;
         let limited = json!({"code":"coverage_limit","message":COVERAGE,"path": null});
@@ -527,6 +542,50 @@ mod tests {
         assert!(call("session/add", json!({"files":[]})).is_err());
         assert!(call("session/finish", json!({})).is_err());
         assert!(call("graph/summary", json!({})).is_err());
+        Ok(())
+    }
+    #[test]
+    fn equal_sized_graphs_invalidate_cursors_and_full_evidence_obeys_byte_caps() -> Result<()> {
+        let file = json!({"path":"module.py","source":"def first(): return 1\ndef second(): return first()\n"});
+        let mut previous = None;
+        for rev in ["one", "two"] {
+            call("session/new", json!({"repository":"repo","revision":rev}))?;
+            call("session/add", json!({"files":[file]}))?;
+            assert!(call("session/add", json!({"files":[file]})).is_err());
+            call("session/finish", json!({"learning":false}))?;
+            let page = call("graph/nodes_page", json!({"limit":1}))?;
+            if let Some((total, cursor)) = previous.take() {
+                assert_eq!(page["total"], total);
+                assert!(call("graph/nodes_page", json!({"cursor":cursor})).is_err());
+            }
+            previous = Some((page["total"].clone(), page["nextCursor"].clone()));
+            for cap in [600, 1500, 5000, 32768] {
+                let graph = call("graph", json!({"includeEvidence":true,"maxBytes":cap}))?;
+                assert!(serde_json::to_vec(&graph)?.len() + 20 <= cap);
+            }
+        }
+        call(
+            "session/new",
+            json!({"repository":"repo","revision":"three"}),
+        )?;
+        call("session/add", json!({"files":[file]}))?;
+        let stats = call("session/finish", json!({"maxNodes":3,"maxEdges":2}))?;
+        assert!(stats["nodes"].as_u64().unwrap() <= 3 && stats["edges"].as_u64().unwrap() <= 2);
+        assert_eq!(stats["partial"], true);
+        let view = call("graph", json!({}))?;
+        assert!(
+            !view["coverage"]["indexLimitReasons"]
+                .as_object()
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            view["diagnostics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|v| v["code"] == "coverage_limit")
+        );
         Ok(())
     }
 }

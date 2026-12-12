@@ -6,6 +6,7 @@
 export interface FetchedText {
   text: string;
   bytes: number;
+  decodeMs?: number;
 }
 
 export class SourceBudgetError extends Error {
@@ -37,6 +38,7 @@ export class ByteBudget {
 export interface StreamOptions {
   maxBytes: number;
   budget?: ByteBudget;
+  measureDecode?: boolean;
   signal?: AbortSignal;
 }
 
@@ -48,6 +50,15 @@ export async function readUtf8Stream(
   response: Response,
   options: StreamOptions,
 ): Promise<FetchedText> {
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let decodeMs = 0;
+  function decode(chunk?: Uint8Array<ArrayBufferLike>, stream = false): string {
+    if (!options.measureDecode) return decoder.decode(chunk, { stream });
+    const started = performance.now();
+    const text = decoder.decode(chunk, { stream });
+    decodeMs += performance.now() - started;
+    return text;
+  }
   const declared = Number(response.headers.get("content-length") ?? "");
   if (Number.isFinite(declared) && declared > options.maxBytes) {
     await response.body?.cancel().catch(() => undefined);
@@ -72,7 +83,8 @@ export async function readUtf8Stream(
     }
     try {
       return {
-        text: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+        text: decode(bytes),
+        ...(options.measureDecode ? { decodeMs } : {}),
         bytes: bytes.byteLength,
       };
     } catch {
@@ -81,7 +93,6 @@ export async function readUtf8Stream(
     }
   }
   const reader = response.body.getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
   let total = 0;
   let reserved = 0;
   let text = "";
@@ -112,10 +123,10 @@ export async function readUtf8Stream(
         }
         reserved += value.byteLength;
       }
-      text += decoder.decode(value, { stream: true });
+      text += decode(value, true);
     }
-    text += decoder.decode();
-    return { text, bytes: total };
+    text += decode();
+    return { text, bytes: total, ...(options.measureDecode ? { decodeMs } : {}) };
   } catch (error) {
     options.budget?.release(reserved);
     if (error instanceof TypeError) {

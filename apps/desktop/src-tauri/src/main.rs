@@ -225,7 +225,12 @@ async fn open_learning_range(
         let picked = app
             .dialog()
             .file()
-            .add_filter("Source", &["py", "rs", "js", "jsx", "ts", "tsx", "toml"])
+            .add_filter(
+                "Source",
+                &[
+                    "py", "rs", "js", "jsx", "cjs", "mjs", "ts", "mts", "cts", "tsx", "toml",
+                ],
+            )
             .blocking_pick_file();
         let Some(picked) = picked else {
             return Ok(None);

@@ -186,6 +186,7 @@ pub struct LearningEngine {
     resolver: SymbolResolver,
     sources: BTreeMap<String, LoadedSource>,
     cache: BTreeMap<String, LearningFile>,
+    full_views: BTreeMap<String, LearningFile>,
     syntax: BTreeMap<String, LearningSyntax>,
     focused: BTreeMap<String, RangeOptions>,
     range_cache: BTreeMap<RangeCacheKey, RangeAnalysis>,
@@ -210,6 +211,7 @@ impl LearningEngine {
             resolver,
             sources: BTreeMap::new(),
             cache: BTreeMap::new(),
+            full_views: BTreeMap::new(),
             syntax: BTreeMap::new(),
             focused: BTreeMap::new(),
             range_cache: BTreeMap::new(),
@@ -246,6 +248,9 @@ impl LearningEngine {
         if value.path.is_empty() || value.path.contains('\\') || value.path.contains(':') {
             bail!("source path must be repository-relative");
         }
+        if value.source.len() > 8 * 1024 * 1024 {
+            bail!("source exceeds the learning parser budget");
+        }
         let snapshot = value.snapshot.unwrap_or_else(|| {
             SourceSnapshot::new(
                 self.repository.clone(),
@@ -269,7 +274,6 @@ impl LearningEngine {
         }
         if value.source.len() != snapshot.byte_len
             || value.source.lines().count().max(1) != snapshot.line_count
-            || value.source.len() > 8 * 1024 * 1024
         {
             bail!("learning snapshot byte or line budget disagrees with source");
         }
@@ -283,6 +287,7 @@ impl LearningEngine {
             self.resolver = SymbolResolver::default();
             self.graph = GraphIndex::default();
             self.cache.clear();
+            self.full_views.clear();
             self.focused.clear();
             self.range_cache.clear();
             self.flow_ready.clear();
@@ -290,6 +295,7 @@ impl LearningEngine {
         self.syntax.remove(&value.path);
         self.focused.remove(&value.path);
         self.cache.remove(&value.path);
+        self.full_views.remove(&value.path);
         self.flow_ready.remove(&value.path);
         self.range_cache.retain(|key, _| key.path != value.path);
         self.sources.insert(
@@ -307,6 +313,17 @@ impl LearningEngine {
 
     pub fn snapshot(&self, path: &str) -> Option<&SourceSnapshot> {
         self.sources.get(path).map(|source| &source.snapshot)
+    }
+
+    /// Live objects held by this engine: prepared syntax handles, semantic
+    /// views and cached range responses. The parser thread's shared tree LRU
+    /// is independent and is not counted again here.
+    pub fn cache_counts(&self) -> (usize, usize, usize) {
+        (
+            self.syntax.len(),
+            self.cache.len() + self.full_views.len(),
+            self.range_cache.len(),
+        )
     }
 
     pub fn last_range_cache_hit(&self) -> bool {
@@ -351,6 +368,7 @@ impl LearningEngine {
             && let Some(oldest) = self.cache.keys().next().cloned()
         {
             self.cache.remove(&oldest);
+            self.full_views.remove(&oldest);
             self.focused.remove(&oldest);
             self.syntax.remove(&oldest);
             self.flow_ready.remove(&oldest);
@@ -377,6 +395,16 @@ impl LearningEngine {
             self.syntax.insert(path.to_owned(), syntax);
         }
         let file = self.syntax[path].extract(&self.resolver, options)?;
+        if !self.focused.contains_key(path)
+            && let Some(full) = self.cache.remove(path)
+        {
+            if self.full_views.len() >= 4
+                && let Some(old) = self.full_views.keys().next().cloned()
+            {
+                self.full_views.remove(&old);
+            }
+            self.full_views.insert(path.to_owned(), full);
+        }
         self.cache.insert(path.to_owned(), file);
         self.focused.insert(path.to_owned(), options);
         self.flow_ready.remove(path);
@@ -431,7 +459,7 @@ impl LearningEngine {
             RangeOptions {
                 first_line,
                 last_line,
-                bytes: if anchor.scale == Scale::Token {
+                bytes: if anchor.scale == Scale::Token || flow {
                     Some((anchor.primary.start_byte, anchor.primary.end_byte))
                 } else {
                     None
@@ -453,6 +481,14 @@ impl LearningEngine {
             && !self.focused.contains_key(path)
             && cached.snapshot.content_hash == loaded.snapshot.content_hash
         {
+            return Ok(());
+        }
+        if let Some(full) = self.full_views.remove(path) {
+            if !full.control_flow.is_empty() {
+                self.flow_ready.insert(path.to_owned());
+            }
+            self.cache.insert(path.to_owned(), full);
+            self.focused.remove(path);
             return Ok(());
         }
         let file = parse_learning_file_with(

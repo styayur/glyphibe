@@ -465,11 +465,10 @@ impl LearningEngine {
         });
         anchors.truncate(MAX_ANCHORS);
         let effective_lines: usize = effective.iter().map(EffectiveRange::line_count).sum();
-        let complete = !file
-            .limitations
-            .iter()
-            .any(|s| s.starts_with("Extraction stopped at a safety budget"))
-            && snapshot.complete
+        let complete = !file.limitations.iter().any(|s| {
+            s.starts_with("Extraction stopped at a safety budget")
+                || s.starts_with("Syntax errors in this snapshot")
+        }) && snapshot.complete
             && requested.end_line <= snapshot.line_count
             && effective.iter().any(|range| {
                 range.start_byte <= requested_byte.start && range.end_byte >= requested_byte.end

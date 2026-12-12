@@ -190,3 +190,28 @@ fn omitted_end_column_and_explicit_zero_do_not_share_cache_entries() {
     assert_eq!(explicit, e.analyze_scope(request).unwrap());
     assert!(e.last_range_cache_hit());
 }
+
+#[test]
+fn full_views_are_retained_only_after_an_explicit_file_request() {
+    let mut e = engine("a.py", "def read():\n    return 1\n");
+    let inspect = |scale| TargetRequest {
+        path: "a.py".into(),
+        scale: Some(scale),
+        line: Some(2),
+        column: None,
+        end_line: None,
+        end_column: None,
+        unit: None,
+        token_id: None,
+        block_id: None,
+    };
+    assert_eq!(e.cache_counts(), (0, 0, 0));
+    e.inspect(inspect(Scale::Line)).unwrap();
+    assert_eq!(e.cache_counts(), (1, 1, 0));
+    let original = e.inspect(inspect(Scale::File)).unwrap();
+    assert_eq!(e.cache_counts().1, 1);
+    e.inspect(inspect(Scale::Line)).unwrap();
+    assert_eq!(e.cache_counts().1, 2);
+    assert_eq!(original, e.inspect(inspect(Scale::File)).unwrap());
+    assert_eq!(e.cache_counts().1, 1);
+}

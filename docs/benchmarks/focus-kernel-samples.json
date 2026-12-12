@@ -1,0 +1,1687 @@
+{
+  "schema": 1,
+  "harness_sha256": "80f63184264bc565a2a0f70a9120dca699b5e5dfd5db3681c51227bea9b3be67",
+  "os": "win32",
+  "samples": [
+    {
+      "pair": 1,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 5.3229,
+      "peak_working_set_bytes": 7143424
+    },
+    {
+      "pair": 1,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.8404,
+      "peak_working_set_bytes": 6856704
+    },
+    {
+      "pair": 1,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 47.1006,
+      "peak_working_set_bytes": 14098432
+    },
+    {
+      "pair": 1,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 5.9056,
+      "peak_working_set_bytes": 6832128
+    },
+    {
+      "pair": 1,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 325.0555,
+      "peak_working_set_bytes": 45887488
+    },
+    {
+      "pair": 1,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 31.3941,
+      "peak_working_set_bytes": 9682944
+    },
+    {
+      "pair": 1,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1113.1269,
+      "peak_working_set_bytes": 163258368
+    },
+    {
+      "pair": 1,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 104.3257,
+      "peak_working_set_bytes": 20082688
+    },
+    {
+      "pair": 2,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.6557,
+      "peak_working_set_bytes": 6361088
+    },
+    {
+      "pair": 2,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.7095,
+      "peak_working_set_bytes": 6684672
+    },
+    {
+      "pair": 2,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 5.2452,
+      "peak_working_set_bytes": 6823936
+    },
+    {
+      "pair": 2,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 50.2959,
+      "peak_working_set_bytes": 14118912
+    },
+    {
+      "pair": 2,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 21.9113,
+      "peak_working_set_bytes": 9687040
+    },
+    {
+      "pair": 2,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 288.8969,
+      "peak_working_set_bytes": 45965312
+    },
+    {
+      "pair": 2,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 93.9987,
+      "peak_working_set_bytes": 20021248
+    },
+    {
+      "pair": 2,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1185.8551,
+      "peak_working_set_bytes": 157855744
+    },
+    {
+      "pair": 3,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 5.6115,
+      "peak_working_set_bytes": 6643712
+    },
+    {
+      "pair": 3,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 2.4451,
+      "peak_working_set_bytes": 6356992
+    },
+    {
+      "pair": 3,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 63.2086,
+      "peak_working_set_bytes": 14106624
+    },
+    {
+      "pair": 3,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 6.6439,
+      "peak_working_set_bytes": 6856704
+    },
+    {
+      "pair": 3,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 258.3616,
+      "peak_working_set_bytes": 46022656
+    },
+    {
+      "pair": 3,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 18.8514,
+      "peak_working_set_bytes": 9678848
+    },
+    {
+      "pair": 3,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1034.9131,
+      "peak_working_set_bytes": 157868032
+    },
+    {
+      "pair": 3,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 86.2448,
+      "peak_working_set_bytes": 20082688
+    },
+    {
+      "pair": 4,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 2.1038,
+      "peak_working_set_bytes": 6352896
+    },
+    {
+      "pair": 4,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.5857,
+      "peak_working_set_bytes": 6664192
+    },
+    {
+      "pair": 4,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.9494,
+      "peak_working_set_bytes": 6848512
+    },
+    {
+      "pair": 4,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 46.4516,
+      "peak_working_set_bytes": 14106624
+    },
+    {
+      "pair": 4,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 23.7657,
+      "peak_working_set_bytes": 9674752
+    },
+    {
+      "pair": 4,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 267.2792,
+      "peak_working_set_bytes": 46026752
+    },
+    {
+      "pair": 4,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 93.733,
+      "peak_working_set_bytes": 20082688
+    },
+    {
+      "pair": 4,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1087.1674,
+      "peak_working_set_bytes": 157503488
+    },
+    {
+      "pair": 5,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 6.2164,
+      "peak_working_set_bytes": 6623232
+    },
+    {
+      "pair": 5,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 2.545,
+      "peak_working_set_bytes": 6373376
+    },
+    {
+      "pair": 5,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 67.5714,
+      "peak_working_set_bytes": 14049280
+    },
+    {
+      "pair": 5,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 5.0657,
+      "peak_working_set_bytes": 6852608
+    },
+    {
+      "pair": 5,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 324.163,
+      "peak_working_set_bytes": 46059520
+    },
+    {
+      "pair": 5,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 36.3062,
+      "peak_working_set_bytes": 9646080
+    },
+    {
+      "pair": 5,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1644.0954,
+      "peak_working_set_bytes": 158027776
+    },
+    {
+      "pair": 5,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 134.0284,
+      "peak_working_set_bytes": 20054016
+    },
+    {
+      "pair": 6,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 2.6271,
+      "peak_working_set_bytes": 6377472
+    },
+    {
+      "pair": 6,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 6.2114,
+      "peak_working_set_bytes": 6647808
+    },
+    {
+      "pair": 6,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 7.135,
+      "peak_working_set_bytes": 6828032
+    },
+    {
+      "pair": 6,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 76.9474,
+      "peak_working_set_bytes": 14024704
+    },
+    {
+      "pair": 6,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 29.1936,
+      "peak_working_set_bytes": 9670656
+    },
+    {
+      "pair": 6,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 330.8496,
+      "peak_working_set_bytes": 46047232
+    },
+    {
+      "pair": 6,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 120.5482,
+      "peak_working_set_bytes": 20078592
+    },
+    {
+      "pair": 6,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1096.2037,
+      "peak_working_set_bytes": 157622272
+    },
+    {
+      "pair": 7,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 4.199,
+      "peak_working_set_bytes": 6651904
+    },
+    {
+      "pair": 7,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 2.607,
+      "peak_working_set_bytes": 6365184
+    },
+    {
+      "pair": 7,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 51.174,
+      "peak_working_set_bytes": 14118912
+    },
+    {
+      "pair": 7,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.6386,
+      "peak_working_set_bytes": 6844416
+    },
+    {
+      "pair": 7,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 285.7853,
+      "peak_working_set_bytes": 45957120
+    },
+    {
+      "pair": 7,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 20.7885,
+      "peak_working_set_bytes": 9682944
+    },
+    {
+      "pair": 7,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1297.9673,
+      "peak_working_set_bytes": 157761536
+    },
+    {
+      "pair": 7,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 128.8005,
+      "peak_working_set_bytes": 20086784
+    },
+    {
+      "pair": 8,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 2.2083,
+      "peak_working_set_bytes": 6369280
+    },
+    {
+      "pair": 8,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 9.2207,
+      "peak_working_set_bytes": 6651904
+    },
+    {
+      "pair": 8,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 6.3519,
+      "peak_working_set_bytes": 6823936
+    },
+    {
+      "pair": 8,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 61.7836,
+      "peak_working_set_bytes": 14077952
+    },
+    {
+      "pair": 8,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 26.1611,
+      "peak_working_set_bytes": 9678848
+    },
+    {
+      "pair": 8,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 271.0378,
+      "peak_working_set_bytes": 46133248
+    },
+    {
+      "pair": 8,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 107.9192,
+      "peak_working_set_bytes": 20078592
+    },
+    {
+      "pair": 8,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1060.6816,
+      "peak_working_set_bytes": 157638656
+    },
+    {
+      "pair": 9,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 4.7905,
+      "peak_working_set_bytes": 6639616
+    },
+    {
+      "pair": 9,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 2.2313,
+      "peak_working_set_bytes": 6377472
+    },
+    {
+      "pair": 9,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 34.8603,
+      "peak_working_set_bytes": 14163968
+    },
+    {
+      "pair": 9,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.3386,
+      "peak_working_set_bytes": 6844416
+    },
+    {
+      "pair": 9,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 222.6735,
+      "peak_working_set_bytes": 46063616
+    },
+    {
+      "pair": 9,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 17.4379,
+      "peak_working_set_bytes": 9682944
+    },
+    {
+      "pair": 9,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1058.2552,
+      "peak_working_set_bytes": 158027776
+    },
+    {
+      "pair": 9,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 64.0315,
+      "peak_working_set_bytes": 20082688
+    },
+    {
+      "pair": 10,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 3.4669,
+      "peak_working_set_bytes": 6377472
+    },
+    {
+      "pair": 10,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.5498,
+      "peak_working_set_bytes": 6635520
+    },
+    {
+      "pair": 10,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 2.972,
+      "peak_working_set_bytes": 6828032
+    },
+    {
+      "pair": 10,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 37.0134,
+      "peak_working_set_bytes": 14106624
+    },
+    {
+      "pair": 10,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 23.3285,
+      "peak_working_set_bytes": 9715712
+    },
+    {
+      "pair": 10,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 223.2357,
+      "peak_working_set_bytes": 46030848
+    },
+    {
+      "pair": 10,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 54.392,
+      "peak_working_set_bytes": 20078592
+    },
+    {
+      "pair": 10,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 690.4279,
+      "peak_working_set_bytes": 157982720
+    },
+    {
+      "pair": 11,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 2.6556,
+      "peak_working_set_bytes": 6680576
+    },
+    {
+      "pair": 11,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.9933,
+      "peak_working_set_bytes": 6365184
+    },
+    {
+      "pair": 11,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 26.8696,
+      "peak_working_set_bytes": 14123008
+    },
+    {
+      "pair": 11,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 3.0776,
+      "peak_working_set_bytes": 6844416
+    },
+    {
+      "pair": 11,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 144.1294,
+      "peak_working_set_bytes": 45973504
+    },
+    {
+      "pair": 11,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 10.6093,
+      "peak_working_set_bytes": 9711616
+    },
+    {
+      "pair": 11,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1051.9915,
+      "peak_working_set_bytes": 158031872
+    },
+    {
+      "pair": 11,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 78.9865,
+      "peak_working_set_bytes": 20078592
+    },
+    {
+      "pair": 12,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.946,
+      "peak_working_set_bytes": 6361088
+    },
+    {
+      "pair": 12,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.118,
+      "peak_working_set_bytes": 6672384
+    },
+    {
+      "pair": 12,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.6929,
+      "peak_working_set_bytes": 6844416
+    },
+    {
+      "pair": 12,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 28.3886,
+      "peak_working_set_bytes": 14069760
+    },
+    {
+      "pair": 12,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 18.3748,
+      "peak_working_set_bytes": 9670656
+    },
+    {
+      "pair": 12,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 216.4205,
+      "peak_working_set_bytes": 45998080
+    },
+    {
+      "pair": 12,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 74.9028,
+      "peak_working_set_bytes": 20082688
+    },
+    {
+      "pair": 12,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 861.987,
+      "peak_working_set_bytes": 157765632
+    },
+    {
+      "pair": 13,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 4.82,
+      "peak_working_set_bytes": 6656000
+    },
+    {
+      "pair": 13,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.6457,
+      "peak_working_set_bytes": 6369280
+    },
+    {
+      "pair": 13,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 35.9596,
+      "peak_working_set_bytes": 14106624
+    },
+    {
+      "pair": 13,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 2.8686,
+      "peak_working_set_bytes": 6873088
+    },
+    {
+      "pair": 13,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 169.341,
+      "peak_working_set_bytes": 46034944
+    },
+    {
+      "pair": 13,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 14.6705,
+      "peak_working_set_bytes": 9699328
+    },
+    {
+      "pair": 13,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1090.7541,
+      "peak_working_set_bytes": 157798400
+    },
+    {
+      "pair": 13,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 95.0877,
+      "peak_working_set_bytes": 20078592
+    },
+    {
+      "pair": 14,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.5514,
+      "peak_working_set_bytes": 6356992
+    },
+    {
+      "pair": 14,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 5.0999,
+      "peak_working_set_bytes": 6672384
+    },
+    {
+      "pair": 14,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.8012,
+      "peak_working_set_bytes": 6868992
+    },
+    {
+      "pair": 14,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 45.7301,
+      "peak_working_set_bytes": 14090240
+    },
+    {
+      "pair": 14,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 27.9136,
+      "peak_working_set_bytes": 9682944
+    },
+    {
+      "pair": 14,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 201.3407,
+      "peak_working_set_bytes": 46034944
+    },
+    {
+      "pair": 14,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 84.3477,
+      "peak_working_set_bytes": 20082688
+    },
+    {
+      "pair": 14,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 901.0677,
+      "peak_working_set_bytes": 157822976
+    },
+    {
+      "pair": 15,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.8065,
+      "peak_working_set_bytes": 6639616
+    },
+    {
+      "pair": 15,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.5515,
+      "peak_working_set_bytes": 6361088
+    },
+    {
+      "pair": 15,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 43.7654,
+      "peak_working_set_bytes": 14123008
+    },
+    {
+      "pair": 15,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 5.564,
+      "peak_working_set_bytes": 6828032
+    },
+    {
+      "pair": 15,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 207.977,
+      "peak_working_set_bytes": 45961216
+    },
+    {
+      "pair": 15,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 19.6948,
+      "peak_working_set_bytes": 9687040
+    },
+    {
+      "pair": 15,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 874.4647,
+      "peak_working_set_bytes": 157851648
+    },
+    {
+      "pair": 15,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 69.8426,
+      "peak_working_set_bytes": 20090880
+    },
+    {
+      "pair": 16,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.4795,
+      "peak_working_set_bytes": 6352896
+    },
+    {
+      "pair": 16,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.6067,
+      "peak_working_set_bytes": 6610944
+    },
+    {
+      "pair": 16,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 5.1274,
+      "peak_working_set_bytes": 6864896
+    },
+    {
+      "pair": 16,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 43.5715,
+      "peak_working_set_bytes": 14098432
+    },
+    {
+      "pair": 16,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 19.2877,
+      "peak_working_set_bytes": 9678848
+    },
+    {
+      "pair": 16,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 214.0574,
+      "peak_working_set_bytes": 46100480
+    },
+    {
+      "pair": 16,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 75.4468,
+      "peak_working_set_bytes": 20078592
+    },
+    {
+      "pair": 16,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 841.1668,
+      "peak_working_set_bytes": 157868032
+    },
+    {
+      "pair": 17,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.9538,
+      "peak_working_set_bytes": 6631424
+    },
+    {
+      "pair": 17,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.5362,
+      "peak_working_set_bytes": 6361088
+    },
+    {
+      "pair": 17,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 41.1872,
+      "peak_working_set_bytes": 14127104
+    },
+    {
+      "pair": 17,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.2954,
+      "peak_working_set_bytes": 6832128
+    },
+    {
+      "pair": 17,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 227.4128,
+      "peak_working_set_bytes": 46161920
+    },
+    {
+      "pair": 17,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 18.1004,
+      "peak_working_set_bytes": 9687040
+    },
+    {
+      "pair": 17,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 944.8827,
+      "peak_working_set_bytes": 157868032
+    },
+    {
+      "pair": 17,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 72.8614,
+      "peak_working_set_bytes": 20078592
+    },
+    {
+      "pair": 18,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.7763,
+      "peak_working_set_bytes": 6365184
+    },
+    {
+      "pair": 18,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.6951,
+      "peak_working_set_bytes": 6643712
+    },
+    {
+      "pair": 18,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.2022,
+      "peak_working_set_bytes": 6844416
+    },
+    {
+      "pair": 18,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 44.1019,
+      "peak_working_set_bytes": 14086144
+    },
+    {
+      "pair": 18,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 19.1923,
+      "peak_working_set_bytes": 9682944
+    },
+    {
+      "pair": 18,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 227.5381,
+      "peak_working_set_bytes": 45887488
+    },
+    {
+      "pair": 18,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 69.1797,
+      "peak_working_set_bytes": 20078592
+    },
+    {
+      "pair": 18,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 844.4565,
+      "peak_working_set_bytes": 157966336
+    },
+    {
+      "pair": 19,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.9574,
+      "peak_working_set_bytes": 6619136
+    },
+    {
+      "pair": 19,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.6288,
+      "peak_working_set_bytes": 6365184
+    },
+    {
+      "pair": 19,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 37.0465,
+      "peak_working_set_bytes": 14106624
+    },
+    {
+      "pair": 19,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 6.0288,
+      "peak_working_set_bytes": 6848512
+    },
+    {
+      "pair": 19,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 202.5872,
+      "peak_working_set_bytes": 45993984
+    },
+    {
+      "pair": 19,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 18.7766,
+      "peak_working_set_bytes": 9678848
+    },
+    {
+      "pair": 19,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 830.5446,
+      "peak_working_set_bytes": 157999104
+    },
+    {
+      "pair": 19,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 67.7238,
+      "peak_working_set_bytes": 20025344
+    },
+    {
+      "pair": 20,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.8279,
+      "peak_working_set_bytes": 6344704
+    },
+    {
+      "pair": 20,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 4.3531,
+      "peak_working_set_bytes": 6647808
+    },
+    {
+      "pair": 20,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.1567,
+      "peak_working_set_bytes": 6848512
+    },
+    {
+      "pair": 20,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 41.0178,
+      "peak_working_set_bytes": 14098432
+    },
+    {
+      "pair": 20,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 19.4242,
+      "peak_working_set_bytes": 9678848
+    },
+    {
+      "pair": 20,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 200.1592,
+      "peak_working_set_bytes": 46051328
+    },
+    {
+      "pair": 20,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 71.3429,
+      "peak_working_set_bytes": 20082688
+    },
+    {
+      "pair": 20,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 843.6435,
+      "peak_working_set_bytes": 157679616
+    },
+    {
+      "pair": 21,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.4167,
+      "peak_working_set_bytes": 6639616
+    },
+    {
+      "pair": 21,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.8441,
+      "peak_working_set_bytes": 6356992
+    },
+    {
+      "pair": 21,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 41.0493,
+      "peak_working_set_bytes": 14114816
+    },
+    {
+      "pair": 21,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 3.8332,
+      "peak_working_set_bytes": 6848512
+    },
+    {
+      "pair": 21,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 211.3745,
+      "peak_working_set_bytes": 46063616
+    },
+    {
+      "pair": 21,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 18.9348,
+      "peak_working_set_bytes": 9707520
+    },
+    {
+      "pair": 21,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 898.0944,
+      "peak_working_set_bytes": 157937664
+    },
+    {
+      "pair": 21,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 66.272,
+      "peak_working_set_bytes": 20082688
+    },
+    {
+      "pair": 22,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.7794,
+      "peak_working_set_bytes": 6361088
+    },
+    {
+      "pair": 22,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.654,
+      "peak_working_set_bytes": 6643712
+    },
+    {
+      "pair": 22,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.9804,
+      "peak_working_set_bytes": 6840320
+    },
+    {
+      "pair": 22,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 40.6978,
+      "peak_working_set_bytes": 14090240
+    },
+    {
+      "pair": 22,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 17.9843,
+      "peak_working_set_bytes": 9678848
+    },
+    {
+      "pair": 22,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 195.5019,
+      "peak_working_set_bytes": 45862912
+    },
+    {
+      "pair": 22,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 66.4033,
+      "peak_working_set_bytes": 20082688
+    },
+    {
+      "pair": 22,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 855.1089,
+      "peak_working_set_bytes": 157929472
+    },
+    {
+      "pair": 23,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 4.0814,
+      "peak_working_set_bytes": 6635520
+    },
+    {
+      "pair": 23,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.7209,
+      "peak_working_set_bytes": 6365184
+    },
+    {
+      "pair": 23,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 44.2925,
+      "peak_working_set_bytes": 14127104
+    },
+    {
+      "pair": 23,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.5784,
+      "peak_working_set_bytes": 6852608
+    },
+    {
+      "pair": 23,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 213.949,
+      "peak_working_set_bytes": 45887488
+    },
+    {
+      "pair": 23,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 17.1169,
+      "peak_working_set_bytes": 9715712
+    },
+    {
+      "pair": 23,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 981.7922,
+      "peak_working_set_bytes": 158027776
+    },
+    {
+      "pair": 23,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 84.7289,
+      "peak_working_set_bytes": 20078592
+    },
+    {
+      "pair": 24,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 2.1232,
+      "peak_working_set_bytes": 6369280
+    },
+    {
+      "pair": 24,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.3934,
+      "peak_working_set_bytes": 6643712
+    },
+    {
+      "pair": 24,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 5.9531,
+      "peak_working_set_bytes": 6848512
+    },
+    {
+      "pair": 24,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 42.4086,
+      "peak_working_set_bytes": 14127104
+    },
+    {
+      "pair": 24,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 17.4436,
+      "peak_working_set_bytes": 9678848
+    },
+    {
+      "pair": 24,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 233.6198,
+      "peak_working_set_bytes": 45961216
+    },
+    {
+      "pair": 24,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 70.6811,
+      "peak_working_set_bytes": 20054016
+    },
+    {
+      "pair": 24,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 918.5697,
+      "peak_working_set_bytes": 157749248
+    },
+    {
+      "pair": 25,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.8186,
+      "peak_working_set_bytes": 6631424
+    },
+    {
+      "pair": 25,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.51,
+      "peak_working_set_bytes": 6373376
+    },
+    {
+      "pair": 25,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 45.6677,
+      "peak_working_set_bytes": 14053376
+    },
+    {
+      "pair": 25,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.0879,
+      "peak_working_set_bytes": 6852608
+    },
+    {
+      "pair": 25,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 226.6627,
+      "peak_working_set_bytes": 46080000
+    },
+    {
+      "pair": 25,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 18.3132,
+      "peak_working_set_bytes": 9691136
+    },
+    {
+      "pair": 25,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 880.3577,
+      "peak_working_set_bytes": 158167040
+    },
+    {
+      "pair": 25,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 115.9474,
+      "peak_working_set_bytes": 20029440
+    },
+    {
+      "pair": 26,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.9618,
+      "peak_working_set_bytes": 6356992
+    },
+    {
+      "pair": 26,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 4.4208,
+      "peak_working_set_bytes": 6623232
+    },
+    {
+      "pair": 26,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 5.0393,
+      "peak_working_set_bytes": 6832128
+    },
+    {
+      "pair": 26,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 57.1224,
+      "peak_working_set_bytes": 14086144
+    },
+    {
+      "pair": 26,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 29.9227,
+      "peak_working_set_bytes": 9682944
+    },
+    {
+      "pair": 26,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 260.6743,
+      "peak_working_set_bytes": 45858816
+    },
+    {
+      "pair": 26,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 81.2708,
+      "peak_working_set_bytes": 20049920
+    },
+    {
+      "pair": 26,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 922.9805,
+      "peak_working_set_bytes": 157995008
+    },
+    {
+      "pair": 27,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 4.1261,
+      "peak_working_set_bytes": 6643712
+    },
+    {
+      "pair": 27,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.8972,
+      "peak_working_set_bytes": 6365184
+    },
+    {
+      "pair": 27,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 54.1185,
+      "peak_working_set_bytes": 14012416
+    },
+    {
+      "pair": 27,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.2267,
+      "peak_working_set_bytes": 6848512
+    },
+    {
+      "pair": 27,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 271.0223,
+      "peak_working_set_bytes": 46034944
+    },
+    {
+      "pair": 27,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 19.1485,
+      "peak_working_set_bytes": 9682944
+    },
+    {
+      "pair": 27,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1085.3785,
+      "peak_working_set_bytes": 157777920
+    },
+    {
+      "pair": 27,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 75.8173,
+      "peak_working_set_bytes": 20082688
+    },
+    {
+      "pair": 28,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.7947,
+      "peak_working_set_bytes": 6369280
+    },
+    {
+      "pair": 28,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 4.4765,
+      "peak_working_set_bytes": 6660096
+    },
+    {
+      "pair": 28,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.6053,
+      "peak_working_set_bytes": 6852608
+    },
+    {
+      "pair": 28,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 39.1321,
+      "peak_working_set_bytes": 14082048
+    },
+    {
+      "pair": 28,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 20.8925,
+      "peak_working_set_bytes": 9682944
+    },
+    {
+      "pair": 28,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 301.6938,
+      "peak_working_set_bytes": 45944832
+    },
+    {
+      "pair": 28,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 86.9527,
+      "peak_working_set_bytes": 20074496
+    },
+    {
+      "pair": 28,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 1105.7505,
+      "peak_working_set_bytes": 157872128
+    },
+    {
+      "pair": 29,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 3.8876,
+      "peak_working_set_bytes": 6680576
+    },
+    {
+      "pair": 29,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.4851,
+      "peak_working_set_bytes": 6352896
+    },
+    {
+      "pair": 29,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 46.9329,
+      "peak_working_set_bytes": 14114816
+    },
+    {
+      "pair": 29,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 4.7159,
+      "peak_working_set_bytes": 6848512
+    },
+    {
+      "pair": 29,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 238.9326,
+      "peak_working_set_bytes": 45965312
+    },
+    {
+      "pair": 29,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 17.972,
+      "peak_working_set_bytes": 9687040
+    },
+    {
+      "pair": 29,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 945.7711,
+      "peak_working_set_bytes": 157806592
+    },
+    {
+      "pair": 29,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 70.6756,
+      "peak_working_set_bytes": 20049920
+    },
+    {
+      "pair": 30,
+      "version": "1.3.3",
+      "lines": 100,
+      "ms": 1.4936,
+      "peak_working_set_bytes": 6365184
+    },
+    {
+      "pair": 30,
+      "version": "1.3.2",
+      "lines": 100,
+      "ms": 4.3635,
+      "peak_working_set_bytes": 6627328
+    },
+    {
+      "pair": 30,
+      "version": "1.3.3",
+      "lines": 1000,
+      "ms": 7.732,
+      "peak_working_set_bytes": 6844416
+    },
+    {
+      "pair": 30,
+      "version": "1.3.2",
+      "lines": 1000,
+      "ms": 44.0608,
+      "peak_working_set_bytes": 14118912
+    },
+    {
+      "pair": 30,
+      "version": "1.3.3",
+      "lines": 5000,
+      "ms": 20.2749,
+      "peak_working_set_bytes": 9682944
+    },
+    {
+      "pair": 30,
+      "version": "1.3.2",
+      "lines": 5000,
+      "ms": 224.4812,
+      "peak_working_set_bytes": 46198784
+    },
+    {
+      "pair": 30,
+      "version": "1.3.3",
+      "lines": 20000,
+      "ms": 92.4155,
+      "peak_working_set_bytes": 20094976
+    },
+    {
+      "pair": 30,
+      "version": "1.3.2",
+      "lines": 20000,
+      "ms": 939.3315,
+      "peak_working_set_bytes": 157863936
+    }
+  ]
+}

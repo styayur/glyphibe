@@ -2207,12 +2207,26 @@ pub struct SourceIndex {
     stats: glyphibe_core::ScanStats,
     diagnostics: Vec<Diagnostic>,
     extracted_items: usize,
+    node_bound: usize,
+    edge_bound: usize,
     attempted: usize,
     stopped: bool,
 }
 
 impl SourceIndex {
     pub fn extend(&mut self, files: &[SourceFile], options: &AnalyzeOptions) -> Result<()> {
+        self.extend_bounded(files, options, usize::MAX, usize::MAX)
+    }
+
+    /// Count prospective edges before resolving calls. An unproven binding
+    /// consumes admission budget even if it ultimately becomes a diagnostic.
+    pub fn extend_bounded(
+        &mut self,
+        files: &[SourceFile],
+        options: &AnalyzeOptions,
+        max_nodes: usize,
+        max_edges: usize,
+    ) -> Result<()> {
         if options.max_files == 0
             || options.max_file_bytes == 0
             || options.max_total_bytes == 0
@@ -2284,6 +2298,26 @@ impl SourceIndex {
                         self.stopped = true;
                         break;
                     }
+                    let file_nodes = 1 + data.facts.len();
+                    let file_edges = data.facts.len()
+                        + data.imports.len()
+                        + data.calls.len()
+                        + data.references.len()
+                        + data.type_relations.len();
+                    if self.node_bound.saturating_add(file_nodes) > max_nodes
+                        || self.edge_bound.saturating_add(file_edges) > max_edges
+                    {
+                        self.diagnostics.push(Diagnostic {
+                            code: "coverage_limit".into(),
+                            message: "Graph node or potential edge budget reached before this file"
+                                .into(),
+                            path: Some(file.path.clone()),
+                        });
+                        self.stopped = true;
+                        break;
+                    }
+                    self.node_bound += file_nodes;
+                    self.edge_bound += file_edges;
                     self.extracted_items += count;
                     self.stats.source_bytes += bytes;
                     self.stats.parsed_files += 1;

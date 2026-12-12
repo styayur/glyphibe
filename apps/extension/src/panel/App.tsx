@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AuthStatus,
   BackgroundEvent,
@@ -9,6 +9,7 @@ import type {
   SourceBundle,
 } from "../shared/protocol";
 import { buildGraph, type Scope } from "./graph-analysis";
+import { declarationContext, importCandidates } from "./import-source";
 import { loadSource, openLearning } from "./learning-source";
 import type { ConceptRecord, GraphNode, Impact, IndexedGraph } from "../shared/graph";
 import { indexGraph, nodeAt } from "../shared/graph";
@@ -173,6 +174,7 @@ export function App() {
   const selectedKernel = useRef(kernel);
   const sourceBundle = useRef<SourceBundle | null>(null);
   const graphJob = useRef<AbortController | null>(null);
+  const declarationJob = useRef<AbortController | null>(null);
   const hasLearningSession = useRef(false);
   const account = auth?.sourceGeneration;
   const snapshotKey = context ? contextKey(context) : "";
@@ -368,6 +370,7 @@ export function App() {
       const current = contextRef.current;
       const bundle = sourceBundle.current;
       if (!current?.path || !bundle) return;
+      declarationJob.current?.abort();
       const sequence = ++rangeSequence.current;
       learnSequence.current++;
       selectedKernel.current = kernel;
@@ -585,6 +588,7 @@ export function App() {
     } else setSourceStatus("idle");
     return () => {
       controller.abort();
+      declarationJob.current?.abort();
       graphJob.current?.abort();
       generation.current++;
       learnSequence.current++;
@@ -620,6 +624,7 @@ export function App() {
       setRangeStart(String(context.startLine));
       setRangeEnd(String(context.endLine ?? context.startLine));
     } else {
+      rangeAutoKey.current = null;
       setRangeScope("line_range");
       setRangeStart("1");
       setRangeEnd("1");
@@ -630,7 +635,7 @@ export function App() {
   // without requiring repository-wide work.
   useEffect(() => {
     if (
-      sourceStatus !== "ready" ||
+      sourceStatus !== "ready" || !sourceBundle.current ||
       !context?.path ||
       context.startLine == null
     ) {
@@ -763,13 +768,39 @@ export function App() {
       void request({ type: "context/highlight", startLine, endLine, reveal: true, url: current.url });
       return;
     }
-    const anchor = `${path}#L${startLine}-L${endLine}`;
+    const anchor = `${path.split("/").map(encodeURIComponent).join("/")}#L${startLine}-L${endLine}`;
     const ref = current.commit ?? current.ref ?? "";
-    const url = `https://github.com/${current.owner}/${current.repo}/blob/${ref}/${anchor}`;
-    void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
-      if (tab?.id) void chrome.tabs.update(tab.id, { url });
-    });
+    const url = `https://github.com/${encodeURIComponent(current.owner)}/${encodeURIComponent(current.repo)}/blob/${encodeURIComponent(ref)}/${anchor}`;
+    void chrome.tabs.create({ url });
   }, []);
+
+  const importedPaths = useMemo(() => learning.anchor && sourceText && sourceBundle.current?.coverage.complete &&
+    context?.commit && learning.anchor.snapshot.path === context.path ? importCandidates(learning.anchor, sourceText) : [],
+    [context?.commit, context?.path, learning.anchor, sourceText]);
+  const expandImport = async () => {
+    const current = contextRef.current, anchor = anchorRef.current, bundle = sourceBundle.current;
+    if (!current || !anchor || !bundle || importedPaths.length === 0) return;
+    declarationJob.current?.abort();
+    const job = new AbortController();
+    declarationJob.current = job;
+    const deadline = setTimeout(() => job.abort(), 15000);
+    const seq = ++learnSequence.current;
+    setLearning((value) => ({ ...value, status: "loading", notice: null }));
+    try {
+      const expanded = await declarationContext(current, anchor, bundle, importedPaths, job.signal);
+      if (seq !== learnSequence.current || job.signal.aborted) return;
+      if (expanded.span) revealSpan(expanded.span.path, expanded.span.start_line, expanded.span.end_line);
+      else if (expanded.module) {
+        const url = `https://github.com/${encodeURIComponent(current.owner!)}/${encodeURIComponent(current.repo!)}/blob/${current.commit}/${expanded.module.split("/").map(encodeURIComponent).join("/")}`;
+        await chrome.tabs.create({ url });
+      } else setNotice(t.importUnknown);
+    } catch (error) {
+      if (seq === learnSequence.current) setNotice(error instanceof Error ? error.message : t.importUnknown);
+    } finally {
+      clearTimeout(deadline);
+      if (seq === learnSequence.current) setLearning((value) => ({ ...value, status: "ready" }));
+    }
+  };
 
   const highlightAnchor = useCallback(() => {
     const anchor = anchorRef.current;
@@ -813,6 +844,7 @@ export function App() {
   }, [graphKernel, t.cancelled]);
 
   const invalidateRange = useCallback(() => {
+    declarationJob.current?.abort();
     rangeSequence.current++;
     learnSequence.current++;
     if (kernel.busy) { kernel.cancel(); hasLearningSession.current = false; }
@@ -1053,6 +1085,7 @@ export function App() {
                     onHighlight={highlightAnchor}
                   />
                   <div className="footer-actions">
+                    {importedPaths.length > 0 && <button type="button" className="ghost" onClick={() => void expandImport()}>{t.openImport}</button>}
                     <button type="button" className="ghost" onClick={() => { if (!showGraph) ensureGraph(); setShowGraph((value) => !value); }}>
                       {t.showGraph}
                     </button>
@@ -1128,8 +1161,8 @@ export function App() {
               {analysis.coverage && analysis.coverage.diagnostics.length > 0 && (
                 <Section title={t.diagnostics}>
                   <ul className="diagnostics">
-                    {analysis.coverage.diagnostics.map((diagnostic) => (
-                      <li key={`${diagnostic.code}-${diagnostic.message}`}>
+                    {analysis.coverage.diagnostics.map((diagnostic, index) => (
+                      <li key={`${diagnostic.code}-${index}`}>
                         <code>{diagnostic.code}</code>
                         <span>{diagnostic.message}</span>
                       </li>

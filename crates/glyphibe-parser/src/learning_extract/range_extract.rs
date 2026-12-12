@@ -2,7 +2,7 @@
 //! Range extraction retains the complete syntax tree. Semantic walks seek through
 //! child byte ranges and visit the selected descendants and their ancestor paths.
 use super::*;
-use std::{ops::Range, sync::Arc};
+use std::{cell::Cell, ops::Range, sync::Arc};
 
 /// The immutable bytes, coordinates and tree must share one identity. Neither
 /// a caller-supplied hash nor another file with the same path can replace them.
@@ -28,6 +28,7 @@ pub struct RangeOptions {
 
 pub(super) struct Window {
     ranges: Vec<Range<usize>>,
+    binding_budget: Cell<usize>,
     pub(super) first_line: usize,
     pub(super) last_line: usize,
     pub(super) flow_block: Option<(usize, usize)>,
@@ -198,11 +199,17 @@ impl LearningSyntax {
         );
         extractor.window = Some(Window {
             ranges: merged,
+            binding_budget: Cell::new(80_000),
             first_line: indexed_first,
             last_line: indexed_last,
             flow_block,
         });
         extractor.run(&self.tree, options.include_control_flow)?;
+        if self.tree.root_node().has_error() {
+            extractor.push_limitation(
+                "Syntax errors in this snapshot can leave boundaries and bindings unproven.",
+            );
+        }
         let mut file = extractor.take_file();
         add_known_limitations(&mut file);
         file.limitations.push("References, nested blocks and statements are collected within the selected context. An unresolved binding requires more evidence.".into());
@@ -317,6 +324,16 @@ impl Extractor<'_> {
             if node.has_error() {
                 return None;
             }
+            // A file with thousands of sibling declarations must not multiply
+            // a scan by every identifier on a selected line.
+            let cost = node.named_child_count().saturating_add(1);
+            let window = self.window.as_ref()?;
+            if cost > remaining || cost > window.binding_budget.get() {
+                return None;
+            }
+            window
+                .binding_budget
+                .set(window.binding_budget.get() - cost);
             let mut candidates = Vec::new();
             let mut opaque = false;
             let mut cursor = node.walk();
@@ -376,15 +393,9 @@ impl Extractor<'_> {
                             record(target, declaration_kind(kind)?);
                         }
                     }
-                    "augmented_assignment_expression"
-                    | "return_statement"
-                    | "return_expression"
-                    | "comment"
-                    | "line_comment"
-                    | "block_comment"
-                    | "string"
-                    | "pass_statement"
-                    | "empty_statement" => {}
+                    "augmented_assignment_expression" if !callable => {}
+                    "return_statement" | "return_expression" | "comment" | "line_comment"
+                    | "block_comment" | "string" | "pass_statement" | "empty_statement" => {}
                     "import_statement" | "import_from_statement" | "use_declaration" => {
                         // Wildcards can introduce arbitrary names.
                         let spelling = text(child, self.source);

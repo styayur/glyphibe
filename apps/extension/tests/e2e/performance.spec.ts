@@ -15,6 +15,7 @@ function distribution(values: number[]) {
 test("records source, range, explanation, linear memory and rendered result timings", async ({ context, extensionId }, testInfo) => {
   test.skip(process.env.GLYPHIBE_PERF_E2E !== "1", "Set GLYPHIBE_PERF_E2E=1 for browser sampling");
   test.setTimeout(600_000);
+  const baseline = process.env.GLYPHIBE_COMPARE_V132 === "1";
   const page = await context.newPage();
   const navigation = Date.now();
   await page.goto(url, { waitUntil: "domcontentloaded" });
@@ -42,30 +43,34 @@ test("records source, range, explanation, linear memory and rendered result timi
     const evidence = await panel.evaluate(() => ({
       ...window.focusProbe, firstUsefulMs: Number(document.documentElement.dataset.firstUseful),
     }));
-    expect(evidence.events.some((event) => event.method === "session/new")).toBe(false);
+    expect(evidence.events.some((event) => event.method === "session/new")).toBe(baseline);
     const coldRange = evidence.events.find((e) => e.method === "learning/range")!;
     const explain = evidence.events.find((e) => e.method === "learning/explain")!;
-    const opened = evidence.events.find((e) => e.method === "learning/session/open")!;
-    add("source_ready_to_first_learning_paint_ms", evidence.firstUsefulMs - opened.end);
+    const fetched = evidence.events.filter((e) => ["source/fetch", "cache/get"].includes(e.method)).at(-1);
+    if (fetched) add("source_ready_to_first_learning_paint_ms", evidence.firstUsefulMs - fetched.end);
+    const opened = evidence.events.find((e) => e.method === "learning/session/open");
+    if (opened) add("lightweight_session_ready_to_first_learning_paint_ms", evidence.firstUsefulMs - opened.end);
     add("panel_open_to_first_learning_paint_ms", evidence.firstUsefulMs);
     add("explanation_return_to_first_learning_paint_ms", evidence.firstUsefulMs - explain.end);
     for (const event of evidence.events) {
       if (["context/request", "source/fetch", "cache/get", "learning/session/open", "learning/inspect", "learning/explain", "learning/range"].includes(event.method))
         add(event.method + "_round_trip_ms", event.end - event.start);
     }
-    add("cold_range_worker_ms", coldRange.wasmMs!);
-    add("peak_sampled_wasm_bytes", Math.max(...evidence.events.map((e) => e.linearBytes ?? 0)));
+    if (coldRange) add("cold_range_worker_ms", coldRange.wasmMs!);
+    const memory = evidence.events.flatMap((e) => e.linearBytes ? [e.linearBytes] : []);
+    if (memory.length) add("peak_sampled_wasm_bytes", Math.max(...memory));
     latestCounts = { active: evidence.activeWorkers, peak: evidence.peakWorkers };
     const button = panel.getByRole("button", { name: "Analyze range" });
     await button.click();
-    await expect(panel.getByText("Range cache hit", { exact: true })).toBeVisible();
+    if (baseline) await panel.waitForFunction(() => window.focusProbe.events.filter((e) => e.method === "learning/range").length >= 2);
+    else await expect(panel.getByText("Range cache hit", { exact: true })).toBeVisible();
     const warm = await panel.evaluate(() => window.focusProbe.events.filter((e) => e.method === "learning/range").at(-1)!);
     add("hot_range_worker_ms", warm.wasmMs!);
     await panel.close();
   }
-  const record = { url, runs: 30, browser: context.browser()?.version(), page_navigation_to_visible_source_ms: networkAndRenderMs,
+  const record = { url, baseline, runs: 30, browser: context.browser()?.version(), page_navigation_to_visible_source_ms: networkAndRenderMs,
     description: "One GitHub page navigation. Fresh panel, worker and syntax tree per sample; IndexedDB may be warm. Source arrives as rendered DOM text. Range worker timings include ABI and serialization.",
     worker_count_per_panel: latestCounts, measurements: Object.fromEntries(Object.entries(samples).map(([key, values]) => [key, distribution(values)])) };
   await writeFile(testInfo.outputPath("performance.json"), JSON.stringify(record, null, 2) + "\n");
-  console.log(JSON.stringify({ runs: 30, firstUseful: record.measurements.panel_open_to_first_learning_paint_ms.p95, memoryBytes: record.measurements.peak_sampled_wasm_bytes.max }));
+  console.log(JSON.stringify({ runs: 30, firstUseful: record.measurements.panel_open_to_first_learning_paint_ms.p95, memoryBytes: record.measurements.peak_sampled_wasm_bytes?.max }));
 });

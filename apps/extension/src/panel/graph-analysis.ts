@@ -61,6 +61,11 @@ export async function buildGraph(
     const summary = await kernel.call<GraphSummary>("graph", { path: context.path ?? "", maxNodes: 400, maxEdges: 800, maxBytes: 1048576 });
     signal.throwIfAborted();
     const diagnostics = [...bundle.coverage.diagnostics, ...summary.diagnostics];
+    if (summary.coverage?.indexComplete === false) {
+      for (const [code, count] of Object.entries(summary.coverage.indexLimitReasons ?? {})) {
+        diagnostics.push({ code, message: `${count} indexed diagnostic(s) of this kind` });
+      }
+    }
     frame({ summary, done, indexComplete: done && bundle.coverage.complete && summary.coverage?.indexComplete !== false, bundle: { ...bundle, coverage: { ...bundle.coverage, diagnostics,
       complete: done && bundle.coverage.complete && summary.coverage?.indexComplete !== false && !diagnostics.some((d) => ["input_truncated", "coverage_limit"].includes(d.code)) } } });
   }
@@ -76,7 +81,7 @@ export async function buildGraph(
 
   const identity = repositoryCacheIdentity(context.owner ?? "", context.repo ?? "", context.commit ?? "",
     JSON.stringify(["focus-1", context.path, includeExternal, budget]));
-  const cached = identity ? await request<{ value: { bundle: SourceBundle } | null }>({ type: "cache/get", identity }) : null;
+  const cached = identity ? await request<{ value: { bundle: SourceBundle } | null }>({ type: "cache/get", identity, visibility: context.privateView === false ? "public" : "private" }) : null;
   signal.throwIfAborted();
   const saved = cached?.value?.bundle;
   if (saved) {

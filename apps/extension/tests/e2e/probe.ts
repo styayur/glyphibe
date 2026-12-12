@@ -6,7 +6,8 @@ export interface Probe {
   activeWorkers: number;
   peakWorkers: number;
 }
-declare global { interface Window { focusProbe: Probe } }
+interface CacheStats { preparedSources: number; learningFiles: number; ranges: number }
+declare global { interface Window { focusProbe: Probe; readLearningStats: () => Promise<CacheStats> } }
 
 // Captures only method names, timings and counters. Page and WASM payloads never enter the report.
 export async function installProbe(panel: Page) {
@@ -14,6 +15,22 @@ export async function installProbe(panel: Page) {
     const probe: Probe = { events: [], activeWorkers: 0, peakWorkers: 0 };
     window.focusProbe = probe;
     const RuntimeWorker = window.Worker;
+    let learningWorker: Worker | undefined;
+    let inspectId = -1;
+    window.readLearningStats = async () => {
+      const worker = learningWorker;
+      if (!worker) throw new Error("No active learning worker");
+      const id = inspectId--;
+      return new Promise((resolve, reject) => {
+        const read = ({ data }: MessageEvent) => {
+          if (data.id !== id) return;
+          worker.removeEventListener("message", read);
+          if (data.ok) resolve(data.data); else reject(new Error(data.error));
+        };
+        worker.addEventListener("message", read);
+        worker.postMessage({ id, method: "learning/cache_stats", payload: {} });
+      });
+    };
     window.Worker = class extends RuntimeWorker {
       private calls = new Map<number, { start: number; method: string }>();
       private live = true;
@@ -29,6 +46,7 @@ export async function installProbe(panel: Page) {
         });
       }
       postMessage(data: { id: number; method: string }) {
+        if (data.method === "learning/session/open") learningWorker = this;
         this.calls.set(data.id, { method: data.method, start: performance.now() });
         super.postMessage(data);
       }

@@ -370,7 +370,7 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
       return base;
     }
     const fetched: FetchedText | null = await fetchFile(owner, repo, ref, context.path, info.private, {
-      maxBytes: MAX_FILE_BYTES,
+      maxBytes: MAX_FILE_BYTES, measureDecode: true,
       signal: controller.signal,
     });
     base.coverage.requestedFiles = 1;
@@ -384,6 +384,7 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
     base.files = [{ path: context.path, source: fetched.text }];
     base.coverage.analyzedFiles = 1;
     base.coverage.sourceBytes = fetched.bytes;
+    base.coverage.decodeMs = fetched.decodeMs;
     return base;
   }
 
@@ -560,13 +561,13 @@ async function readEntry(key: string): Promise<StoredEntry | null> {
   });
 }
 
-async function cacheGet(identity: CacheIdentity): Promise<unknown> {
+async function cacheGet(identity: CacheIdentity, visibility?: "private" | "public"): Promise<unknown> {
   const generation = authority.generation;
   const keys = [await cacheKey(identity)];
   if (state.token) keys.push(await cacheKey(identity, state.token.fingerprint));
   for (const key of keys) {
     const entry = await readEntry(key);
-    if (!entry || entry.format !== 2 || !ownedByCurrentAccount(entry)) continue;
+    if (!entry || entry.format !== 2 || (visibility && entry.visibility !== visibility) || !ownedByCurrentAccount(entry)) continue;
     const bundle = entry.value?.bundle;
     if (!bundle) continue;
     // A modified or partially written value is discarded instead of being
@@ -732,7 +733,7 @@ async function handle(request: PanelRequest): Promise<unknown> {
       for (const entry of await cacheList()) await cacheDelete(entry.key);
       return { purged: true };
     case "cache/get":
-      return { value: await cacheGet(request.identity) };
+      return { value: await cacheGet(request.identity, request.visibility) };
     case "cache/put":
       await cachePut(request.identity, request.value, request.visibility);
       return { stored: true };

@@ -83,12 +83,13 @@ test("prefills a line range from a GitHub URL anchor", async ({ context, extensi
 
 test("tracks client-side navigation without a reload", async ({ context, extensionId }) => {
   const page = await openGitHubFile(context);
-  await selectToken(page, 4, "calculate");
   await page.evaluate(() => {
     (window as unknown as { __glyphibeSpa: boolean }).__glyphibeSpa = true;
   });
 
   const panel = await openPanel(context, extensionId);
+  await expect(panel.getByRole("combobox", { name: "Analysis scope" })).toBeVisible();
+  await selectToken(page, 4, "calculate");
   await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 60_000 });
 
   // GitHub uses Turbo for client-side navigation; the content script must

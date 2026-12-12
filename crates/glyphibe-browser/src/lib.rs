@@ -33,6 +33,16 @@ struct State {
     fast_learning: Option<LearningEngine>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct GraphLimits {
+    files: usize,
+    file_bytes: u64,
+    total_bytes: u64,
+    extraction_items: usize,
+    nodes: usize,
+    edges: usize,
+}
+
 struct Session {
     repository: String,
     revision: String,
@@ -41,7 +51,7 @@ struct Session {
     paths: std::collections::BTreeSet<String>,
     indexed: usize,
     index: glyphibe_parser::SourceIndex,
-    limits: Option<(usize, u64, u64, usize)>,
+    limits: Option<GraphLimits>,
     cancel: Arc<AtomicBool>,
 }
 
@@ -154,6 +164,10 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
         "session/finish" => session_finish(&payload, true),
         "session/checkpoint" => session_finish(&payload, false),
         "learning/session/open" => learning_open(&payload),
+        "learning/cache_stats" => with_learning(|engine| {
+            let (syntax, files, ranges) = engine.cache_counts();
+            Ok(json!({"preparedSources": syntax, "learningFiles": files, "ranges": ranges}))
+        }),
         "learning/capabilities" => with_learning(|engine| {
             let capability: CapabilityRequest =
                 serde_json::from_value(payload.clone()).context("invalid capability request")?;
@@ -521,7 +535,14 @@ fn session_finish(payload: &Value, finish: bool) -> Result<Value> {
     let max_file_bytes = arg_u64(payload, "maxFileBytes", 2_097_152)?;
     let max_total_bytes = arg_u64(payload, "maxTotalBytes", 268_435_456)?.min(268_435_456);
     let max_graph_nodes = arg_usize(payload, "maxGraphNodes", 250_000)?.min(250_000);
-    let limits = (max_files, max_file_bytes, max_total_bytes, max_graph_nodes);
+    let limits = GraphLimits {
+        files: max_files,
+        file_bytes: max_file_bytes,
+        total_bytes: max_total_bytes,
+        extraction_items: max_graph_nodes,
+        nodes: arg_usize(payload, "maxNodes", 500_000)?.min(500_000),
+        edges: arg_usize(payload, "maxEdges", 1_000_000)?.min(1_000_000),
+    };
     STATE.with(|state| {
         let mut state = state.borrow_mut();
         let session = state.session.as_mut().context("create a session first")?;
@@ -541,17 +562,36 @@ fn session_finish(payload: &Value, finish: bool) -> Result<Value> {
             progress: None,
         };
         let end = session.files.len().min(max_files);
-        session
-            .index
-            .extend(&session.files[session.indexed..end], &options)?;
+        session.index.extend_bounded(
+            &session.files[session.indexed..end],
+            &options,
+            limits.nodes,
+            limits.edges,
+        )?;
         session.indexed = end;
         session.limits = Some(limits);
         let (mut graph, resolver) =
             session
                 .index
                 .snapshot(&session.repository, &session.revision, &options)?;
-        glyphibe_analysis::enrich(&mut graph, 1.0);
-        glyphibe_explain::map_explanations(&mut graph);
+        let missing_layer = if glyphibe_analysis::enrichment_fits(
+            &graph,
+            limits.nodes,
+            limits.edges,
+        ) {
+            glyphibe_analysis::enrich(&mut graph, 1.0);
+            (!glyphibe_explain::map_explanations_bounded(&mut graph, limits.nodes, limits.edges))
+                .then_some("Explanation plane exceeds the graph node or edge budget")
+        } else {
+            Some("Directory, community and explanation layers exceed the graph node or edge budget")
+        };
+        if let Some(message) = missing_layer {
+            graph.diagnostics.push(glyphibe_core::Diagnostic {
+                code: "coverage_limit".into(),
+                message: message.into(),
+                path: None,
+            });
+        }
         if !finish || end < session.files.len() {
             let message = if !finish {
                 "Partial repository checkpoint; additional files can change cross-file resolution"

@@ -73,7 +73,7 @@ export interface GraphEdge {
 }
 
 export interface GraphSummary {
-  coverage?: { generation: number; indexComplete: boolean; totalNodes: number; totalEdges: number; checkpoint: boolean };
+  coverage?: { generation: number; indexComplete: boolean; totalNodes: number; totalEdges: number; checkpoint: boolean; indexLimitReasons?: Record<string, number> };
   schema_version: number;
   repository: string;
   revision: string;
