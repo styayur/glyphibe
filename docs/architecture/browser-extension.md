@@ -45,7 +45,7 @@ Methods: `version`, `session/new`, `session/add`, `session/cancel`,
 `impact`, `reachable`, `hierarchy`, `mappings`, `cycles`, `resolveSelection`,
 `knowledge/search`, `knowledge/path`. Requests are capped at 64 MiB; analysis
 budgets default to 20,000 files, 2 MiB per file, 256 MiB total and 250,000 graph
-nodes, while the panel asks for 2,000 files and 268 MiB total.
+nodes, while the panel requests up to 300 files and 24 MiB of source.
 
 `session/finish` calls the same `glyphibe_parser::analyze_sources` pipeline used
 by native tests, then `glyphibe_analysis::enrich` and
@@ -54,6 +54,10 @@ runs the portable pipeline and the native filesystem pipeline over
 `tests/fixtures/python` and compares node signatures and deterministic edges.
 Structural Louvain cluster memberships are excluded from parity because their
 numbering is not stable across runs.
+
+The learning worker opens the active snapshot with `learning/session/open`. The panel starts
+a separate graph worker for explicit graph actions. See [demand-driven analysis](demand-driven-analysis.md)
+for session ownership and [bounded graph queries](bounded-graph.md) for projection and cursor semantics.
 
 ## Worker protocol
 

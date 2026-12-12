@@ -15,7 +15,7 @@ const MAX_ANCHORS: usize = 16;
 
 /// Bumped whenever context expansion changes; part of the range cache identity
 /// so an old expansion policy can never be reused for a new one.
-pub(crate) const RANGE_CONTEXT_POLICY: &str = "range-context-v1";
+pub(crate) const RANGE_CONTEXT_POLICY: &str = "range-context-v2";
 const MAX_RANGE_CACHE: usize = 64;
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -27,10 +27,10 @@ pub(crate) struct RangeCacheKey {
     pub(crate) observed: String,
     pub(crate) scope: String,
     pub(crate) profile: String,
-    pub(crate) start_line: usize,
-    pub(crate) start_column: usize,
-    pub(crate) end_line: usize,
-    pub(crate) end_column: usize,
+    pub(crate) start_line: Option<usize>,
+    pub(crate) start_column: Option<usize>,
+    pub(crate) end_line: Option<usize>,
+    pub(crate) end_column: Option<usize>,
     pub(crate) unit: String,
     pub(crate) policy: String,
     pub(crate) parser_version: String,
@@ -38,24 +38,25 @@ pub(crate) struct RangeCacheKey {
 }
 
 impl RangeCacheKey {
-    fn new(request: &AnalysisScopeRequest, file: &LearningFile, profile: AnalysisProfile) -> Self {
+    fn new(
+        request: &AnalysisScopeRequest,
+        snapshot: &glyphibe_core::SourceSnapshot,
+        profile: AnalysisProfile,
+    ) -> Self {
         let unit = request.unit.unwrap_or(CoordinateUnit::Utf16CodeUnit);
         Self {
             path: request.path.clone(),
-            content_hash: file.snapshot.content_hash.clone(),
+            content_hash: snapshot.content_hash.clone(),
             observed: format!(
                 "{}:{:?}:{}:{}",
-                file.snapshot.complete,
-                file.snapshot.observed_ranges,
-                file.snapshot.line_count,
-                file.snapshot.byte_len
+                snapshot.complete, snapshot.observed_ranges, snapshot.line_count, snapshot.byte_len
             ),
             scope: format!("{:?}", request.scope),
             profile: format!("{profile:?}"),
-            start_line: request.start_line.unwrap_or(0),
-            start_column: request.start_column.unwrap_or(0),
-            end_line: request.end_line.unwrap_or(0),
-            end_column: request.end_column.unwrap_or(0),
+            start_line: request.start_line,
+            start_column: request.start_column,
+            end_line: request.end_line,
+            end_column: request.end_column,
             unit: format!("{unit:?}"),
             policy: RANGE_CONTEXT_POLICY.to_owned(),
             parser_version: glyphibe_parser::PARSER_VERSION.to_owned(),
@@ -85,20 +86,10 @@ struct ContextRange {
 
 struct LineIndex<'a> {
     source: &'a str,
-    starts: Vec<usize>,
+    starts: &'a [usize],
 }
 
 impl<'a> LineIndex<'a> {
-    fn new(source: &'a str) -> Self {
-        let mut starts = vec![0usize];
-        for (offset, byte) in source.bytes().enumerate() {
-            if byte == b'\n' {
-                starts.push(offset + 1);
-            }
-        }
-        Self { source, starts }
-    }
-
     fn position(&self, offset: usize) -> (usize, usize) {
         let offset = offset.min(self.source.len());
         let index = match self.starts.binary_search(&offset) {
@@ -131,7 +122,15 @@ impl<'a> LineIndex<'a> {
         unit: CoordinateUnit,
         file: &LearningFile,
     ) -> Option<usize> {
-        glyphibe_core::position_to_byte(self.source, line, column, unit, Some(&file.snapshot))
+        if !file.snapshot.observed(line) {
+            return None;
+        }
+        let start = *self.starts.get(line.checked_sub(1)?)?;
+        let end = self.starts.get(line).copied().unwrap_or(self.source.len());
+        Some(
+            start
+                + glyphibe_core::position_to_byte(&self.source[start..end], 1, column, unit, None)?,
+        )
     }
 
     fn line_end(&self, line: usize) -> Option<usize> {
@@ -150,11 +149,14 @@ impl<'a> LineIndex<'a> {
 
 impl LearningEngine {
     pub fn analyze_scope(&mut self, request: AnalysisScopeRequest) -> Result<RangeAnalysis> {
+        self.last_range_cache_hit = false;
         if request.path.is_empty() || request.path.contains('\\') || request.path.contains(':') {
             bail!("analysis scope path must be repository-relative");
         }
-        self.ensure_file(&request.path)?;
-        let file = self.file(&request.path)?;
+        let snapshot = self
+            .snapshot(&request.path)
+            .context("source is not available")?
+            .clone();
         let profile = match request.scope {
             AnalysisScopeKind::File => AnalysisProfile::FullFile,
             AnalysisScopeKind::Repository => AnalysisProfile::RepositoryProjection,
@@ -163,13 +165,57 @@ impl LearningEngine {
         // Range identity: snapshot + requested range + context policy + profile
         // + parser/schema version. Account isolation comes from the engine being
         // scoped to one repository revision and one extension session.
-        let cache_key = RangeCacheKey::new(&request, file, profile);
+        let cache_key = RangeCacheKey::new(&request, &snapshot, profile);
         if let Some(cached) = self.range_cache.get(&cache_key) {
+            self.last_range_cache_hit = true;
             return Ok(cached.clone());
         }
-        let snapshot = file.snapshot.clone();
+        if profile == AnalysisProfile::Focused {
+            let first_line = request.start_line.context("a start line is required")?;
+            let last_line = request.end_line.unwrap_or(first_line);
+            if !snapshot.complete
+                && !(first_line..=last_line.min(snapshot.line_count))
+                    .all(|line| snapshot.observed(line))
+            {
+                bail!("the requested range was not observed in this snapshot");
+            }
+            if last_line < first_line || first_line == 0 || last_line > snapshot.line_count {
+                bail!("requested lines are outside the observed range");
+            }
+            self.ensure_range(
+                &request.path,
+                glyphibe_parser::RangeOptions {
+                    first_line,
+                    last_line,
+                    bytes: if matches!(
+                        request.scope,
+                        AnalysisScopeKind::Selection | AnalysisScopeKind::EnclosingBlock
+                    ) {
+                        self.selection_bytes(
+                            &request.path,
+                            first_line,
+                            request.start_column.unwrap_or_default(),
+                            last_line,
+                            request.end_column,
+                            request.unit.unwrap_or(CoordinateUnit::Utf16CodeUnit),
+                        )
+                    } else {
+                        None
+                    },
+                    enclosing_block: request.scope == AnalysisScopeKind::EnclosingBlock,
+                    include_control_flow: false,
+                    include_imports: true,
+                },
+            )?;
+        } else {
+            self.ensure_file(&request.path)?;
+        }
+        let file = self.file(&request.path)?;
         let source = self.source_of(&snapshot.path)?;
-        let index = LineIndex::new(source);
+        let index = LineIndex {
+            source,
+            starts: &self.sources[&snapshot.path].line_starts,
+        };
         if snapshot.line_count == 0 {
             bail!("snapshot has no observable lines");
         }
@@ -231,8 +277,22 @@ impl LearningEngine {
                 contexts.push(base);
                 let mut seen = Vec::new();
                 let mut found_block = false;
-                for line in [start_line, end_line] {
-                    if let Some(block) = block_at(file, line) {
+                for (line, byte) in [
+                    (
+                        start_line,
+                        request.start_column.map(|_| requested_byte.start),
+                    ),
+                    (
+                        end_line,
+                        request.end_column.map(|_| {
+                            requested_byte
+                                .end
+                                .saturating_sub(1)
+                                .max(requested_byte.start)
+                        }),
+                    ),
+                ] {
+                    if let Some(block) = super::block_at(file, line, byte) {
                         found_block = true;
                         if seen.contains(&block.id) {
                             continue;
@@ -243,17 +303,50 @@ impl LearningEngine {
                         } else {
                             ExpansionReason::EnclosingBlock
                         };
+                        let body_requested = request.scope == AnalysisScopeKind::EnclosingBlock
+                            || document_kind == DocumentKind::ConfigDocument;
+                        let end = if body_requested {
+                            block.span.end_byte
+                        } else {
+                            index
+                                .line_end(block.span.start_line)
+                                .unwrap_or(block.span.start_byte)
+                                .min(block.span.end_byte)
+                        };
                         contexts.push(ContextRange {
                             range: ByteRange {
                                 start: block.span.start_byte,
-                                end: block.span.end_byte,
+                                end,
                             },
                             reasons: vec![reason],
-                            note: format!("enclosing block {}", block.name),
+                            note: format!(
+                                "enclosing block {} (lines {}–{})",
+                                block.name, block.span.start_line, block.span.end_line
+                            ),
                         });
                     }
                 }
                 if document_kind == DocumentKind::SourceCode {
+                    for span in file
+                        .statements
+                        .iter()
+                        .map(|s| &s.span)
+                        .chain(file.tokens.iter().map(|t| &t.span))
+                        .filter(|s| {
+                            requested_byte.hits(s)
+                                && (s.start_byte < requested_byte.start
+                                    || s.end_byte > requested_byte.end)
+                        })
+                    {
+                        contexts.push(ContextRange {
+                            range: ByteRange {
+                                start: span.start_byte,
+                                end: span.end_byte,
+                            },
+                            reasons: vec![ExpansionReason::DeclarationContext],
+                            note: "syntax containing the selection".into(),
+                        });
+                    }
                     for statement in file
                         .statements
                         .iter()
@@ -295,6 +388,10 @@ impl LearningEngine {
                     });
                 }
                 if request.scope == AnalysisScopeKind::EnclosingBlock && !found_block {
+                    if let Some(base) = contexts.first_mut() {
+                        base.reasons = vec![ExpansionReason::OtherExplicitReason];
+                        base.note = "requested range".into();
+                    }
                     notes.push(
                         "No enclosing block was proven; the requested line range is the fallback scope."
                             .into(),
@@ -350,7 +447,11 @@ impl LearningEngine {
         if requested.start_line <= snapshot.line_count {
             anchors.push(self.line_anchor(file, requested.start_line));
         }
-        if let Some(block) = block_at(file, requested.start_line) {
+        if let Some(block) = super::block_at(
+            file,
+            requested.start_line,
+            request.start_column.map(|_| requested_byte.start),
+        ) {
             anchors.push(self.block_anchor(file, block));
         }
         let mut seen = Vec::new();
@@ -364,7 +465,10 @@ impl LearningEngine {
         });
         anchors.truncate(MAX_ANCHORS);
         let effective_lines: usize = effective.iter().map(EffectiveRange::line_count).sum();
-        let complete = snapshot.complete
+        let complete = !file.limitations.iter().any(|s| {
+            s.starts_with("Extraction stopped at a safety budget")
+                || s.starts_with("Syntax errors in this snapshot")
+        }) && snapshot.complete
             && requested.end_line <= snapshot.line_count
             && effective.iter().any(|range| {
                 range.start_byte <= requested_byte.start && range.end_byte >= requested_byte.end
@@ -535,17 +639,6 @@ fn merge_contexts(mut contexts: Vec<ContextRange>) -> Vec<ContextRange> {
         }
     }
     merged
-}
-
-fn block_at(file: &LearningFile, line: usize) -> Option<&glyphibe_core::LearningBlock> {
-    file.blocks_by_line
-        .get(&line)?
-        .iter()
-        .filter_map(|id| file.blocks.iter().find(|block| &block.id == id))
-        // A module/root block covers the whole file. Expanding a focused range
-        // to it would silently turn a line request into full-file analysis.
-        .filter(|block| block.kind != glyphibe_core::BlockKind::Module && !block.name.is_empty())
-        .min_by_key(|block| block.span.end_byte - block.span.start_byte)
 }
 
 fn token_at(file: &LearningFile, offset: usize) -> Option<&glyphibe_core::LearningToken> {

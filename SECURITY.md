@@ -31,6 +31,11 @@ README text, as untrusted data. It does not execute analyzed code, install
 dependencies or follow instructions found in source. The content script only
 reads rendered code and line numbers and toggles a highlight class.
 
+Source-only learning binds each query to the file path, revision, content hash and observed lines.
+An explicit repository index runs in its own worker. Manifest entry hints affect file order only.
+The native range tool reads supported files under the selected root using the discovery ignore rules,
+link and reparse-point checks and a bounded UTF-8 reader.
+
 ## Analyzer boundaries
 
 The analyzer treats repositories as data. It does not run their programs,

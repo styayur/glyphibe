@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AuthStatus,
   BackgroundEvent,
-  CacheIdentity,
   CachedRepository,
   CoverageReport,
   GitHubContext,
   SourceBundle,
 } from "../shared/protocol";
-import { bundleCacheIdentity, fileCacheIdentity, repositoryCacheIdentity } from "../shared/cache";
-import type { ConceptRecord, GraphNode, GraphSummary, Impact, IndexedGraph } from "../shared/graph";
+import { buildGraph, type Scope } from "./graph-analysis";
+import { declarationContext, importCandidates } from "./import-source";
+import { loadSource, openLearning } from "./learning-source";
+import type { ConceptRecord, GraphNode, Impact, IndexedGraph } from "../shared/graph";
 import { indexGraph, nodeAt } from "../shared/graph";
 import type {
   AnalysisScopeKind,
@@ -39,7 +40,7 @@ import { GraphView } from "./GraphView";
 import { Settings } from "./Settings";
 
 type Tab = "explain" | "structure" | "trace" | "learn";
-type Scope = "file" | "repo";
+
 
 interface AnalysisState {
   status: "idle" | "loading" | "ready" | "error";
@@ -91,20 +92,10 @@ function scopeOf(context: GitHubContext): string {
   return context.kind === "file" ? context.path ?? "" : context.url;
 }
 
-function selectionKey(context: GitHubContext | null): string | null {
-  if (!context?.path || context.startLine == null) return null;
-  return [
-    context.path,
-    context.startLine,
-    context.startColumn ?? "",
-    context.endLine ?? "",
-    context.endColumn ?? "",
-  ].join(":");
-}
-
 function selectionTarget(context: GitHubContext | null): LearningTarget | null {
   if (!context?.path) return null;
-  if (context.startLine == null) return { path: context.path, scale: "line", line: 1 };
+  if (context.startLine == null) return null;
+  if (context.selectionKind === "anchor" && context.startColumn == null) return { path: context.path, scale: "line", line: context.startLine };
   if (context.endLine != null && context.endLine > context.startLine) {
     return { path: context.path, scale: "block", line: context.startLine };
   }
@@ -141,8 +132,15 @@ export function App() {
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [cache, setCache] = useState<CachedRepository[]>([]);
   const [tab, setTab] = useState<Tab>("explain");
-  const [scope, setScope] = useState<Scope>("file");
+  const [scope, setScope] = useState<Scope | null>(null);
+  const [includeExternal, setIncludeExternal] = useState(false);
+  const [sourceStatus, setSourceStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [sourceError, setSourceError] = useState<string | null>(null);
+  const [sourceAttempt, setSourceAttempt] = useState(0);
+  const [repositoryIndexStatus, setRepositoryIndexStatus] = useState<"idle" | "indexing" | "partial" | "ready">("idle");
   const [analysis, setAnalysis] = useState<AnalysisState>(emptyAnalysis);
+  const [pendingScale, setPendingScale] = useState<{ target: Scale; anchor: LearningAnchor } | null>(null);
+  const [selectedExtra, setSelectedExtra] = useState<GraphNode | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [learning, setLearning] = useState<LearningState>(emptyLearning);
   const [depth, setDepth] = useState(2);
@@ -171,7 +169,18 @@ export function App() {
   const [rangeError, setRangeError] = useState<string | null>(null);
   const [rangeElapsedMs, setRangeElapsedMs] = useState<number | null>(null);
 
-  const kernel = useRef(new KernelClient((message) => setAnalysis((state) => ({ ...state, status: "error", error: message })))).current;
+  const kernel = useRef(new KernelClient()).current;
+  const graphKernel = useRef(new KernelClient()).current;
+  const selectedKernel = useRef(kernel);
+  const sourceBundle = useRef<SourceBundle | null>(null);
+  const graphJob = useRef<AbortController | null>(null);
+  const declarationJob = useRef<AbortController | null>(null);
+  const hasLearningSession = useRef(false);
+  const account = auth?.sourceGeneration;
+  const snapshotKey = context ? contextKey(context) : "";
+  const pageSource = context?.source;
+  const pagePartial = context?.sourcePartial;
+  const privateView = context?.privateView;
   const generation = useRef(0);
   const depthRef = useRef(depth);
   const languageRef = useRef(language);
@@ -180,7 +189,6 @@ export function App() {
   const contextRef = useRef<GitHubContext | null>(null);
   const anchorRef = useRef<LearningAnchor | null>(null);
   const learnSequence = useRef(0);
-  const lastSelectionKey = useRef<string | null>(null);
   const rangeSequence = useRef(0);
   const rangePrefillKey = useRef<string | null>(null);
   const rangeAutoKey = useRef<string | null>(null);
@@ -197,14 +205,16 @@ export function App() {
       const sequence = ++learnSequence.current;
       setLearning((state) => ({ ...state, status: "loading", anchor, explanation: null, error: null, notice: null }));
       try {
-        const explanation = await kernel.call<LearningExplanation>("learning/explain", {
+        const explanation = await selectedKernel.current.call<LearningExplanation>("learning/explain", {
           anchor,
           depth: level,
           language: nextLanguage ?? languageRef.current,
         });
+        if (sequence !== learnSequence.current) return;
+        setLearning({ status: "ready", anchor, explanation, related: [], capabilities: null, error: null, notice: null });
         const [related, capabilities] = await Promise.allSettled([
-          kernel.call<RelatedObject[]>("learning/related", { anchor }),
-          kernel.call<Capabilities>("learning/capabilities", { path: anchor.snapshot.path }),
+          selectedKernel.current.call<RelatedObject[]>("learning/related", { anchor }),
+          selectedKernel.current.call<Capabilities>("learning/capabilities", { path: anchor.snapshot.path }),
         ]);
         if (sequence !== learnSequence.current) return;
         setLearning({
@@ -216,11 +226,6 @@ export function App() {
           error: null,
           notice: null,
         });
-        void request({
-          type: "context/highlight",
-          startLine: anchor.primary.start_line,
-          endLine: anchor.primary.end_line,
-        }).catch(() => undefined);
       } catch (error) {
         if (sequence !== learnSequence.current) return;
         setLearning({
@@ -234,7 +239,7 @@ export function App() {
         });
       }
     },
-    [kernel, t.learningError],
+    [t.learningError],
   );
 
   const inspectLearning = useCallback(
@@ -242,7 +247,7 @@ export function App() {
       const sequence = ++learnSequence.current;
       setLearning((state) => ({ ...state, status: "loading", explanation: null, error: null, notice: null }));
       try {
-        const anchor = await kernel.call<LearningAnchor>("learning/inspect", target);
+        const anchor = await selectedKernel.current.call<LearningAnchor>("learning/inspect", target);
         if (sequence !== learnSequence.current) return;
         anchorRef.current = anchor;
         setLearning({
@@ -268,7 +273,7 @@ export function App() {
         });
       }
     },
-    [explainAnchor, kernel, t.learningError],
+    [explainAnchor, t.learningError],
   );
 
   const projectTo = useCallback(
@@ -278,7 +283,7 @@ export function App() {
       const sequence = ++learnSequence.current;
       setLearning((state) => ({ ...state, status: "loading", error: null, notice: null }));
       try {
-        const projection = await kernel.call<ScaleProjection>(method, {
+        const projection = await selectedKernel.current.call<ScaleProjection>(method, {
           anchor: current,
           ...(method === "learning/project" ? { target, limit: 40 } : { limit: 40 }),
         });
@@ -300,7 +305,7 @@ export function App() {
         }));
       }
     },
-    [explainAnchor, kernel, t.learningError],
+    [explainAnchor, t.learningError],
   );
 
   const changeScale = useCallback(
@@ -345,23 +350,33 @@ export function App() {
   );
 
   const selectNode = useCallback(
-    (id: string | null) => {
+    (id: string | null, extra?: GraphNode) => {
+      setSelectedExtra(extra ?? null);
       setSelectedId(id);
       if (!id) return;
-      const node = graphRef.current?.summary.nodes[id];
+      const node = extra ?? graphRef.current?.summary.nodes[id];
       if (!node?.source?.path) return;
+      selectedKernel.current = node.source.path === contextRef.current?.path ? kernel : graphKernel;
       void inspectLearning(
         { path: node.source.path, scale: "block", line: node.source.start_line },
         depthRef.current,
       );
     },
-    [inspectLearning],
+    [inspectLearning, kernel, graphKernel],
   );
 
   const runRangeAnalysis = useCallback(
     async (nextScope: AnalysisScopeKind, startText: string, endText: string) => {
       const current = contextRef.current;
-      if (!current?.path) return;
+      const bundle = sourceBundle.current;
+      if (!current?.path || !bundle) return;
+      declarationJob.current?.abort();
+      const sequence = ++rangeSequence.current;
+      learnSequence.current++;
+      selectedKernel.current = kernel;
+      setRange(null);
+      setPendingScale(null);
+      setLearning(emptyLearning);
       const needsLines =
         nextScope === "selection" || nextScope === "line_range" || nextScope === "enclosing_block";
       let start = Number(startText);
@@ -395,33 +410,38 @@ export function App() {
         analysisRequest.start_column = current.startColumn ?? 0;
         if (current.endColumn != null) analysisRequest.end_column = current.endColumn;
       }
-      const sequence = ++rangeSequence.current;
       const started = performance.now();
       setRangeStatus("loading");
       setRangeError(null);
       try {
+        if (kernel.busy) {
+          kernel.cancel();
+          hasLearningSession.current = false;
+        }
+        if (!hasLearningSession.current) {
+          await openLearning(kernel, bundle);
+          if (sequence !== rangeSequence.current) return;
+          hasLearningSession.current = true;
+        }
         const result = await kernel.call<RangeAnalysis>("learning/range", analysisRequest);
         if (sequence !== rangeSequence.current) return;
         setRange(result);
         setRangeStatus("ready");
         setRangeElapsedMs(performance.now() - started);
-        const requested =
-          result.effective.find((item) => item.reasons.includes("other_explicit_reason")) ??
-          result.effective[0];
-        if (requested) {
-          void request({
-            type: "context/highlight",
-            startLine: requested.start_line,
-            endLine: requested.end_line,
-          }).catch(() => undefined);
-        }
+        void request({ type: "context/highlight", url: current.url,
+          startLine: result.requested.start_line, endLine: result.requested.end_line }).catch(() => {});
+        const target = nextScope === "selection" ? selectionTarget(current) : {
+          path: current.path, scale: nextScope === "enclosing_block" ? "block" : nextScope === "file" ? "file" : "line",
+          line: result.requested.start_line,
+        } satisfies LearningTarget;
+        if (target && result.document_kind !== "config_document") void inspectLearning(target, depthRef.current);
       } catch (error) {
         if (sequence !== rangeSequence.current) return;
         setRangeStatus("error");
         setRangeError(error instanceof Error ? error.message : t.learningError);
       }
     },
-    [kernel, t.learningError, t.rangeInvalid, t.rangeNoSelection],
+    [kernel, inspectLearning, t.learningError, t.rangeInvalid, t.rangeNoSelection],
   );
 
   const runAnalysis = useCallback(
@@ -429,156 +449,89 @@ export function App() {
       const token = ++generation.current;
       const key = `${contextKey(target)}#${nextScope}`;
       analysisKeyRef.current = key;
-      await request({ type: "source/cancel" }).catch(() => undefined);
-      kernel.cancel();
-      learnSequence.current += 1;
-      anchorRef.current = null;
-      lastSelectionKey.current = null;
+      graphJob.current?.abort();
+      graphKernel.cancel();
+      const controller = new AbortController();
+      graphJob.current = controller;
       const started = performance.now();
-      setAnalysis({ ...emptyAnalysis, status: "loading", key });
-      setLearning(emptyLearning);
-      rangeSequence.current += 1;
-      rangeAutoKey.current = null;
-      setRange(null);
-      setRangeStatus("idle");
-      setRangeError(null);
-      setSelectedId(null);
+      setScope(nextScope);
+      setAnalysis({ ...emptyAnalysis, key, status: "loading", visibleOnly: nextScope === "file" });
+      setRepositoryIndexStatus(nextScope === "repo" ? "indexing" : "idle");
       setImpact(null);
-      try {
-        let bundle: SourceBundle | null = null;
-        let identity: CacheIdentity | null = null;
-        if (nextScope === "file" && target.owner && target.repo && target.path && target.source) {
-          identity = await fileCacheIdentity(
-            target.owner,
-            target.repo,
-            target.commit ?? target.ref ?? "",
-            target.path,
-            target.source,
-          );
-        } else if (nextScope === "repo" && target.owner && target.repo) {
-          identity = repositoryCacheIdentity(target.owner, target.repo, target.commit ?? "");
-        }
-        let fromCache = false;
-        if (identity) {
-          const cached = await request<{ value: { bundle: SourceBundle } | null }>({ type: "cache/get", identity });
-          bundle = cached.value?.bundle ?? null;
-          if (bundle) {
-            fromCache = true;
-            bundle = {
-              ...bundle,
-              coverage: {
-                ...bundle.coverage,
-                diagnostics: [...bundle.coverage.diagnostics, { code: "cache", message: t.cacheHit }],
-              },
-            };
-          }
-        }
-        if (!bundle) {
-          bundle = await request<SourceBundle>({ type: "source/fetch", context: target, scope: nextScope });
-        }
+      setSelectedId(null);
+      const deadline = setTimeout(() => {
         if (token !== generation.current) return;
-        if (bundle.files.length === 0) {
-          setAnalysis({
-            ...emptyAnalysis,
-            status: "error",
-            key,
-            coverage: bundle.coverage,
-            visibleOnly: bundle.visibleOnly,
-            error: bundle.coverage.diagnostics[0]?.message ?? t.notCode,
-          });
-          return;
-        }
-        await kernel.call("session/new", { repository: bundle.repository, revision: bundle.revision });
-        for (let index = 0; index < bundle.files.length; index += 40) {
-          if (token !== generation.current) return;
-          await kernel.call("session/add", { files: bundle.files.slice(index, index + 40) });
-        }
-        const finished = await kernel.call<{ nodes: number; edges: number }>("session/finish", { resolution: 1.0, maxFiles: 2_000, maxFileBytes: 2_097_152, maxTotalBytes: 268_435_456 });
-        if (token !== generation.current) return;
-        if (finished.nodes === 0 && !bundle.files.some((file) => file.path.endsWith(".toml"))) return;
-        const summary = await kernel.call<GraphSummary>("graph", { includeEvidence: false });
-        if (token !== generation.current) return;
-        const indexed = indexGraph(summary);
-        const mergedCoverage: CoverageReport = {
-          ...bundle.coverage,
-          diagnostics: [
-            ...bundle.coverage.diagnostics,
-            ...summary.diagnostics.map((diagnostic) => ({ code: diagnostic.code, message: diagnostic.message })),
-            ...(target.sourcePartial && bundle.visibleOnly
-              ? [{ code: "visible_prefix", message: t.pageModeNote }]
-              : []),
-          ],
-          complete:
-            bundle.coverage.complete &&
-            !summary.diagnostics.some((diagnostic) => diagnostic.code === "coverage_limit"),
-        };
-        const path = target.path ?? bundle.files[0].path;
-        const line = target.startLine ?? 1;
-        let chosen: GraphNode | null = nodeAt(indexed, path, line, target.endLine ?? line);
-        if (!chosen && line > 1) chosen = nodeAt(indexed, path, 1, 1);
-        chosen ??= Object.values(summary.nodes).find((node) => node.kind === "function" && node.source?.path === path) ?? null;
-        chosen ??= Object.values(summary.nodes).find((node) => node.kind === "file" && node.source?.path === path) ?? null;
-        const elapsed = performance.now() - started;
-        setAnalysis({
-          status: "ready",
-          key,
-          graph: indexed,
-          bundle,
-          coverage: mergedCoverage,
-          visibleOnly: bundle.visibleOnly,
-          error: null,
-          elapsedMs: elapsed,
+        controller.abort();
+        graphKernel.cancel();
+        setRepositoryIndexStatus(nextScope === "repo" ? "partial" : "idle");
+        setAnalysis((state) => {
+          const message = "60 s graph budget reached";
+          const coverage = state.coverage && { ...state.coverage, complete: false,
+            diagnostics: [...state.coverage.diagnostics, { code: "budget", message }] };
+          return { ...state, status: state.graph ? "ready" : "error", coverage, error: message };
         });
-        if (chosen) {
-          if (chosen.source) {
-            void request({ type: "context/highlight", startLine: chosen.source.start_line, endLine: chosen.source.end_line });
-          }
-          setSelectedId(chosen.id);
-        }
-        const initialTarget = selectionTarget(target);
-        if (initialTarget) {
-          lastSelectionKey.current = selectionKey(target);
-          void inspectLearning(initialTarget, depthRef.current);
-        }
-        // The page selection may have reached the service worker while the
-        // kernel was still loading; re-read it once the session is ready.
-        void request<{ context: GitHubContext | null }>({ type: "context/request" })
-          .then(({ context: latest }) => {
-            if (token !== generation.current || !latest || latest.url !== target.url) return;
-            const nextKey = selectionKey(latest);
-            if (!nextKey || nextKey === lastSelectionKey.current) return;
-            const nextTarget = selectionTarget(latest);
-            if (!nextTarget) return;
-            lastSelectionKey.current = nextKey;
-            void inspectLearning(nextTarget, depthRef.current);
-          })
-          .catch(() => undefined);
-        if (!fromCache && bundle.files.reduce((sum, file) => sum + file.source.length, 0) < 16 * 1024 * 1024) {
-          const putIdentity = identity ?? (await bundleCacheIdentity(bundle, nextScope, target.path));
-          if (putIdentity) {
-            void request({
-              type: "cache/put",
-              identity: putIdentity,
-              value: { bundle },
-              visibility: bundle.private ? "private" : "public",
-            }).catch(() => undefined);
-          }
-        }
+      }, 60000);
+      try {
+        await buildGraph(graphKernel, target, nextScope, sourceBundle.current, includeExternal, controller.signal, (frame) => {
+          if (token !== generation.current) return;
+          const graph = indexGraph(frame.summary);
+          const line = target.startLine ?? 1;
+          const node = target.path && nodeAt(graph, target.path, line, target.endLine ?? line);
+          if (node) setSelectedId((id) => id && frame.summary.nodes[id] ? id : node.id);
+          setAnalysis({ key, status: "ready", graph, bundle: frame.bundle, coverage: frame.bundle.coverage,
+            visibleOnly: nextScope === "file", elapsedMs: performance.now() - started, error: null });
+          if (nextScope === "repo" && frame.done) setRepositoryIndexStatus(frame.indexComplete ? "ready" : "partial");
+        });
       } catch (error) {
-        if (token !== generation.current) return;
-        const message = error instanceof RequestError ? error.info.message : error instanceof Error ? error.message : t.networkError;
-        setAnalysis({ ...emptyAnalysis, status: "error", key, error: message });
-      }
+        if (controller.signal.aborted || token !== generation.current) return;
+        const message = error instanceof Error ? error.message : t.networkError;
+        setRepositoryIndexStatus(nextScope === "repo" ? "partial" : "idle");
+        setAnalysis((previous) => ({ ...previous, status: "error", error: message }));
+      } finally { clearTimeout(deadline); }
     },
-    [inspectLearning, kernel, t],
+    [graphKernel, includeExternal, t.networkError],
   );
+
+  const ensureGraph = useCallback((requested: Scope = "file") => {
+    const current = contextRef.current;
+    if (!current || (requested === "file" && !sourceBundle.current)) return;
+    if (analysisKeyRef.current && (scope === requested || (scope === "repo" && requested === "file"))) return;
+    void runAnalysis(current, requested);
+  }, [runAnalysis, scope]);
+
+  const chooseScale = useCallback((target: Scale) => {
+    const anchor = anchorRef.current;
+    if (!anchor || anchor.scale === target) return;
+    if (target === "architecture") {
+      setPendingScale({ target, anchor });
+      ensureGraph();
+      return;
+    }
+    if (target === "file") ensureGraph();
+    changeScale(target);
+  }, [changeScale, ensureGraph]);
+
+  useEffect(() => {
+    if (!pendingScale || !analysis.graph || analysis.status !== "ready" || repositoryIndexStatus === "indexing") return;
+    setPendingScale(null);
+    if (anchorRef.current?.id !== pendingScale.anchor.id) return;
+    selectedKernel.current = graphKernel;
+    void inspectLearning({ path: pendingScale.anchor.primary.path, scale: pendingScale.target,
+      line: pendingScale.anchor.primary.start_line }, depthRef.current);
+  }, [pendingScale, analysis.graph, analysis.status, repositoryIndexStatus, graphKernel, inspectLearning]);
+
+  useEffect(() => {
+    if (sourceStatus === "ready" && (tab === "structure" || tab === "trace")) ensureGraph();
+  }, [sourceStatus, tab, ensureGraph]);
 
   // Context from the service worker: analyze files automatically, show a
   // deliberate entry point for repository pages.
   useEffect(() => {
     const port = connectPanel();
+    let receivedContext = false;
     port.onMessage.addListener((event: BackgroundEvent) => {
       if (event.type === "context") {
+        receivedContext = true;
         setContext(event.context);
       } else if (event.type === "auth") {
         setAuth(event.status);
@@ -588,46 +541,62 @@ export function App() {
     });
     void request<{ status: AuthStatus }>({ type: "auth/status" }).then(({ status }) => setAuth(status)).catch(() => {});
     void request<{ context: GitHubContext | null }>({ type: "context/request" })
-      .then(({ context: current }) => setContext(current))
+      .then(({ context: current }) => { if (!receivedContext) setContext(current); })
       .catch(() => {});
     void request<{ entries: CachedRepository[] }>({ type: "cache/list" }).then(({ entries }) => setCache(entries)).catch(() => {});
     setVersion(chrome.runtime.getManifest().version);
     return () => port.disconnect();
   }, []);
 
-  // React to page and scope changes. Selection-only changes are handled by the
-  // following effect without resubmitting or rebuilding the file.
   useEffect(() => {
-    if (!context) {
-      analysisKeyRef.current = null;
-      setAnalysis(emptyAnalysis);
-      return;
-    }
-    if (context.kind !== "file") {
-      analysisKeyRef.current = null;
-      setAnalysis({ ...emptyAnalysis, status: "idle" });
-      return;
-    }
-    const key = `${contextKey(context)}#${scope}`;
-    // A key that already ran (ready, cancelled or failed) never restarts on its
-    // own: cancellation is sticky and retries stay explicit.
-    if (analysisKeyRef.current === key) return;
-    if (scope === "repo" || context.source) {
-      void runAnalysis(context, scope);
-    }
-  }, [context, scope, runAnalysis]);
-
-  // A new selection targets a token inside the existing snapshot; it must never
-  // re-run repository analysis or overwrite an explicitly projected scale.
-  useEffect(() => {
-    if (analysis.status !== "ready" || !context || context.kind !== "file") return;
-    const key = selectionKey(context);
-    if (!key || key === lastSelectionKey.current) return;
-    const target = selectionTarget(context);
-    if (!target) return;
-    lastSelectionKey.current = key;
-    void inspectLearning(target, depthRef.current);
-  }, [context, analysis.status, inspectLearning]);
+    const controller = new AbortController();
+    const target = contextRef.current;
+    sourceBundle.current = null;
+    analysisKeyRef.current = null;
+    selectedKernel.current = kernel;
+    hasLearningSession.current = false;
+    setPendingScale(null);
+    setSelectedExtra(null);
+    setScope(null);
+    setTab("explain");
+    setShowGraph(false);
+    setSourceError(null);
+    setAnalysis(emptyAnalysis);
+    setLearning(emptyLearning);
+    setRange(null);
+    setRangeError(null);
+    setRangeStatus("idle");
+    setRepositoryIndexStatus("idle");
+    rangeAutoKey.current = null;
+    setSelectedId(null);
+    setImpact(null);
+    if (target?.kind === "file" && account) {
+      setSourceStatus("loading");
+      void loadSource(target, controller.signal).then(async (bundle) => {
+        controller.signal.throwIfAborted();
+        if (bundle.private && bundle.sourceGeneration !== account) throw new Error("Source authorization changed");
+        sourceBundle.current = bundle;
+        await openLearning(kernel, bundle);
+        controller.signal.throwIfAborted();
+        hasLearningSession.current = true;
+        setSourceStatus("ready");
+      }).catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setSourceError(error instanceof Error ? error.message : "Source unavailable");
+        setSourceStatus("error");
+      });
+    } else setSourceStatus("idle");
+    return () => {
+      controller.abort();
+      declarationJob.current?.abort();
+      graphJob.current?.abort();
+      generation.current++;
+      learnSequence.current++;
+      rangeSequence.current++;
+      kernel.cancel();
+      graphKernel.cancel();
+    };
+  }, [snapshotKey, pageSource, pagePartial, privateView, account, sourceAttempt, graphKernel, kernel]);
 
   // Range-first scope inputs follow the page anchor or selection, but a manual
   // edit is never overwritten by an unrelated state update.
@@ -637,7 +606,7 @@ export function App() {
       return;
     }
     const key = [
-      context.url,
+      context.url, context.selectionKind,
       context.startLine ?? "",
       context.endLine ?? "",
       context.startColumn ?? "",
@@ -655,6 +624,7 @@ export function App() {
       setRangeStart(String(context.startLine));
       setRangeEnd(String(context.endLine ?? context.startLine));
     } else {
+      rangeAutoKey.current = null;
       setRangeScope("line_range");
       setRangeStart("1");
       setRangeEnd("1");
@@ -665,7 +635,7 @@ export function App() {
   // without requiring repository-wide work.
   useEffect(() => {
     if (
-      analysis.status !== "ready" ||
+      sourceStatus !== "ready" || !sourceBundle.current ||
       !context?.path ||
       context.startLine == null
     ) {
@@ -675,7 +645,7 @@ export function App() {
     if (rangeScope === "selection" && lineAnchor && context.endColumn == null) return;
     if (rangeScope !== "selection" && !(rangeScope === "line_range" && lineAnchor)) return;
     const key = [
-      analysis.key ?? "",
+      snapshotKey, context.selectionKind,
       context.path,
       context.startLine,
       context.endLine ?? "",
@@ -689,7 +659,7 @@ export function App() {
       String(context.startLine),
       String(context.endLine ?? context.startLine),
     );
-  }, [analysis.status, analysis.key, context, rangeScope, runRangeAnalysis]);
+  }, [sourceStatus, snapshotKey, context, rangeScope, runRangeAnalysis]);
 
   // Concepts linked by the current learning explanation.
   useEffect(() => {
@@ -715,7 +685,7 @@ export function App() {
     let cancelled = false;
     setTraceLoading(true);
     const timer = setTimeout(() => {
-      void kernel
+      void graphKernel
         .call<Impact>("impact", { nodeId: selectedId, direction, hops })
         .then((value) => {
           if (!cancelled) setImpact(value);
@@ -729,7 +699,7 @@ export function App() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [tab, selectedId, direction, hops, analysis.status, kernel]);
+  }, [tab, selectedId, direction, hops, analysis.status, graphKernel]);
 
   useEffect(() => {
     if (!query.trim() || analysis.status !== "ready") {
@@ -739,7 +709,7 @@ export function App() {
     let cancelled = false;
     setSearching(true);
     const timer = setTimeout(() => {
-      void kernel
+      void graphKernel
         .call<{ nodes: GraphNode[] }>("search", { query: query.trim(), limit: 60 })
         .then(({ nodes }) => {
           if (!cancelled) setSearchResults(nodes);
@@ -753,7 +723,7 @@ export function App() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, analysis.status, kernel]);
+  }, [query, analysis.status, graphKernel]);
 
   useEffect(() => {
     if (!conceptQuery.trim()) {
@@ -785,27 +755,52 @@ export function App() {
     [kernel],
   );
 
-  const selectedNode = selectedId && analysis.graph ? analysis.graph.summary.nodes[selectedId] ?? null : null;
+  const selectedNode = selectedId && analysis.graph ? analysis.graph.summary.nodes[selectedId] ?? (selectedExtra?.id === selectedId ? selectedExtra : null) : null;
   const sourcePath = learning.anchor?.snapshot.path ?? selectedNode?.source?.path ?? null;
   const sourceText =
-    sourcePath && analysis.bundle
-      ? analysis.bundle.files.find((file) => file.path === sourcePath)?.source ?? null
-      : null;
+    sourcePath === context?.path ? sourceBundle.current?.files[0]?.source ?? null :
+      analysis.bundle?.files.find((file) => file.path === sourcePath)?.source ?? null;
 
   const revealSpan = useCallback((path: string, startLine: number, endLine: number) => {
     const current = contextRef.current;
     if (!current?.owner || !current.repo) return;
     if (path === current.path) {
-      void request({ type: "context/highlight", startLine, endLine });
+      void request({ type: "context/highlight", startLine, endLine, reveal: true, url: current.url });
       return;
     }
-    const anchor = `${path}#L${startLine}-L${endLine}`;
+    const anchor = `${path.split("/").map(encodeURIComponent).join("/")}#L${startLine}-L${endLine}`;
     const ref = current.commit ?? current.ref ?? "";
-    const url = `https://github.com/${current.owner}/${current.repo}/blob/${ref}/${anchor}`;
-    void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
-      if (tab?.id) void chrome.tabs.update(tab.id, { url });
-    });
+    const url = `https://github.com/${encodeURIComponent(current.owner)}/${encodeURIComponent(current.repo)}/blob/${encodeURIComponent(ref)}/${anchor}`;
+    void chrome.tabs.create({ url });
   }, []);
+
+  const importedPaths = useMemo(() => learning.anchor && sourceText && sourceBundle.current?.coverage.complete &&
+    context?.commit && learning.anchor.snapshot.path === context.path ? importCandidates(learning.anchor, sourceText) : [],
+    [context?.commit, context?.path, learning.anchor, sourceText]);
+  const expandImport = async () => {
+    const current = contextRef.current, anchor = anchorRef.current, bundle = sourceBundle.current;
+    if (!current || !anchor || !bundle || importedPaths.length === 0) return;
+    declarationJob.current?.abort();
+    const job = new AbortController();
+    declarationJob.current = job;
+    const deadline = setTimeout(() => job.abort(), 15000);
+    const seq = ++learnSequence.current;
+    setLearning((value) => ({ ...value, status: "loading", notice: null }));
+    try {
+      const expanded = await declarationContext(current, anchor, bundle, importedPaths, job.signal);
+      if (seq !== learnSequence.current || job.signal.aborted) return;
+      if (expanded.span) revealSpan(expanded.span.path, expanded.span.start_line, expanded.span.end_line);
+      else if (expanded.module) {
+        const url = `https://github.com/${encodeURIComponent(current.owner!)}/${encodeURIComponent(current.repo!)}/blob/${current.commit}/${expanded.module.split("/").map(encodeURIComponent).join("/")}`;
+        await chrome.tabs.create({ url });
+      } else setNotice(t.importUnknown);
+    } catch (error) {
+      if (seq === learnSequence.current) setNotice(error instanceof Error ? error.message : t.importUnknown);
+    } finally {
+      clearTimeout(deadline);
+      if (seq === learnSequence.current) setLearning((value) => ({ ...value, status: "ready" }));
+    }
+  };
 
   const highlightAnchor = useCallback(() => {
     const anchor = anchorRef.current;
@@ -841,11 +836,20 @@ export function App() {
 
   const cancel = useCallback(() => {
     generation.current += 1;
-    void request({ type: "source/cancel" }).catch(() => undefined);
-    kernel.cancel();
+    graphJob.current?.abort();
+    graphKernel.cancel();
+    setRepositoryIndexStatus("idle");
     setNotice(t.cancelled);
     setAnalysis((state) => ({ ...state, status: "idle" }));
-  }, [kernel, t]);
+  }, [graphKernel, t.cancelled]);
+
+  const invalidateRange = useCallback(() => {
+    declarationJob.current?.abort();
+    rangeSequence.current++;
+    learnSequence.current++;
+    if (kernel.busy) { kernel.cancel(); hasLearningSession.current = false; }
+    setRange(null); setRangeError(null); setRangeStatus("idle"); setLearning(emptyLearning);
+  }, [kernel]);
 
   const changeLanguage = useCallback(
     (next: Language) => {
@@ -877,8 +881,9 @@ export function App() {
   );
 
   const expandRepository = useCallback(() => {
-    setScope("repo");
-  }, []);
+    ensureGraph("repo");
+    if (contextRef.current?.kind !== "file") setTab("structure");
+  }, [ensureGraph]);
 
   const headerLabel = context?.owner ? `${context.owner}/${context.repo}` : t.appName;
 
@@ -900,7 +905,7 @@ export function App() {
       </header>
 
       {!context && <Empty>{t.noContext}</Empty>}
-      {context && context.kind !== "file" && (
+      {context && context.kind !== "file" && !scope && (
         <div className="landing">
           <Section title={`${context.owner}/${context.repo}`}>
             <p className="note">{t.notCode}</p>
@@ -912,7 +917,7 @@ export function App() {
         </div>
       )}
 
-      {context && context.kind === "file" && !settingsOpen && (
+      {context && (context.kind === "file" || scope === "repo") && !settingsOpen && (
         <>
           <nav className="tabs" role="tablist">
             {(["explain", "structure", "trace", "learn"] as Tab[]).map((value) => (
@@ -922,7 +927,7 @@ export function App() {
                 role="tab"
                 aria-selected={tab === value}
                 className={tab === value ? "tab active" : "tab"}
-                onClick={() => setTab(value)}
+                onClick={() => { setTab(value); if (value === "structure" || value === "trace") ensureGraph(); }}
               >
                 {value === "explain" ? t.tabExplain : value === "structure" ? t.tabStructure : value === "trace" ? t.tabTrace : t.tabLearn}
               </button>
@@ -930,36 +935,25 @@ export function App() {
           </nav>
 
           <div className="status">
-            {analysis.status === "loading" ? (
-              <Spinner label={t.analyzing} />
-            ) : (
-              <>
-                <Chip tone={analysis.visibleOnly ? "warn" : "neutral"}>{analysis.visibleOnly ? t.scopeFile : t.scopeRepo}</Chip>
-                {analysis.coverage && !analysis.coverage.complete && <Chip tone="warn">{t.partial}</Chip>}
-                {analysis.elapsedMs != null && (
-                  <span className="timing">
-                    {t.analysisMs} {Math.round(analysis.elapsedMs)} ms
-                  </span>
-                )}
-              </>
-            )}
-            {analysis.status === "loading" && (
-              <button type="button" className="link" onClick={cancel}>
-                {t.cancel}
-              </button>
-            )}
+            {sourceStatus === "loading" && <Spinner label={t.loadingKernel} />}
+            {scope && <Chip>{scope === "repo" ? t.scopeRepo : t.scopeFile}</Chip>}
+            {analysis.coverage && <span>{analysis.coverage.analyzedFiles} / {analysis.coverage.requestedFiles} {t.structureFiles}</span>}
+            {analysis.coverage && !analysis.coverage.complete && <Chip tone="warn">{t.partial}</Chip>}
+            {analysis.elapsedMs != null && <span className="timing">{Math.round(analysis.elapsedMs)} ms</span>}
+            {(analysis.status === "loading" || repositoryIndexStatus === "indexing") && <>
+              <Spinner label={repositoryIndexStatus === "indexing" ? t.indexing : t.analyzing} />
+              <button type="button" className="link" onClick={cancel}>{t.cancel}</button>
+            </>}
           </div>
-
-          {analysis.status === "loading" && <Spinner label={t.loadingKernel} />}
-
-          {analysis.status === "ready" && (
+          {sourceStatus === "error" && <div className="error-panel"><p>{sourceError}</p>
+            <button type="button" onClick={() => setSourceAttempt((attempt) => attempt + 1)}>{t.retry}</button></div>}
+          {sourceStatus === "ready" && tab === "explain" && (
             <Section title={t.analysisScope}>
               <div className="range-controls">
                 <select
                   aria-label={t.analysisScope}
                   value={rangeScope}
-                  disabled={rangeStatus === "loading"}
-                  onChange={(event) => setRangeScope(event.target.value as AnalysisScopeKind)}
+                  onChange={(event) => { invalidateRange(); setRangeScope(event.target.value as AnalysisScopeKind); }}
                 >
                   <option value="selection">{t.scopeSelection}</option>
                   <option value="line_range">{t.scopeLineRange}</option>
@@ -976,7 +970,7 @@ export function App() {
                         min={1}
                         value={rangeStart}
                         disabled={rangeScope === "selection"}
-                        onChange={(event) => setRangeStart(event.target.value)}
+                        onChange={(event) => { invalidateRange(); setRangeStart(event.target.value); }}
                       />
                     </label>
                     <label>
@@ -986,7 +980,7 @@ export function App() {
                         min={1}
                         value={rangeEnd}
                         disabled={rangeScope === "selection"}
-                        onChange={(event) => setRangeEnd(event.target.value)}
+                        onChange={(event) => { invalidateRange(); setRangeEnd(event.target.value); }}
                       />
                     </label>
                   </>
@@ -995,7 +989,11 @@ export function App() {
                   type="button"
                   className="primary"
                   disabled={rangeStatus === "loading"}
-                  onClick={() => void runRangeAnalysis(rangeScope, rangeStart, rangeEnd)}
+                  onClick={() => {
+                    if (rangeScope === "repository") { expandRepository(); setTab("structure"); return; }
+                    if (rangeScope === "file") ensureGraph();
+                    void runRangeAnalysis(rangeScope, rangeStart, rangeEnd);
+                  }}
                 >
                   {t.analyzeRange}
                 </button>
@@ -1003,7 +1001,7 @@ export function App() {
                   type="button"
                   className="ghost"
                   onClick={() => {
-                    if (context.startLine == null) {
+                    if (context.startLine == null || context.selectionKind !== "selection") {
                       setRangeError(t.rangeNoSelection);
                       return;
                     }
@@ -1011,13 +1009,14 @@ export function App() {
                     setRangeStart(String(context.startLine));
                     setRangeEnd(String(context.endLine ?? context.startLine));
                     setRangeError(null);
+                    void runRangeAnalysis("selection", String(context.startLine), String(context.endLine ?? context.startLine));
                   }}
                 >
                   {t.fillSelection}
                 </button>
               </div>
               {rangeError && <p className="note error-text">{rangeError}</p>}
-              {rangeStatus === "loading" && <Spinner label={t.analyzing} />}
+              {(rangeStatus === "loading" || learning.status === "loading") && <button type="button" className="link" onClick={invalidateRange}>{t.cancel}</button>}
               {rangeStatus === "ready" && rangeElapsedMs != null && (
                 <span className="timing">
                   {t.analysisMs} {Math.round(rangeElapsedMs)} ms
@@ -1035,10 +1034,10 @@ export function App() {
             </Section>
           )}
 
-          {analysis.status === "idle" && context.source && (
+          {analysis.status === "idle" && scope && (
             <div className="error-panel">
               <p>{t.selectCode}</p>
-              <button type="button" className="primary" onClick={() => void runAnalysis(context, scope)}>
+              <button type="button" className="primary" onClick={() => void runAnalysis(context, scope ?? "file")}>
                 {t.retry}
               </button>
             </div>
@@ -1047,7 +1046,7 @@ export function App() {
           {analysis.status === "error" && (
             <div className="error-panel">
               <p>{analysis.error}</p>
-              <button type="button" className="primary" onClick={() => context && void runAnalysis(context, scope)}>
+              <button type="button" className="primary" onClick={() => context && void runAnalysis(context, scope ?? "file")}>
                 {t.retry}
               </button>
               {scope === "file" && context.source && (
@@ -1058,7 +1057,7 @@ export function App() {
             </div>
           )}
 
-          {analysis.status === "ready" && analysis.graph && (
+          {(sourceStatus === "ready" || analysis.graph) && (
             <>
               {tab === "explain" && (
                 <>
@@ -1074,22 +1073,29 @@ export function App() {
                     notice={learning.notice}
                     source={sourceText}
                     onDepth={depthChange}
-                    onScale={changeScale}
+                    onScale={chooseScale}
                     onZoomIn={() => void projectTo("token", "learning/zoomIn")}
-                    onZoomOut={() => void projectTo("file", "learning/zoomOut")}
+                    onZoomOut={() => {
+                      const scale = anchorRef.current?.scale;
+                      if (scale === "file") chooseScale("architecture");
+                      else if (scale === "block") chooseScale("file");
+                      else void projectTo("file", "learning/zoomOut");
+                    }}
                     onRelated={openRelated}
                     onHighlight={highlightAnchor}
                   />
                   <div className="footer-actions">
-                    <button type="button" className="ghost" onClick={() => setShowGraph((value) => !value)}>
+                    {importedPaths.length > 0 && <button type="button" className="ghost" onClick={() => void expandImport()}>{t.openImport}</button>}
+                    <button type="button" className="ghost" onClick={() => { if (!showGraph) ensureGraph(); setShowGraph((value) => !value); }}>
                       {t.showGraph}
                     </button>
-                    {scope === "file" ? (
+                    <label><input type="checkbox" checked={includeExternal} onChange={(event) => setIncludeExternal(event.target.checked)} />{t.includeExternal}</label>
+                    {scope !== "repo" ? (
                       <button type="button" className="ghost" onClick={expandRepository}>
                         {t.expandRepo}
                       </button>
                     ) : (
-                      <button type="button" className="ghost" onClick={() => setScope("file")}>
+                      <button type="button" className="ghost" onClick={() => void runAnalysis(context, "file")}>
                         {t.scopeFile}
                       </button>
                     )}
@@ -1099,7 +1105,7 @@ export function App() {
                       </button>
                     )}
                   </div>
-                  {showGraph && (
+                  {showGraph && analysis.graph && (
                     <GraphView
                       summary={analysis.graph.summary}
                       focusId={selectedId}
@@ -1107,12 +1113,12 @@ export function App() {
                       onSelect={(id) => selectNode(id)}
                     />
                   )}
-                  {analysis.visibleOnly && <p className="note">{t.pageModeNote}</p>}
-                  {!analysis.visibleOnly && <p className="note">{t.repoModeNote}</p>}
+                  {analysis.graph && analysis.visibleOnly && <p className="note">{t.pageModeNote}</p>}
+                  {analysis.graph && !analysis.visibleOnly && <p className="note">{t.repoModeNote}</p>}
                   {context.privateView && !auth?.tokenSession && <p className="note">{t.authNeeded}</p>}
                 </>
               )}
-              {tab === "structure" && (
+              {tab === "structure" && analysis.graph && (
                 <StructureView
                   summary={analysis.graph.summary}
                   currentPath={context.path}
@@ -1121,10 +1127,11 @@ export function App() {
                   searching={searching}
                   query={query}
                   onQuery={setQuery}
+                  kernel={graphKernel}
                   onSelect={selectNode}
                 />
               )}
-              {tab === "trace" && (
+              {tab === "trace" && analysis.graph && (
                 <TraceView
                   summary={analysis.graph.summary}
                   node={selectedNode}
@@ -1154,8 +1161,8 @@ export function App() {
               {analysis.coverage && analysis.coverage.diagnostics.length > 0 && (
                 <Section title={t.diagnostics}>
                   <ul className="diagnostics">
-                    {analysis.coverage.diagnostics.map((diagnostic) => (
-                      <li key={`${diagnostic.code}-${diagnostic.message}`}>
+                    {analysis.coverage.diagnostics.map((diagnostic, index) => (
+                      <li key={`${diagnostic.code}-${index}`}>
                         <code>{diagnostic.code}</code>
                         <span>{diagnostic.message}</span>
                       </li>

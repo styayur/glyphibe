@@ -176,6 +176,7 @@ export interface RangeAnalysis {
   language: string;
   scope: AnalysisScopeKind;
   profile: AnalysisProfile;
+  cache_hit?: boolean;
   requested: RequestedRange;
   effective: EffectiveRange[];
   coverage: AnalysisCoverage;

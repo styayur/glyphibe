@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Exercised by CI and release verification: loads the built Graph API WASM
 // module outside a browser, drives one Python session and checks the envelope.
+import { deepStrictEqual } from "node:assert";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -41,6 +43,19 @@ function expect(condition, label) {
 const version = call("version");
 expect(version.schemaVersion === 1, "schema version 1");
 expect(version.languages.includes("python"), "python listed");
+
+const focused = { repository: "fixture", revision: "source-revision", file: {
+  path: "active.py", source: "def sample(x):\n    return x + 1\n", complete: false,
+  observedRanges: [{ start_line: 1, end_line: 2 }],
+} };
+const opened = call("learning/session/open", focused);
+expect(opened.complete === false && opened.content_hash.length === 64, "learning opens a bound partial snapshot before graph creation");
+const rangeRequest = { path: "active.py", scope: "line_range", start_line: 2, end_line: 2 };
+const selected = call("learning/range", rangeRequest);
+expect(selected.coverage.complete === false && selected.tokens.some(token => token.text === "return"), "graph-free range preserves exact source and partial coverage");
+call("session/new", { repository: "unrelated", revision: "graph-revision" });
+expect(call("learning/snapshot", { path: "active.py" }).content_hash === opened.content_hash, "new graph cannot overwrite active learning");
+call("session/reset");
 
 call("session/new", { repository: "fixture", revision: "unversioned" });
 const files = [];
@@ -99,3 +114,20 @@ const evidence = call("learning/evidence", { anchor: token });
 expect(evidence.sources.length > 0 && evidence.note.includes("No runtime"), "evidence is observed-only");
 call("session/reset");
 expect(true, "session reset");
+
+if (process.env.GLYPHIBE_PARITY_CLI) {
+  for (const path of ["python/main.py", "rust/lib.rs", "javascript/main.js", "typescript/helper.ts", "typescript/main.tsx"]) {
+    const fixture = join(root, "tests/fixtures");
+    const args = ["--repo", fixture, "learn", path, "--line", "1", "--end-line", "3", "--scale", "line"];
+    const native = JSON.parse(execFileSync(process.env.GLYPHIBE_PARITY_CLI, args, { encoding: "utf8" }));
+    const { repository, revision } = native.range.snapshot;
+    call("learning/session/open", { repository, revision, file: { path, source: await readFile(join(fixture, path), "utf8") } });
+    const result = call("learning/range", {
+      path, scope: "line_range", start_line: 1, start_column: 0, end_line: 3, unit: "utf8_byte",
+    });
+    const { cache_hit: cacheHit, ...range } = result;
+    expect(cacheHit === false, "first request is a range cache miss");
+    deepStrictEqual(range, native.range);
+    expect(true, "WASM and native range evidence match for " + path);
+  }
+}

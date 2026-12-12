@@ -15,6 +15,7 @@ interface KernelResponse {
   data?: unknown;
   error?: string;
   ms: number;
+  linearMemoryBytes: number;
 }
 
 interface GbExports {
@@ -69,10 +70,11 @@ function call(method: string, payload: unknown): unknown {
 self.onmessage = async (event: MessageEvent<KernelRequest>) => {
   const { id, method, payload } = event.data;
   const started = performance.now();
-  const respond = (response: Omit<KernelResponse, "id" | "ms">) =>
+  const respond = (response: Omit<KernelResponse, "id" | "ms" | "linearMemoryBytes">) =>
     (self as unknown as { postMessage: (value: KernelResponse) => void }).postMessage({
       id,
       ms: performance.now() - started,
+      linearMemoryBytes: wasm?.memory.buffer.byteLength ?? 0,
       ...response,
     });
   try {

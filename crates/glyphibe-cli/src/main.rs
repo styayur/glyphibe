@@ -2,7 +2,8 @@
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
 use glyphibe_core::{
-    CoordinateUnit, Direction, Graph, IndexStore, Plane, Relation, Scale, fingerprint,
+    AnalysisScopeKind, AnalysisScopeRequest, CoordinateUnit, Direction, Graph, IndexStore, Plane,
+    Relation, Scale, fingerprint,
 };
 use glyphibe_learning::{ExplainRequest, LearningEngine, RegisterSource, TargetRequest};
 use glyphibe_parser::AnalyzeOptions;
@@ -102,7 +103,10 @@ enum Command {
         depth: u8,
         #[arg(long, default_value = "en")]
         language: String,
-        /// Bounded repository scan for context; defaults accommodate this workspace.
+        /// Byte limit for the selected source file.
+        #[arg(long, default_value_t = 2_097_152)]
+        max_file_bytes: u64,
+        /// Node budget for an explicit architecture request.
         #[arg(long, default_value_t = 1_000_000)]
         max_nodes: usize,
         #[arg(long, default_value_t = 20_000)]
@@ -177,6 +181,9 @@ enum McpCommand {
     Serve {
         #[arg(long)]
         allow_proposals: bool,
+        /// Serve source learning tools directly without a previously built index.
+        #[arg(long, conflicts_with = "allow_proposals")]
+        source_only: bool,
     },
 }
 #[derive(Subcommand)]
@@ -447,34 +454,79 @@ async fn run(cli: Cli) -> Result<()> {
             language,
             max_nodes,
             max_files,
+            max_file_bytes,
         } => {
             if !(1..=4).contains(&depth) {
                 bail!("depth must be 1..4");
             }
-            let options = AnalyzeOptions {
-                cache: Some(index.clone()),
-                max_graph_nodes: max_nodes,
-                max_files,
-                ..Default::default()
+            if max_files == 0 || max_nodes == 0 || max_file_bytes == 0 {
+                bail!("analysis budgets must be positive");
+            }
+            let mut engine = if matches!(scale, Some(ScaleArg::Architecture)) {
+                let options = AnalyzeOptions {
+                    cache: Some(index.clone()),
+                    max_graph_nodes: max_nodes,
+                    max_files,
+                    max_file_bytes,
+                    ..Default::default()
+                };
+                let (mut graph, resolver, sources) =
+                    glyphibe_parser::analyze_with_learning(root, &options)?;
+                glyphibe_analysis::enrich(&mut graph, 1.0);
+                let learning_sources = sources
+                    .into_iter()
+                    .map(|file| RegisterSource {
+                        path: file.path,
+                        source: file.source,
+                        snapshot: None,
+                    })
+                    .collect();
+                LearningEngine::new(
+                    graph.repository.clone(),
+                    graph.revision.clone(),
+                    resolver,
+                    &graph,
+                    learning_sources,
+                )?
+            } else {
+                let root = root.canonicalize()?;
+                let (repository, revision) = glyphibe_parser::repository_identity(&root);
+                LearningEngine::for_source(
+                    repository,
+                    revision,
+                    RegisterSource {
+                        source: glyphibe_parser::read_learning_source(
+                            &root,
+                            &path,
+                            max_file_bytes,
+                        )?,
+                        path: path.clone(),
+                        snapshot: None,
+                    },
+                )?
             };
-            let (mut graph, resolver, sources) =
-                glyphibe_parser::analyze_with_learning(root, &options)?;
-            glyphibe_analysis::enrich(&mut graph, 1.0);
-            let learning_sources = sources
-                .into_iter()
-                .map(|file| RegisterSource {
-                    path: file.path,
-                    source: file.source,
-                    snapshot: None,
-                })
-                .collect();
-            let mut engine = LearningEngine::new(
-                graph.repository.clone(),
-                graph.revision.clone(),
-                resolver,
-                &graph,
-                learning_sources,
-            )?;
+            let range = if let Some(line) = line {
+                Some(engine.analyze_scope(AnalysisScopeRequest {
+                    path: path.clone(),
+                    scope: if matches!(scale, Some(ScaleArg::Block)) {
+                        AnalysisScopeKind::EnclosingBlock
+                    } else if end_column.is_some() {
+                        AnalysisScopeKind::Selection
+                    } else {
+                        AnalysisScopeKind::LineRange
+                    },
+                    start_line: Some(line),
+                    start_column: Some(column),
+                    end_line: Some(end_line.unwrap_or(line)),
+                    end_column,
+                    unit: Some(CoordinateUnit::Utf8Byte),
+                })?)
+            } else {
+                if end_line.is_some() || end_column.is_some() {
+                    bail!("--end-line and --end-column require --line");
+                }
+                None
+            };
             let anchor = engine.inspect(TargetRequest {
                 path,
                 scale: scale.map(Into::into),
@@ -498,11 +550,19 @@ async fn run(cli: Cli) -> Result<()> {
                 "anchor": anchor,
                 "explanation": explanation,
                 "capabilities": capabilities,
+                "range": range,
             }))
         }
         Command::Mcp {
-            command: McpCommand::Serve { allow_proposals },
+            command:
+                McpCommand::Serve {
+                    allow_proposals,
+                    source_only,
+                },
         } => {
+            if source_only {
+                return glyphibe_mcp::serve_sources(root.canonicalize()?, index).await;
+            }
             let graph = load(root, &index)?;
             glyphibe_mcp::serve(graph, root.canonicalize()?, index, allow_proposals).await
         }

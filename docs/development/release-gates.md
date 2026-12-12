@@ -1,5 +1,9 @@
 # Release gates
 
+## v1.3.3 Focus
+
+The [Focus gate ledger](v1.3.3-acceptance.md) records the baseline, verification, release identity and outstanding checks.
+
 ## v1.3.2 Performance
 
 Evidence snapshot 2026-12-11 from branch `performance/v1.3.2` over baseline

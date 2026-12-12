@@ -421,6 +421,12 @@ pub fn explain(graph: &Graph, id: &str, depth: u8, language: &str) -> Result<Exp
 /// can map to its own explanation and several enclosing aggregate explanations;
 /// an aggregate explanation can cover many members. No strict tree is assumed.
 pub fn map_explanations(graph: &mut Graph) {
+    map_explanations_bounded(graph, usize::MAX, usize::MAX);
+}
+
+/// Admit the entire explanation plane together, using a conservative bound
+/// that includes canonical, scope and concept mappings.
+pub fn map_explanations_bounded(graph: &mut Graph, max_nodes: usize, max_edges: usize) -> bool {
     let knowledge = registry();
     let architecture: Vec<_> = graph
         .nodes
@@ -442,6 +448,19 @@ pub fn map_explanations(graph: &mut Graph) {
         })
         .map(|e| (e.source.clone(), e.target.clone()))
         .collect();
+    let concepts: Vec<_> = architecture
+        .iter()
+        .map(|n| concept_ids(n, &knowledge))
+        .collect();
+    let concept_nodes: BTreeSet<_> = concepts.iter().flatten().collect();
+    let node_bound = graph.nodes.len() + architecture.len() + concept_nodes.len();
+    let edge_bound = graph.edges.len()
+        + architecture.len()
+        + memberships.len()
+        + 2 * concepts.iter().map(Vec::len).sum::<usize>();
+    if node_bound > max_nodes || edge_bound > max_edges {
+        return false;
+    }
     let live: BTreeSet<_> = architecture.iter().map(|n| n.id.clone()).collect();
     let live_explanations: BTreeSet<_> = live
         .iter()
@@ -467,7 +486,8 @@ pub fn map_explanations(graph: &mut Graph) {
             _ => true,
         });
     graph.reindex_edges();
-    for node in &architecture {
+    let mut installed_concepts = BTreeSet::new();
+    for (node, concept_ids) in architecture.iter().zip(concepts) {
         let id = stable_id(&["explanation", &node.id]);
         let mut evidence = Evidence::inferred(
             "glyphibe canonical explanation",
@@ -483,10 +503,10 @@ pub fn map_explanations(graph: &mut Graph) {
         explanation.summary = format!("L{} {:?}: {}", node.level, node.kind, node.summary);
         explanation.evidence = evidence.clone();
         explanation.fingerprint = fingerprint(&explanation.summary);
-        explanation.knowledge = concept_ids(node, &knowledge);
+        explanation.knowledge = concept_ids.clone();
         graph.add_node(explanation);
         graph.add_edge(node.id.clone(), id.clone(), Relation::MapsTo, evidence);
-        for concept_id in concept_ids(node, &knowledge) {
+        for concept_id in concept_ids {
             let Some(concept) = knowledge.get(&concept_id) else {
                 continue;
             };
@@ -495,7 +515,7 @@ pub fn map_explanations(graph: &mut Graph) {
                 "syntax concept association",
                 node.source.clone().into_iter().collect(),
             );
-            {
+            if installed_concepts.insert(target.clone()) {
                 graph.add_node(Node {
                     id: target.clone(),
                     label: concept.label.en.clone(),
@@ -539,6 +559,7 @@ pub fn map_explanations(graph: &mut Graph) {
             graph.add_edge(child, target, Relation::MapsTo, evidence);
         }
     }
+    true
 }
 
 #[cfg(test)]

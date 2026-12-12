@@ -4,7 +4,7 @@
 // No private data is used; the repository is a temporary copy of the Python
 // fixture. Evidence is printed line by line for the assurance record.
 import { spawn, spawnSync } from "node:child_process";
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { appendFile, cp, mkdtemp, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -25,13 +25,15 @@ const work = join(scratch, "repo");
 const index = join(scratch, "index.sqlite");
 try {
   await cp(join(root, "tests", "fixtures", "python"), work, { recursive: true });
-  const analyzed = spawnSync(binary, ["--repo", work, "--index", index, "analyze"], { encoding: "utf8" });
-  if (analyzed.status !== 0) {
-    throw new Error(`analyze failed: ${analyzed.stderr || analyzed.stdout}`);
+  const sourceOnly = process.argv.includes("--source-only");
+  if (!sourceOnly) {
+    const analyzed = spawnSync(binary, ["--repo", work, "--index", index, "analyze"], { encoding: "utf8" });
+    if (analyzed.status !== 0) {
+      throw new Error(`analyze failed: ${analyzed.stderr || analyzed.stdout}`);
+    }
+    expect(existsSync(index), "CLI produced an index for the temporary fixture");
   }
-  expect(existsSync(index), "CLI produced an index for the temporary fixture");
-
-  const server = spawn(binary, ["--repo", work, "--index", index, "mcp", "serve"], {
+  const server = spawn(binary, ["--repo", work, "--index", index, "mcp", "serve", ...(sourceOnly ? ["--source-only"] : [])], {
     stdio: ["pipe", "pipe", "pipe"],
   });
   let stderr = "";
@@ -102,6 +104,17 @@ try {
     expect(names.has("architecture") && names.has("search"), "tools/list exposes graph tools");
     expect(tools.tools.every((tool) => tool.inputSchema), "every tool publishes an input schema");
 
+    const scoped = await send("tools/call", { name: "learning_range", arguments: {
+      path: "main.py", start_line: 4, end_line: 6,
+    } });
+    expect(scoped.structuredContent?.requested.start_line === 4 && scoped.structuredContent?.requested.end_line === 6 &&
+      scoped.structuredContent?.effective.length > 0 && scoped.structuredContent?.coverage.complete,
+      "learning_range returns requested lines, context and coverage");
+    if (sourceOnly) {
+      const refused = await send("tools/call", { name: "architecture", arguments: {} }).then(() => false, () => true);
+      expect(refused && !existsSync(index), "source-only learning creates no index and discloses unavailable architecture");
+    }
+
     const inspect = await send("tools/call", {
       name: "learning_inspect",
       arguments: { path: "main.py", scale: "token", line: 4, column: 4, unit: "utf16_code_unit" },
@@ -130,6 +143,9 @@ try {
     );
     expect(rejected !== null, "a forged snapshot anchor is rejected over MCP");
 
+    await appendFile(join(work, "main.py"), "\n# edited by the fixture owner\n");
+    const edited = await send("tools/call", { name: "learning_evidence", arguments: { anchor } }).then(() => false, () => true);
+    expect(edited, "source edits invalidate prior anchors");
     console.log("mcp-stdio-smoke: PASS");
   } finally {
     server.stdin.end();

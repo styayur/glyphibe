@@ -241,6 +241,25 @@ fn derived_node(
     }
 }
 
+/// Browser admission bound for enriching a newly linked, unclustered graph.
+pub fn enrichment_fits(graph: &Graph, max_nodes: usize, max_edges: usize) -> bool {
+    let files = graph
+        .nodes
+        .values()
+        .filter(|n| n.kind == NodeKind::File)
+        .count();
+    let functions = graph
+        .nodes
+        .values()
+        .filter(|n| n.kind == NodeKind::Function)
+        .count();
+    // At most one directory per file, and at most one community per member.
+    let members = if functions == 0 { files } else { functions };
+    let groups = files + members;
+    graph.nodes.len().saturating_add(1 + groups) <= max_nodes
+        && graph.edges.len().saturating_add(groups.saturating_mul(2)) <= max_edges
+}
+
 /// Full reclustering of the current static graph. Cached parsing is preserved.
 /// Components reflect directory evidence; communities reflect connectivity only.
 pub fn enrich(graph: &mut Graph, resolution: f64) {
