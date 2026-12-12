@@ -2,7 +2,7 @@
 
 ## v1.3.4 Lucidity
 
-See the [Lucidity evidence ledger](v1.3.4-acceptance.md), [native Chrome checks](lucidity-chrome.md), [task review](../benchmarks/lucidity-readability.md) and [paired browser measurements](../benchmarks/lucidity-performance.md). A candidate, a merged PR and a public release have separate verification requirements. Private-account testing needs separate authorization. Participant learning outcomes require human evidence.
+See the [Lucidity evidence ledger](v1.3.4-acceptance.md), [native Chrome checks](lucidity-chrome.md), [task review](../benchmarks/lucidity-readability.md) and [paired browser measurements](../benchmarks/lucidity-performance.md). A candidate, a merged PR and a public release have separate verification requirements. Private-account testing needs separate authorization. Participant learning outcomes require human evidence. The stage closed on 2026-12-12; the [closeout record](v1.3.4-lucidity-closeout.md) states the final conclusion, the re-verified evidence and the carried items, and [Spectrum](spectrum-handover.md) records the next-stage boundary.
 
 ## v1.3.3 Focus
 
