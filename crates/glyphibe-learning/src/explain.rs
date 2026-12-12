@@ -144,10 +144,7 @@ impl LearningEngine {
         }
         let language = request.language.as_deref().unwrap_or("en").to_owned();
         let path = request.anchor.snapshot.path.clone();
-        self.ensure_file(&path)?;
-        if request.depth >= 3 {
-            self.ensure_flow(&path)?;
-        }
+        self.ensure_anchor_view(&request.anchor, request.depth >= 3)?;
         let anchor = request.anchor.clone();
         let (title, summary, sections, knowledge, limitations) = {
             let file = self.file(&path)?;

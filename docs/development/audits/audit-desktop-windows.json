@@ -4,9 +4,9 @@
   "target": "x86_64-pc-windows-msvc",
   "method": "Cargo tree normal/build target closure, exact identities and lock entries from metadata; dev-only/disabled edges excluded; no advisory ignore list",
   "cargo_tree": [
-    "glyphibe-desktop v1.3.2 (/glyphibe/source\\apps\\desktop\\src-tauri)",
-    "glyphibe-analysis v1.3.2 (/glyphibe/source\\crates\\glyphibe-analysis)",
-    "glyphibe-core v1.3.2 (/glyphibe/source\\crates\\glyphibe-core)",
+    "glyphibe-desktop v1.3.3 (/glyphibe/source\\apps\\desktop\\src-tauri)",
+    "glyphibe-analysis v1.3.3 (/glyphibe/source\\crates\\glyphibe-analysis)",
+    "glyphibe-core v1.3.3 (/glyphibe/source\\crates\\glyphibe-core)",
     "anyhow v1.0.105",
     "rusqlite v0.41.1",
     "bitflags v2.13.2",
@@ -46,20 +46,24 @@
     "const-oid v0.10.3",
     "crypto-common v0.2.2",
     "hybrid-array v0.4.15 (*)",
-    "glyphibe-core v1.3.2 (/glyphibe/source\\crates\\glyphibe-core) (*)",
-    "glyphibe-explain v1.3.2 (/glyphibe/source\\crates\\glyphibe-explain)",
+    "glyphibe-core v1.3.3 (/glyphibe/source\\crates\\glyphibe-core) (*)",
+    "glyphibe-explain v1.3.3 (/glyphibe/source\\crates\\glyphibe-explain)",
     "anyhow v1.0.105",
-    "glyphibe-core v1.3.2 (/glyphibe/source\\crates\\glyphibe-core) (*)",
-    "glyphibe-knowledge v1.3.2 (/glyphibe/source\\crates\\glyphibe-knowledge)",
+    "glyphibe-core v1.3.3 (/glyphibe/source\\crates\\glyphibe-core) (*)",
+    "glyphibe-knowledge v1.3.3 (/glyphibe/source\\crates\\glyphibe-knowledge)",
     "anyhow v1.0.105",
     "serde v1.0.230 (*)",
     "serde_json v1.0.157 (*)",
     "sha2 v0.11.1 (*)",
     "serde v1.0.230 (*)",
     "serde_json v1.0.157 (*)",
-    "glyphibe-parser v1.3.2 (/glyphibe/source\\crates\\glyphibe-parser)",
+    "glyphibe-learning v1.3.3 (/glyphibe/source\\crates\\glyphibe-learning)",
     "anyhow v1.0.105",
-    "glyphibe-core v1.3.2 (/glyphibe/source\\crates\\glyphibe-core) (*)",
+    "glyphibe-core v1.3.3 (/glyphibe/source\\crates\\glyphibe-core) (*)",
+    "glyphibe-knowledge v1.3.3 (/glyphibe/source\\crates\\glyphibe-knowledge) (*)",
+    "glyphibe-parser v1.3.3 (/glyphibe/source\\crates\\glyphibe-parser)",
+    "anyhow v1.0.105",
+    "glyphibe-core v1.3.3 (/glyphibe/source\\crates\\glyphibe-core) (*)",
     "ignore v0.4.35",
     "crossbeam-deque v0.8.8",
     "crossbeam-epoch v0.9.21",
@@ -130,6 +134,8 @@
     "tree-sitter-typescript v0.23.2",
     "tree-sitter-language v0.1.9",
     "cc v1.12.0 (*)",
+    "serde v1.0.230 (*)",
+    "glyphibe-parser v1.3.3 (/glyphibe/source\\crates\\glyphibe-parser) (*)",
     "serde v1.0.230 (*)",
     "serde_json v1.0.157 (*)",
     "tauri v2.12.5",
@@ -830,32 +836,37 @@
   "selected_packages": [
     {
       "name": "glyphibe-desktop",
-      "version": "1.3.2",
+      "version": "1.3.3",
       "source": null
     },
     {
       "name": "glyphibe-analysis",
-      "version": "1.3.2",
+      "version": "1.3.3",
       "source": null
     },
     {
       "name": "glyphibe-core",
-      "version": "1.3.2",
+      "version": "1.3.3",
       "source": null
     },
     {
       "name": "glyphibe-explain",
-      "version": "1.3.2",
+      "version": "1.3.3",
       "source": null
     },
     {
       "name": "glyphibe-knowledge",
-      "version": "1.3.2",
+      "version": "1.3.3",
+      "source": null
+    },
+    {
+      "name": "glyphibe-learning",
+      "version": "1.3.3",
       "source": null
     },
     {
       "name": "glyphibe-parser",
-      "version": "1.3.2",
+      "version": "1.3.3",
       "source": null
     },
     {
@@ -2112,7 +2123,7 @@
       "last-updated": null
     },
     "lockfile": {
-      "dependency-count": 255
+      "dependency-count": 256
     },
     "settings": {
       "target_arch": [],

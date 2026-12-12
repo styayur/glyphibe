@@ -72,19 +72,24 @@ pub struct SourceSpan {
     pub end_byte: usize,
 }
 
+pub fn validate_source_path(relative: &str) -> Result<()> {
+    let path = std::path::Path::new(relative);
+    if relative.is_empty()
+        || relative.contains('\\')
+        || relative.contains(':')
+        || path.is_absolute()
+        || path
+            .components()
+            .any(|p| !matches!(p, std::path::Component::Normal(_)))
+    {
+        bail!("source path must be repository-relative");
+    }
+    Ok(())
+}
+
 impl SourceSpan {
     pub fn validate(&self) -> Result<()> {
-        let path = std::path::Path::new(&self.path);
-        if self.path.is_empty()
-            || self.path.contains('\\')
-            || self.path.contains(':')
-            || path.is_absolute()
-            || path
-                .components()
-                .any(|p| !matches!(p, std::path::Component::Normal(_)))
-        {
-            bail!("source path must be repository-relative");
-        }
+        validate_source_path(&self.path)?;
         if self.start_line == 0
             || self.start_column == 0
             || self.end_line == 0
@@ -495,11 +500,17 @@ pub fn ensure_no_symlinks(path: &std::path::Path) -> Result<()> {
 /// Open only an existing file beneath the selected canonical repository.
 pub fn read_source(root: &std::path::Path, source: &SourceSpan, max_bytes: u64) -> Result<String> {
     source.validate()?;
+    read_source_path(root, &source.path, max_bytes)
+}
+
+/// Read a source snapshot before syntax extraction has produced a span.
+pub fn read_source_path(root: &std::path::Path, path: &str, max_bytes: u64) -> Result<String> {
+    validate_source_path(path)?;
     let root = root.canonicalize().context("repository unavailable")?;
-    let requested = root.join(&source.path);
+    let requested = root.join(path);
     ensure_no_symlinks(&requested)?;
     let mut prefix = root.clone();
-    for part in std::path::Path::new(&source.path).components() {
+    for part in std::path::Path::new(path).components() {
         prefix.push(part);
         if std::fs::symlink_metadata(&prefix)?.file_type().is_symlink() {
             bail!("symbolic links are excluded");

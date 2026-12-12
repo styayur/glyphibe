@@ -45,6 +45,7 @@ export interface SelectionInfo {
 export type AuthMode = "anonymous" | "page" | "token";
 
 export interface AuthStatus {
+  sourceGeneration: string;
   mode: AuthMode;
   /** Non-secret account label, e.g. token fingerprint prefix. */
   accountLabel: string | null;
@@ -66,6 +67,8 @@ export interface CoverageReport {
 }
 
 export interface SourceBundle {
+  /** Opaque credential generation for private in-flight results. */
+  sourceGeneration?: string;
   repository: string;
   revision: string;
   files: { path: string; source: string }[];
@@ -87,6 +90,7 @@ export interface CacheIdentity {
   path: string | null;
   /** SHA-256 of the file source, or the immutable commit SHA for repository scope. */
   contentHash: string;
+  policy?: string;
 }
 
 export interface CachedRepository {
@@ -110,9 +114,9 @@ export interface CachedRepository {
 export type PanelRequest =
   | { type: "context/subscribe" }
   | { type: "context/request" }
-  | { type: "source/fetch"; context: GitHubContext; scope: "file" | "repo"; budgetFiles?: number }
-  | { type: "source/cancel" }
-  | { type: "context/highlight"; startLine: number | null; endLine: number | null }
+  | { type: "source/fetch"; context: GitHubContext; scope: "file" | "repo"; budgetFiles?: number; requestId?: string }
+  | { type: "source/cancel"; requestId?: string }
+  | { type: "context/highlight"; startLine: number | null; endLine: number | null; reveal?: boolean; url?: string }
   | { type: "auth/set"; token: string }
   | { type: "auth/clear" }
   | { type: "auth/status" }

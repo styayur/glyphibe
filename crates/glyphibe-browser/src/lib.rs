@@ -5,8 +5,10 @@
 //! units through this JSON ABI and receives the same evidence-bearing graph the
 //! native interfaces use. All state lives in WASM linear memory owned by a
 //! dedicated Web Worker; no filesystem, network or SQLite access happens here.
+mod graph_view;
+
 use anyhow::{Context as _, Result, bail};
-use glyphibe_core::{Direction, EvidenceKind, Graph, Relation};
+use glyphibe_core::{Direction, Graph, Relation};
 use glyphibe_learning::{
     CapabilityRequest, ExplainRequest, LearningEngine, ProjectRequest, RegisterSource,
     TargetRequest,
@@ -25,15 +27,22 @@ const MAX_INPUT_BYTES: usize = 64 * 1024 * 1024;
 struct State {
     session: Option<Session>,
     graph: Option<Graph>,
+    views: graph_view::Views,
+    pending_learning: Option<(glyphibe_parser::SymbolResolver, Vec<SourceFile>)>,
     learning: Option<LearningEngine>,
+    fast_learning: Option<LearningEngine>,
 }
 
 struct Session {
     repository: String,
     revision: String,
     files: Vec<SourceFile>,
+    queued_bytes: usize,
+    paths: std::collections::BTreeSet<String>,
+    indexed: usize,
+    index: glyphibe_parser::SourceIndex,
+    limits: Option<(usize, u64, u64, usize)>,
     cancel: Arc<AtomicBool>,
-    truncation: Vec<String>,
 }
 
 thread_local! {
@@ -109,7 +118,14 @@ pub unsafe extern "C" fn gb_call(
 
 fn respond(result: Result<Value>) -> *mut u8 {
     let bytes = match result {
-        Ok(data) => serde_json::to_vec(&json!({"ok": true, "data": data})),
+        Ok(data) => {
+            #[derive(serde::Serialize)]
+            struct Success {
+                ok: bool,
+                data: Value,
+            }
+            serde_json::to_vec(&Success { ok: true, data })
+        }
         Err(error) => serde_json::to_vec(&json!({"ok": false, "error": format!("{error:#}")})),
     }
     .unwrap_or_else(|_| b"{\"ok\":false,\"error\":\"serialization failed\"}".to_vec());
@@ -135,7 +151,9 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
         "session/new" => session_new(&payload),
         "session/add" => session_add(&payload),
         "session/cancel" => session_cancel(),
-        "session/finish" => session_finish(&payload),
+        "session/finish" => session_finish(&payload, true),
+        "session/checkpoint" => session_finish(&payload, false),
+        "learning/session/open" => learning_open(&payload),
         "learning/capabilities" => with_learning(|engine| {
             let capability: CapabilityRequest =
                 serde_json::from_value(payload.clone()).context("invalid capability request")?;
@@ -163,7 +181,9 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
             let request: glyphibe_core::AnalysisScopeRequest =
                 serde_json::from_value(payload.clone())
                     .context("invalid analysis scope request")?;
-            Ok(serde_json::to_value(engine.analyze_scope(request)?)?)
+            let mut range = serde_json::to_value(engine.analyze_scope(request)?)?;
+            range["cache_hit"] = Value::Bool(engine.last_range_cache_hit());
+            Ok(range)
         }),
         "learning/project" => with_learning(|engine| {
             let request: ProjectRequest =
@@ -197,16 +217,19 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
             STATE.with(|state| *state.borrow_mut() = State::default());
             Ok(json!({"reset": true}))
         }
-        "graph" => with_graph(|graph| {
-            let include_evidence = payload
-                .get("includeEvidence")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
-            if include_evidence {
-                Ok(serde_json::to_value(graph)?)
-            } else {
-                summarize_graph(graph)
-            }
+        "graph"
+        | "graph/summary"
+        | "graph/nodes_page"
+        | "graph/edges_page"
+        | "graph/file_graph"
+        | "neighbors"
+        | "graph/related_symbols" => STATE.with(|state| {
+            let state = state.borrow();
+            let graph = state
+                .graph
+                .as_ref()
+                .context("no analyzed graph in session")?;
+            state.views.query(method, graph, &payload)
         }),
         "explain" => with_graph(|graph| {
             let node = arg_str(&payload, "nodeId")?;
@@ -228,7 +251,6 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
                 .collect();
             Ok(json!({"query": query, "nodes": nodes}))
         }),
-        "neighbors" => with_graph(|graph| neighbors(graph, &payload)),
         "impact" => with_graph(|graph| {
             let node = arg_str(&payload, "nodeId")?;
             let direction = direction(&payload)?;
@@ -303,9 +325,76 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
     }
 }
 
+/// Register the observed source without parsing it or disturbing a graph in progress.
+fn learning_open(payload: &Value) -> Result<Value> {
+    let repository = arg_str(payload, "repository")?;
+    let revision = arg_str(payload, "revision")?;
+    if repository.is_empty()
+        || revision.is_empty()
+        || repository.len() > 512
+        || revision.len() > 512
+    {
+        bail!("invalid learning session identity");
+    }
+    let file = payload.get("file").context("file is required")?;
+    let path = arg_str(file, "path")?;
+    let source = arg_str(file, "source")?;
+    if source.len() > 2 * 1024 * 1024 || path.len() > 4096 {
+        bail!("learning source exceeds the file budget");
+    }
+    let mut snapshot = glyphibe_core::SourceSnapshot::new(repository, revision, path, source);
+    snapshot.complete = file
+        .get("complete")
+        .map(|v| v.as_bool().context("invalid completeness"))
+        .transpose()?
+        .unwrap_or(true);
+    if let Some(ranges) = file.get("observedRanges") {
+        snapshot.observed_ranges =
+            serde_json::from_value(ranges.clone()).context("invalid observed ranges")?;
+    }
+    if !snapshot.complete {
+        snapshot.note = "Only the reported lines of the page snapshot were observed.".into();
+    }
+    let engine = LearningEngine::for_source(
+        repository,
+        revision,
+        RegisterSource {
+            path: path.to_owned(),
+            source: source.to_owned(),
+            snapshot: Some(snapshot.clone()),
+        },
+    )?;
+    STATE.with(|state| state.borrow_mut().fast_learning = Some(engine));
+    Ok(serde_json::to_value(snapshot)?)
+}
+
 fn with_learning(result: impl FnOnce(&mut LearningEngine) -> Result<Value>) -> Result<Value> {
     STATE.with(|state| {
         let mut state = state.borrow_mut();
+        if let Some(engine) = state.fast_learning.as_mut() {
+            return result(engine);
+        }
+        if let Some((resolver, files)) = state.pending_learning.take() {
+            let graph = state
+                .graph
+                .as_ref()
+                .context("no analyzed graph in session")?;
+            let sources = files
+                .into_iter()
+                .map(|file| RegisterSource {
+                    path: file.path,
+                    source: file.source,
+                    snapshot: None,
+                })
+                .collect();
+            state.learning = Some(LearningEngine::new(
+                &graph.repository,
+                &graph.revision,
+                resolver,
+                graph,
+                sources,
+            )?);
+        }
         let engine = state
             .learning
             .as_mut()
@@ -342,8 +431,8 @@ fn session_new(payload: &Value) -> Result<Value> {
         .and_then(Value::as_str)
         .unwrap_or("unversioned")
         .to_owned();
-    if repository.is_empty() || repository.len() > 512 {
-        bail!("repository identity is required");
+    if repository.is_empty() || repository.len() > 512 || revision.len() > 512 {
+        bail!("invalid graph session identity");
     }
     STATE.with(|state| {
         let mut state = state.borrow_mut();
@@ -351,11 +440,17 @@ fn session_new(payload: &Value) -> Result<Value> {
             repository,
             revision,
             files: Vec::new(),
+            queued_bytes: 0,
+            paths: Default::default(),
+            indexed: 0,
+            index: Default::default(),
+            limits: None,
             cancel: Arc::new(AtomicBool::new(false)),
-            truncation: Vec::new(),
         });
         state.graph = None;
+        state.views = Default::default();
         state.learning = None;
+        state.pending_learning = None;
     });
     Ok(json!({"created": true}))
 }
@@ -372,26 +467,37 @@ fn session_add(payload: &Value) -> Result<Value> {
             bail!("session was cancelled");
         }
         let before = session.files.len();
+        if before.saturating_add(files.len()) > 20_000 {
+            bail!("queued file count exceeds session limit");
+        }
+        let mut batch = Vec::with_capacity(files.len());
+        let mut new_paths = std::collections::BTreeSet::new();
         let mut bytes = 0usize;
         for file in files {
-            let path = arg_str(file, "path")?.to_owned();
-            let source = arg_str(file, "source")?.to_owned();
+            let path = arg_str(file, "path")?;
+            let source = arg_str(file, "source")?;
             if path.len() > 4096 {
-                session
-                    .truncation
-                    .push("A repository path exceeded 4096 bytes".into());
-                continue;
+                bail!("repository path exceeds 4096 bytes");
+            }
+            if session.paths.contains(path) || !new_paths.insert(path.to_owned()) {
+                bail!("duplicate path in graph session");
             }
             bytes = bytes.saturating_add(source.len());
-            session.files.push(SourceFile {
-                path,
-                source,
+            if session.queued_bytes.saturating_add(bytes) > 268_435_456 {
+                bail!("queued source exceeds session byte limit");
+            }
+            batch.push(SourceFile {
+                path: path.into(),
+                source: source.into(),
                 crate_root: file
                     .get("crateRoot")
                     .and_then(Value::as_str)
                     .map(str::to_owned),
             });
         }
+        session.paths.append(&mut new_paths);
+        session.files.extend(batch);
+        session.queued_bytes += bytes;
         Ok(json!({
             "accepted": session.files.len() - before,
             "queued": session.files.len(),
@@ -410,47 +516,66 @@ fn session_cancel() -> Result<Value> {
     Ok(json!({"cancelled": true}))
 }
 
-fn session_finish(payload: &Value) -> Result<Value> {
-    let max_files = arg_usize(payload, "maxFiles", 20_000)?.clamp(1, 20_000);
+fn session_finish(payload: &Value, finish: bool) -> Result<Value> {
+    let max_files = arg_usize(payload, "maxFiles", 20_000)?.min(20_000);
     let max_file_bytes = arg_u64(payload, "maxFileBytes", 2_097_152)?;
-    let max_total_bytes = arg_u64(payload, "maxTotalBytes", 268_435_456)?;
-    let max_graph_nodes = arg_usize(payload, "maxGraphNodes", 250_000)?;
+    let max_total_bytes = arg_u64(payload, "maxTotalBytes", 268_435_456)?.min(268_435_456);
+    let max_graph_nodes = arg_usize(payload, "maxGraphNodes", 250_000)?.min(250_000);
+    let limits = (max_files, max_file_bytes, max_total_bytes, max_graph_nodes);
     STATE.with(|state| {
         let mut state = state.borrow_mut();
-        let (repository, revision, files, cancel, truncation) = {
-            let session = state.session.as_mut().context("create a session first")?;
-            (
-                session.repository.clone(),
-                session.revision.clone(),
-                std::mem::take(&mut session.files),
-                session.cancel.clone(),
-                std::mem::take(&mut session.truncation),
-            )
-        };
+        let session = state.session.as_mut().context("create a session first")?;
+        if session.cancel.load(Ordering::Relaxed) {
+            bail!("session was cancelled");
+        }
+        if session.limits.is_some_and(|previous| previous != limits) {
+            bail!("graph budgets changed; start a new session");
+        }
         let options = AnalyzeOptions {
             cache: None,
             max_file_bytes,
             max_files,
             max_total_bytes,
             max_graph_nodes,
-            cancel: Some(cancel),
+            cancel: Some(session.cancel.clone()),
             progress: None,
         };
-        let (mut graph, resolver) = glyphibe_parser::analyze_sources_with_resolver(
-            &repository,
-            &revision,
-            &files,
-            &options,
-        )?;
+        let end = session.files.len().min(max_files);
+        session
+            .index
+            .extend(&session.files[session.indexed..end], &options)?;
+        session.indexed = end;
+        session.limits = Some(limits);
+        let (mut graph, resolver) =
+            session
+                .index
+                .snapshot(&session.repository, &session.revision, &options)?;
         glyphibe_analysis::enrich(&mut graph, 1.0);
         glyphibe_explain::map_explanations(&mut graph);
-        for message in truncation {
+        if !finish || end < session.files.len() {
+            let message = if !finish {
+                "Partial repository checkpoint; additional files can change cross-file resolution"
+            } else {
+                "File budget reached; remaining queued files were not indexed"
+            };
             graph.diagnostics.push(glyphibe_core::Diagnostic {
-                code: "input_truncated".into(),
-                message,
+                code: "coverage_limit".into(),
+                message: message.into(),
                 path: None,
             });
         }
+        graph.stats.discovered_files = session.files.len();
+        if finish {
+            if payload
+                .get("learning")
+                .and_then(Value::as_bool)
+                .unwrap_or(true)
+            {
+                state.pending_learning = Some((resolver, std::mem::take(&mut session.files)));
+            }
+            state.session = None;
+        }
+        state.views = graph_view::Views::build(&graph, !finish);
         let summary = json!({
             "repository": graph.repository,
             "revision": graph.revision,
@@ -458,84 +583,11 @@ fn session_finish(payload: &Value) -> Result<Value> {
             "edges": graph.edges.len(),
             "diagnostics": graph.diagnostics.len(),
             "stats": graph.stats,
+            "partial": state.views.is_incomplete(),
         });
-        let sources = files
-            .into_iter()
-            .map(|file| RegisterSource {
-                path: file.path,
-                source: file.source,
-                snapshot: None,
-            })
-            .collect();
-        state.learning = Some(LearningEngine::new(
-            repository.clone(),
-            revision.clone(),
-            resolver,
-            &graph,
-            sources,
-        )?);
         state.graph = Some(graph);
         Ok(summary)
     })
-}
-
-fn summarize_graph(graph: &Graph) -> Result<Value> {
-    let mut nodes = serde_json::Map::new();
-    for (id, node) in &graph.nodes {
-        nodes.insert(
-            id.clone(),
-            json!({
-                "id": node.id,
-                "label": node.label,
-                "kind": node.kind,
-                "level": node.level,
-                "plane": node.plane,
-                "repository": node.repository,
-                "revision": node.revision,
-                "language": node.language,
-                "source": node.source,
-                "summary": node.summary,
-                "evidence": {
-                    "kind": node.evidence.kind,
-                    "method": node.evidence.method,
-                    "sources": [],
-                    "note": "",
-                },
-                "fingerprint": node.fingerprint,
-                "tags": node.tags,
-                "knowledge": node.knowledge,
-                "change": node.change,
-            }),
-        );
-    }
-    let edges: Vec<Value> = graph
-        .edges
-        .iter()
-        .map(|edge| {
-            json!({
-                "id": edge.id,
-                "source": edge.source,
-                "target": edge.target,
-                "relation": edge.relation,
-                "stale": edge.stale,
-                "evidence": {
-                    "kind": edge.evidence.kind,
-                    "method": edge.evidence.method,
-                    "sources": [],
-                    "note": "",
-                },
-            })
-        })
-        .collect();
-    Ok(json!({
-        "schema_version": graph.schema_version,
-        "repository": graph.repository,
-        "revision": graph.revision,
-        "nodes": nodes,
-        "edges": edges,
-        "diagnostics": graph.diagnostics,
-        "stats": graph.stats,
-    }))
 }
 
 fn node_ref(node: &glyphibe_core::Node) -> Value {
@@ -551,43 +603,6 @@ fn node_ref(node: &glyphibe_core::Node) -> Value {
         "language": node.language,
         "change": node.change,
     })
-}
-
-fn neighbors(graph: &Graph, payload: &Value) -> Result<Value> {
-    let id = arg_str(payload, "nodeId")?;
-    if !graph.nodes.contains_key(id) {
-        bail!("unknown node");
-    }
-    let limit = arg_usize(payload, "limit", 400)?.clamp(1, 2000);
-    let mut edges = Vec::new();
-    let mut node_ids = std::collections::BTreeSet::new();
-    node_ids.insert(id.to_owned());
-    for edge in graph.edges.iter().filter(|edge| {
-        !edge.stale
-            && edge.evidence.kind != EvidenceKind::Proposed
-            && (edge.source == id || edge.target == id)
-            && graph
-                .nodes
-                .get(&edge.source)
-                .is_some_and(|node| node.change != glyphibe_core::ChangeStatus::Removed)
-            && graph
-                .nodes
-                .get(&edge.target)
-                .is_some_and(|node| node.change != glyphibe_core::ChangeStatus::Removed)
-    }) {
-        if edges.len() >= limit {
-            break;
-        }
-        edges.push(serde_json::to_value(edge)?);
-        node_ids.insert(edge.source.clone());
-        node_ids.insert(edge.target.clone());
-    }
-    let nodes: Vec<Value> = node_ids
-        .iter()
-        .filter_map(|node| graph.nodes.get(node))
-        .map(node_ref)
-        .collect();
-    Ok(json!({"nodeId": id, "nodes": nodes, "edges": edges, "truncated": edges.len() >= limit}))
 }
 
 fn resolve_selection(graph: &Graph, payload: &Value) -> Result<Value> {
@@ -683,7 +698,7 @@ fn arg_usize(value: &Value, key: &str, default: usize) -> Result<usize> {
         None => Ok(default),
         Some(value) => value
             .as_u64()
-            .map(|number| number as usize)
+            .and_then(|number| usize::try_from(number).ok())
             .with_context(|| format!("{key} must be a non-negative integer")),
     }
 }

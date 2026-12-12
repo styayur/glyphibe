@@ -34,9 +34,8 @@ interface PageSnapshot {
 const state = {
   lastUrl: location.href,
   snapshot: null as PageSnapshot | null,
+  rendered: null as { href: string; code: ReturnType<typeof readCodeLines> } | null,
   listenerInstalled: false,
-  lastLineCount: -1,
-  lastReportAt: 0,
   reportTimer: null as number | null,
 };
 
@@ -186,10 +185,6 @@ function codeRows(): CodeRow[] {
   });
 }
 
-function renderedLineCount(): number {
-  return codeLineElements().length || document.querySelectorAll("[data-line-number]").length;
-}
-
 function isCodeContainer(node: Node | null): boolean {
   return Boolean(
     (node instanceof Element ? node : node?.parentElement)?.closest(".react-code-lines, .react-line-numbers, .blob-code"),
@@ -279,17 +274,15 @@ export function selectionInfo(range: Range): SelectionInfo | null {
   const rows = codeRows();
   const startRow = rowAtNode(rows, range.startContainer);
   const endRow = rowAtNode(rows, range.endContainer);
-  if (!startRow && !endRow) return null;
-  const first = startRow ?? endRow!;
-  const last = endRow ?? startRow!;
+  if (!startRow || !endRow) return null;
+  const first = startRow;
+  const last = endRow;
   const startLine = Math.min(first.number, last.number);
   const endLine = Math.max(first.number, last.number);
   const startColumn =
     first.number === startLine ? columnWithin(startRow, range.startContainer, range.startOffset, false) : 0;
   const endColumn =
-    !endRow
-      ? (last.code.textContent ?? "").length
-      : last.number === endLine
+    last.number === endLine
         ? columnWithin(endRow, range.endContainer, range.endOffset, true)
         : 0;
   return {
@@ -335,7 +328,10 @@ function buildContext(): PageSnapshot | null {
   const repo = meta?.name ?? parsed.repo;
   if (!owner || !repo) return null;
   const path = embedded?.path ?? parsed.path;
-  const code = parsed.kind === "file" ? readCodeLines() : { text: "", partial: false };
+  if (parsed.kind === "file" && state.rendered?.href !== location.href) {
+    state.rendered = { href: location.href, code: readCodeLines() };
+  }
+  const code = parsed.kind === "file" && state.rendered ? state.rendered.code : { text: "", partial: false };
   const source = code.text.length ? code.text : null;
   const selection = parsed.kind === "file" ? selectedLines() : null;
   const anchor = parsed.kind === "file" ? lineAnchor() : null;
@@ -344,7 +340,7 @@ function buildContext(): PageSnapshot | null {
     owner,
     repo,
     ref: embedded?.refInfo?.name ?? parsed.ref ?? null,
-    commit: embedded?.refInfo?.currentOid ?? null,
+    commit: embedded?.refInfo?.currentOid ?? (/^[0-9a-f]{40}$/i.test(parsed.ref) ? parsed.ref : null),
     path: parsed.kind === "file" ? path || null : path || null,
     startLine: selection?.startLine ?? anchor?.start ?? null,
     endLine: selection?.endLine ?? anchor?.end ?? null,
@@ -378,7 +374,6 @@ function currentSnapshot(): PageSnapshot | null {
 
 function report(): void {
   const snapshot = currentSnapshot();
-  state.lastLineCount = snapshot?.context.source ? snapshot.context.source.split("\n").length : 0;
   try {
     void chrome.runtime.sendMessage({ type: "context/report", context: snapshot?.context ?? null }).catch(() => {});
   } catch {
@@ -389,6 +384,7 @@ function report(): void {
 function onUrlChanged(): void {
   if (location.href === state.lastUrl) return;
   state.lastUrl = location.href;
+  state.rendered = null;
   embeddedCache = null;
   state.snapshot = null;
   report();
@@ -410,33 +406,26 @@ function installNavigationWatch(): void {
     // Dragging a selection emits many events; coalesce full-source reports.
     scheduleReport();
   });
-  document.addEventListener(
-    "pointerdown",
-    (event) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      target.closest<HTMLElement>(".react-code-lines, .blob-code");
-    },
-    true,
-  );
-  new MutationObserver(() => {
+  new MutationObserver((records) => {
     onUrlChanged();
-    const now = Date.now();
-    if (now - state.lastReportAt < 500) return;
-    const rendered = renderedLineCount();
-    if (rendered !== state.lastLineCount) {
-      state.lastReportAt = now;
+    const changedCode = records.some((record) => isCodeContainer(record.target) ||
+      [...record.addedNodes, ...record.removedNodes].some((node) => node instanceof Element &&
+        (node.matches(".react-code-lines, .blob-code, .react-line-numbers") ||
+         node.querySelector(".react-code-lines, .blob-code, .react-line-numbers"))));
+    if (changedCode) {
+      state.rendered = null;
       embeddedCache = null;
       state.snapshot = null;
-      report();
+      scheduleReport(75);
     }
-  }).observe(document, { childList: true, subtree: true });
+  }).observe(document, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("hashchange", onUrlChanged);
   window.addEventListener("popstate", onUrlChanged);
   setInterval(onUrlChanged, 1000);
   report();
 }
 
-function highlightLines(start: number | null, end: number | null): void {
+function highlightLines(start: number | null, end: number | null, reveal: boolean): void {
   document.querySelectorAll(".glyphibe-flash").forEach((element) => element.classList.remove("glyphibe-flash"));
   if (start === null) return;
   let style = document.getElementById("glyphibe-flash-style");
@@ -465,7 +454,7 @@ function highlightLines(start: number | null, end: number | null): void {
       }
     }
   }
-  first?.scrollIntoView({ block: "center", behavior: "smooth" });
+  if (reveal) first?.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
 /** Extent of the symbol containing a line, used when nothing is selected. */
@@ -484,7 +473,7 @@ const extensionActive = typeof chrome !== "undefined" && Boolean(chrome.runtime?
 
 if (extensionActive) {
   chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
-    const request = message as { type?: string; line?: number; startLine?: number; endLine?: number } | null;
+    const request = message as { type?: string; line?: number; startLine?: number; endLine?: number; reveal?: boolean; url?: string } | null;
     if (request?.type === "context/request") {
       sendResponse({ context: currentSnapshot()?.context ?? null });
       return false;
@@ -494,7 +483,7 @@ if (extensionActive) {
       return false;
     }
     if (request?.type === "context/highlight") {
-      highlightLines(request.startLine ?? null, request.endLine ?? null);
+      if (!request.url || request.url === location.href) highlightLines(request.startLine ?? null, request.endLine ?? null, Boolean(request.reveal));
       sendResponse({ ok: true });
       return false;
     }

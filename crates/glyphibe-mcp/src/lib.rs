@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Official SDK stdio service scoped to one owner-selected indexed repository.
 use anyhow::Result;
-use glyphibe_core::{CoordinateUnit, Direction, Graph, IndexStore, Plane, Relation, Scale};
+use glyphibe_core::{
+    AnalysisScopeKind, AnalysisScopeRequest, CoordinateUnit, Direction, Graph, IndexStore, Plane,
+    Relation, Scale,
+};
 use glyphibe_learning::{
     CapabilityRequest, ExplainRequest as LearningExplainRequest, LearningEngine, ProjectRequest,
     RegisterSource, TargetRequest,
 };
-use glyphibe_parser::AnalyzeOptions;
 use rmcp::{
     ErrorData, ServerHandler, ServiceExt,
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
@@ -27,6 +29,7 @@ pub struct GlyphibeServer {
     root: PathBuf,
     index: PathBuf,
     allow_proposals: bool,
+    indexed: bool,
     learning: Arc<Mutex<Option<LearningEngine>>>,
     tool_router: ToolRouter<Self>,
 }
@@ -83,6 +86,17 @@ pub struct KnowledgeRequest {
     pub concept: Option<String>,
     pub language: Option<String>,
 }
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LearningRangeRequest {
+    pub path: String,
+    /// One-based start and inclusive end lines.
+    pub start_line: usize,
+    pub end_line: usize,
+    /// Expand to the proven enclosing block.
+    pub enclosing_block: Option<bool>,
+}
+
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LearningTargetRequest {
@@ -180,42 +194,49 @@ impl GlyphibeServer {
             root,
             index,
             allow_proposals,
+            indexed: true,
             learning: Arc::new(Mutex::new(None)),
             tool_router: Self::tool_router(),
         })
     }
 }
 impl GlyphibeServer {
+    fn require_graph(&self) -> std::result::Result<(), ErrorData> {
+        if !self.indexed {
+            return Err(invalid(
+                "this session serves source only; open an index for graph queries",
+            ));
+        }
+        Ok(())
+    }
+
     fn with_learning<T>(
         &self,
+        path: &str,
         operation: impl FnOnce(&mut LearningEngine) -> Result<T>,
     ) -> std::result::Result<T, ErrorData> {
+        let source =
+            glyphibe_parser::read_learning_source(&self.root, path, 2_097_152).map_err(invalid)?;
         let mut guard = self
             .learning
             .lock()
             .map_err(|_| ErrorData::internal_error("learning state is unavailable", None))?;
-        if guard.is_none() {
-            let options = AnalyzeOptions {
-                cache: Some(self.index.clone()),
-                ..Default::default()
-            };
-            let (graph, resolver, sources) =
-                glyphibe_parser::analyze_with_learning(&self.root, &options).map_err(invalid)?;
-            let sources = sources
-                .into_iter()
-                .map(|file| RegisterSource {
-                    path: file.path,
-                    source: file.source,
-                    snapshot: None,
-                })
-                .collect();
+        let hash = glyphibe_core::fingerprint(&source);
+        let (repository, revision) = glyphibe_parser::repository_identity(&self.root);
+        if guard
+            .as_ref()
+            .and_then(|engine| engine.snapshot(path))
+            .is_none_or(|snapshot| snapshot.content_hash != hash || snapshot.revision != revision)
+        {
             *guard = Some(
-                LearningEngine::new(
-                    graph.repository.clone(),
-                    graph.revision.clone(),
-                    resolver,
-                    &graph,
-                    sources,
+                LearningEngine::for_source(
+                    repository,
+                    revision,
+                    RegisterSource {
+                        path: path.to_owned(),
+                        source,
+                        snapshot: None,
+                    },
                 )
                 .map_err(invalid)?,
             );
@@ -224,6 +245,42 @@ impl GlyphibeServer {
             .as_mut()
             .ok_or_else(|| ErrorData::internal_error("learning engine unavailable", None))?;
         operation(engine).map_err(invalid)
+    }
+
+    // Explicit graph projections use the indexed repository semantics of earlier clients.
+    fn with_architecture<T>(
+        &self,
+        path: &str,
+        operation: impl FnOnce(&mut LearningEngine) -> Result<T>,
+    ) -> std::result::Result<T, ErrorData> {
+        self.require_graph()?;
+        let source =
+            glyphibe_parser::read_learning_source(&self.root, path, 2_097_152).map_err(invalid)?;
+        let fingerprint = glyphibe_core::fingerprint(&source);
+        if !self.graph.nodes.values().any(|node| {
+            node.kind == glyphibe_core::NodeKind::File
+                && node.change != glyphibe_core::ChangeStatus::Removed
+                && node.source.as_ref().is_some_and(|span| span.path == path)
+                && node.fingerprint == fingerprint
+        }) {
+            return Err(invalid(
+                "source does not match the indexed file; analyze again",
+            ));
+        }
+        let sources = vec![RegisterSource {
+            path: path.to_owned(),
+            source,
+            snapshot: None,
+        }];
+        let mut engine = LearningEngine::new(
+            &self.graph.repository,
+            &self.graph.revision,
+            Default::default(),
+            &self.graph,
+            sources,
+        )
+        .map_err(invalid)?;
+        operation(&mut engine).map_err(invalid)
     }
 }
 
@@ -237,6 +294,7 @@ impl GlyphibeServer {
         &self,
         Parameters(p): Parameters<ArchitectureRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
+        self.require_graph()?;
         if p.level.is_some_and(|l| !(1..=6).contains(&l)) {
             return Err(invalid("level must be 1..6"));
         }
@@ -277,6 +335,7 @@ impl GlyphibeServer {
         &self,
         Parameters(p): Parameters<NodeDetailsRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
+        self.require_graph()?;
         let node = self
             .graph
             .nodes
@@ -345,6 +404,7 @@ impl GlyphibeServer {
         &self,
         Parameters(p): Parameters<SearchRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
+        self.require_graph()?;
         if p.query.len() > 1000 || p.limit.is_some_and(|l| l == 0 || l > 2000) {
             return Err(invalid("query or result limit is too large"));
         }
@@ -358,6 +418,7 @@ impl GlyphibeServer {
         &self,
         Parameters(p): Parameters<TraceRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
+        self.require_graph()?;
         result(
             self.graph
                 .reachable(
@@ -378,6 +439,7 @@ impl GlyphibeServer {
         &self,
         Parameters(p): Parameters<TraceRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
+        self.require_graph()?;
         result(
             self.graph
                 .impact(
@@ -396,6 +458,7 @@ impl GlyphibeServer {
         &self,
         Parameters(p): Parameters<NodeRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
+        self.require_graph()?;
         let reach = self.graph.mappings(&p.id).map_err(invalid)?;
         let edges: Vec<_> = self
             .graph
@@ -417,6 +480,7 @@ impl GlyphibeServer {
         &self,
         Parameters(p): Parameters<ExplainRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
+        self.require_graph()?;
         result(
             glyphibe_explain::explain(
                 &self.graph,
@@ -467,6 +531,7 @@ impl GlyphibeServer {
         &self,
         Parameters(p): Parameters<ProposalRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
+        self.require_graph()?;
         if !self.allow_proposals {
             return Err(invalid(
                 "proposal writes disabled; owner must launch with --allow-proposals",
@@ -498,10 +563,36 @@ impl GlyphibeServer {
         annotations(read_only_hint = true, destructive_hint = false)
     )]
     fn proposals(&self) -> std::result::Result<CallToolResult, ErrorData> {
+        self.require_graph()?;
         let store = IndexStore::open(&self.index)
             .map_err(|_| ErrorData::internal_error("cannot open proposal store", None))?;
         result(store.proposals().map_err(invalid)?)
     }
+    #[tool(
+        description = "Analyze one inclusive line range. Returns requested and effective ranges, context evidence and coverage.",
+        annotations(read_only_hint = true, destructive_hint = false)
+    )]
+    fn learning_range(
+        &self,
+        Parameters(p): Parameters<LearningRangeRequest>,
+    ) -> std::result::Result<CallToolResult, ErrorData> {
+        result(self.with_learning(&p.path, |engine| {
+            engine.analyze_scope(AnalysisScopeRequest {
+                path: p.path.clone(),
+                scope: if p.enclosing_block.unwrap_or(false) {
+                    AnalysisScopeKind::EnclosingBlock
+                } else {
+                    AnalysisScopeKind::LineRange
+                },
+                start_line: Some(p.start_line),
+                end_line: Some(p.end_line),
+                start_column: None,
+                end_column: None,
+                unit: None,
+            })
+        })?)
+    }
+
     #[tool(
         description = "Bind a repository-relative source position to a snapshot and return a token, line, block, file or architecture learning anchor with explicit status. Never guesses by matching names.",
         annotations(read_only_hint = true, destructive_hint = false)
@@ -511,7 +602,10 @@ impl GlyphibeServer {
         Parameters(p): Parameters<LearningTargetRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
         let request = target_request(&p)?;
-        result(self.with_learning(|engine| engine.inspect(request))?)
+        if request.scale == Some(Scale::Architecture) {
+            return result(self.with_architecture(&p.path, |engine| engine.inspect(request))?);
+        }
+        result(self.with_learning(&p.path, |engine| engine.inspect(request))?)
     }
     #[tool(
         description = "Explain a source position at one of four depths with evidence, knowledge and limits. Token/line/block are derived from the parsed snapshot, not a language reimplementation.",
@@ -536,14 +630,20 @@ impl GlyphibeServer {
             p.token_id.clone(),
             p.block_id.clone(),
         )?;
-        result(self.with_learning(|engine| {
+        let architecture = request.scale == Some(Scale::Architecture);
+        let explain = |engine: &mut LearningEngine| {
             let anchor = engine.inspect(request)?;
             engine.explain(LearningExplainRequest {
                 anchor,
                 depth,
                 language: p.language.clone(),
             })
-        })?)
+        };
+        result(if architecture {
+            self.with_architecture(&p.path, explain)?
+        } else {
+            self.with_learning(&p.path, explain)?
+        })
     }
     #[tool(
         description = "Project a learning anchor to another scale with bounded many-to-many results and an explicit omitted count.",
@@ -556,13 +656,20 @@ impl GlyphibeServer {
         let anchor = decode_anchor(p.anchor)?;
         let target =
             parse_scale(Some(&p.target))?.ok_or_else(|| invalid("target scale is required"))?;
-        result(self.with_learning(|engine| {
+        let architecture = target == Scale::Architecture || anchor.scale == Scale::Architecture;
+        let path = anchor.snapshot.path.clone();
+        let project = |engine: &mut LearningEngine| {
             engine.project(ProjectRequest {
                 anchor,
                 target,
                 limit: p.limit,
             })
-        })?)
+        };
+        result(if architecture {
+            self.with_architecture(&path, project)?
+        } else {
+            self.with_learning(&path, project)?
+        })
     }
     #[tool(
         description = "Zoom one scale in or out from a learning anchor while preserving snapshot binding.",
@@ -573,11 +680,19 @@ impl GlyphibeServer {
         Parameters(p): Parameters<LearningZoomRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
         let anchor = decode_anchor(p.anchor)?;
-        result(self.with_learning(|engine| match p.direction.as_str() {
+        let architecture = anchor.scale == Scale::Architecture
+            || (anchor.scale == Scale::File && p.direction == "out");
+        let path = anchor.snapshot.path.clone();
+        let zoom = |engine: &mut LearningEngine| match p.direction.as_str() {
             "in" => engine.zoom_in(anchor, p.limit),
             "out" => engine.zoom_out(anchor, p.limit),
             _ => Err(anyhow::anyhow!("direction must be in or out")),
-        })?)
+        };
+        result(if architecture {
+            self.with_architecture(&path, zoom)?
+        } else {
+            self.with_learning(&path, zoom)?
+        })
     }
     #[tool(
         description = "List bounded definitions, references, calls, blocks and graph-backed relationships for a learning anchor.",
@@ -588,7 +703,12 @@ impl GlyphibeServer {
         Parameters(p): Parameters<LearningAnchorRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
         let anchor = decode_anchor(p.anchor)?;
-        result(self.with_learning(|engine| engine.related(&anchor))?)
+        if self.indexed && matches!(anchor.scale, Scale::Architecture | Scale::File) {
+            return result(
+                self.with_architecture(&anchor.snapshot.path, |engine| engine.related(&anchor))?,
+            );
+        }
+        result(self.with_learning(&anchor.snapshot.path, |engine| engine.related(&anchor))?)
     }
     #[tool(
         description = "Return exact source spans, method and limitations behind a learning anchor.",
@@ -599,7 +719,7 @@ impl GlyphibeServer {
         Parameters(p): Parameters<LearningAnchorRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
         let anchor = decode_anchor(p.anchor)?;
-        result(self.with_learning(|engine| engine.evidence(&anchor))?)
+        result(self.with_learning(&anchor.snapshot.path, |engine| engine.evidence(&anchor))?)
     }
     #[tool(
         description = "Declare per-language token, line, block, symbol and control-flow support plus unsupported dynamic behavior.",
@@ -609,7 +729,7 @@ impl GlyphibeServer {
         &self,
         Parameters(p): Parameters<LearningCapabilityRequest>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
-        result(self.with_learning(|engine| {
+        result(self.with_learning(&p.path, |engine| {
             engine.capabilities(CapabilityRequest {
                 path: p.path.clone(),
             })
@@ -706,5 +826,25 @@ pub async fn serve(
         .serve(rmcp::transport::stdio())
         .await?;
     service.waiting().await?;
+    Ok(())
+}
+
+/// Source-only sessions read one selected source per request and never open an index.
+pub async fn serve_sources(root: PathBuf, index: PathBuf) -> Result<()> {
+    let (repository, revision) = glyphibe_parser::repository_identity(&root);
+    let server = GlyphibeServer {
+        graph: Arc::new(Graph::new(repository, revision)),
+        root,
+        index,
+        allow_proposals: false,
+        indexed: false,
+        learning: Arc::new(Mutex::new(None)),
+        tool_router: GlyphibeServer::tool_router(),
+    };
+    server
+        .serve(rmcp::transport::stdio())
+        .await?
+        .waiting()
+        .await?;
     Ok(())
 }

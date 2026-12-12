@@ -394,3 +394,58 @@ fn disconnected_progress_stderr_never_panics_the_scanner() {
     let result: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(result["stats"]["discovered_files"], 2);
 }
+
+#[test]
+fn focused_cli_reads_only_the_requested_source_and_respects_its_budget() {
+    let repo = tempdir();
+    let cache = tempdir();
+    let index = cache.path().join("unused.sqlite");
+    std::fs::write(repo.path().join(".gitignore"), "ignored.py\n").unwrap();
+    std::fs::write(repo.path().join("ignored.py"), "x = 1").unwrap();
+    std::fs::write(repo.path().join("extra.rs"), "fn main() {}").unwrap();
+    std::fs::write(
+        repo.path().join("config.toml"),
+        "[commands.test]\nargs = [\"example\"]\n",
+    )
+    .unwrap();
+    let value = json_output(run(
+        repo.path(),
+        &index,
+        &[
+            "learn",
+            "config.toml",
+            "--scale",
+            "line",
+            "--line",
+            "2",
+            "--max-files",
+            "1",
+        ],
+    ));
+    assert_eq!(value["range"]["document_kind"], "config_document");
+    assert_eq!(value["range"]["requested"]["end_line"], 2);
+    for path in ["ignored.py", "../outside.py"] {
+        assert!(
+            !run(repo.path(), &index, &["learn", path, "--line", "1"])
+                .status
+                .success()
+        );
+    }
+    assert!(
+        !run(
+            repo.path(),
+            &index,
+            &[
+                "learn",
+                "config.toml",
+                "--line",
+                "1",
+                "--max-file-bytes",
+                "2"
+            ]
+        )
+        .status
+        .success()
+    );
+    assert!(!index.exists());
+}

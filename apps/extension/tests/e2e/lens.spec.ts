@@ -102,7 +102,9 @@ test("tracks client-side navigation without a reload", async ({ context, extensi
       "/styayur/glyphibe/blob/main/tests/fixtures/python/main.py",
     );
   });
-  await expect(panel.locator(".object-head h2")).toBeVisible({ timeout: 60_000 });
+  await expect(panel.getByRole("combobox", { name: "Analysis scope" })).toBeVisible({ timeout: 60_000 });
+  await selectToken(page, 4, "calculate");
+  await expect(panel.locator(".object-head h2")).toHaveText("calculate");
   const soft = await page.evaluate(() => (window as unknown as { __glyphibeSpa?: boolean }).__glyphibeSpa === true);
   expect(soft).toBe(true);
 });
@@ -131,7 +133,7 @@ test("token mode stores the credential outside the DOM and clears it", async ({ 
   test.skip(!token, "Requires GLYPHIBE_TEST_PAT (fine-grained Contents:Read)");
   const page = await openGitHubFile(context);
   const panel = await openPanel(context, extensionId);
-  await expect(panel.locator(".object-head h2")).toBeVisible({ timeout: 60_000 });
+  await expect(panel.getByRole("combobox", { name: "Analysis scope" })).toBeVisible({ timeout: 60_000 });
 
   await panel.getByRole("button", { name: "Settings" }).click();
   await panel.locator('.token-form input[type="password"]').fill(token!);
@@ -263,5 +265,5 @@ test("exhausted anonymous quota surfaces the rate-limit error", async ({ context
 test("settings expose the packaged version", async ({ context, extensionId }) => {
   const panel = await openPanel(context, extensionId);
   await panel.getByRole("button", { name: "Settings" }).click();
-  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.2");
+  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.3");
 });

@@ -14,6 +14,8 @@ import type {
   SourceBundle,
 } from "../shared/protocol";
 import { bundleDigest, cacheKey } from "../shared/cache";
+import { SourceAuthority } from "../shared/authority";
+import { manifestPaths, prioritizeSources } from "../shared/repository";
 import { isRateLimited } from "../shared/github-errors";
 import { isExtensionPage, isGitHubContentScript } from "../shared/trust";
 import {
@@ -51,6 +53,7 @@ interface Settings {
   persistentCache: boolean;
 }
 
+const authority = new SourceAuthority();
 const state = {
   token: null as TokenState | null,
   contexts: new Map<number, GitHubContext>(),
@@ -86,6 +89,7 @@ async function fingerprintOf(token: string): Promise<string> {
 
 function authStatus(): AuthStatus {
   return {
+    sourceGeneration: authority.generation,
     mode: state.token ? "token" : "anonymous",
     accountLabel: state.token ? `token-${state.token.fingerprint.slice(0, 8)}` : null,
     tokenSession: Boolean(state.token),
@@ -96,6 +100,7 @@ function authStatus(): AuthStatus {
 }
 
 async function invalidateToken(): Promise<void> {
+  authority.rotate();
   state.token = null;
   await persistToken(null);
   await purgePrivateCache().catch(() => undefined);
@@ -281,22 +286,9 @@ function isBinaryPath(path: string): boolean {
   return /\.(png|jpe?g|gif|webp|ico|bmp|pdf|zip|gz|tgz|tar|woff2?|ttf|otf|wasm|mp4|mp3|wav|so|dll|exe|bin)$/i.test(path);
 }
 
-// A panel has one analysis in flight. Cancellation must reach the network,
-// otherwise a retry races the abandoned download and both compete for quota.
-let activeSourceAbort: AbortController | null = null;
+const activeReads = new Map<string, AbortController>();
 
-function beginSource(): AbortController {
-  activeSourceAbort?.abort();
-  const controller = new AbortController();
-  activeSourceAbort = controller;
-  return controller;
-}
-
-function endSource(controller: AbortController): void {
-  if (activeSourceAbort === controller) activeSourceAbort = null;
-}
-
-async function fetchSource(context: GitHubContext, scope: "file" | "repo", budgetFiles?: number): Promise<SourceBundle> {
+async function fetchSource(context: GitHubContext, scope: "file" | "repo", budgetFiles?: number, requestId = "legacy"): Promise<SourceBundle> {
   if (!context.owner || !context.repo) throw new GitHubError(FAILURE("not_github", "Open a GitHub file to start"));
   const owner = context.owner;
   const repo = context.repo;
@@ -331,7 +323,9 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
     };
     return visible;
   }
-  const controller = beginSource();
+  activeReads.get(requestId)?.abort();
+  const controller = new AbortController();
+  activeReads.set(requestId, controller);
   try {
   const info = await repoInfo(owner, repo, controller.signal);
   const ref = context.commit ?? context.ref ?? info.defaultBranch ?? "";
@@ -393,87 +387,116 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
     return base;
   }
 
-  if (info.private && !state.token) {
-    throw new GitHubError(FAILURE("auth_required", "Repository-wide analysis of a private repository needs read-only authorization"));
-  }
-  const tree = await fetchTree(owner, repo, ref, controller.signal);
-  base.coverage.truncatedTree = tree.truncated;
-  if (tree.truncated) diagnostics.push({ code: "tree_truncated", message: "GitHub truncated the recursive tree; coverage is partial" });
-  let submodules = 0;
-  const candidates: TreeEntry[] = [];
-  for (const entry of tree.entries) {
-    if (entry.type === "commit") {
-      submodules += 1;
-      continue;
-    }
-    if (entry.type !== "blob") continue;
-    if (entry.mode === "120000") continue;
-    if (!SUPPORTED.test(entry.path) || isBinaryPath(entry.path)) continue;
-    if ((entry.size ?? 0) > MAX_FILE_BYTES) {
-      base.coverage.skippedFiles += 1;
-      continue;
-    }
-    candidates.push(entry);
-  }
-  if (submodules) diagnostics.push({ code: "submodules_skipped", message: `${submodules} submodule(s) were not traversed` });
-  const fileBudget = Math.max(1, Math.min(budgetFiles ?? MAX_FILES_DEFAULT, 2_000));
-  const chosen = candidates.slice(0, fileBudget);
-  if (chosen.length < candidates.length) {
-    diagnostics.push({
-      code: "budget",
-      message: `Analyzed the first ${chosen.length} of ${candidates.length} supported files`,
-    });
-    base.coverage.complete = false;
-  }
-  base.coverage.requestedFiles = candidates.length;
   const files: SourceBundle["files"] = [];
-  let aborted = false;
-  let budgetHit = false;
-  const sourceBudget = new ByteBudget(MAX_TOTAL_BYTES);
-  await mapLimit(chosen, 6, async (entry) => {
-      if (aborted) return;
+  let latest = base;
+  for await (const batch of repositoryBatches(context, controller.signal, false, budgetFiles, info)) {
+    files.push(...batch.files);
+    latest = batch;
+  }
+  return { ...latest, files };
+  } finally {
+    if (activeReads.get(requestId) === controller) activeReads.delete(requestId);
+  }
+}
+
+// A single outstanding pull bounds memory and applies backpressure while WASM
+// constructs a checkpoint. The same byte ledger covers manifest and source reads.
+async function* repositoryBatches(
+  context: GitHubContext, signal: AbortSignal, includeExternal: boolean, budgetFiles = MAX_FILES_DEFAULT,
+  metadata?: Awaited<ReturnType<typeof repoInfo>>,
+): AsyncGenerator<SourceBundle & { done: boolean }> {
+  const { owner, repo } = context;
+  if (!owner || !repo) throw new GitHubError(FAILURE("not_github", "Open a GitHub repository to start"));
+  const info = metadata ?? await repoInfo(owner, repo, signal);
+  if (info.private && !state.token) throw new GitHubError(FAILURE("auth_required", "Repository analysis requires read-only authorization"));
+  const ref = context.commit ?? context.ref ?? info.defaultBranch;
+  const tree = await fetchTree(owner, repo, ref, signal);
+  const diagnostics: SourceBundle["coverage"]["diagnostics"] = [];
+  const candidates = tree.entries.filter((entry) => entry.type === "blob" && entry.mode !== "120000" && SUPPORTED.test(entry.path) && !isBinaryPath(entry.path));
+  const readable = candidates.filter((entry) => (entry.size ?? 0) <= MAX_FILE_BYTES);
+  const budget = new ByteBudget(MAX_TOTAL_BYTES);
+  const hints = new Set<string>();
+  const manifests = new Map<string, FetchedText>();
+  for (const path of ["package.json", "Cargo.toml", "pyproject.toml", "tsconfig.json"]) {
+    const row = tree.entries.find((entry) => entry.path === path && entry.type === "blob" && entry.mode !== "120000" && (entry.size ?? 0) <= 65536);
+    if (!row) continue;
+    try {
+      const file = await fetchFile(owner, repo, ref, path, info.private, { maxBytes: 65536, budget, signal });
+      if (file) {
+        manifests.set(path, file);
+        for (const hint of manifestPaths(path, file.text)) hints.add(hint);
+      }
+    } catch (error) {
+      if (signal.aborted || (error instanceof GitHubError && ["rate_limited", "auth_invalid", "forbidden"].includes(error.info.code))) throw error;
+    }
+  }
+  const chosen = prioritizeSources(readable, context.path, context.source, hints, includeExternal)
+    .slice(0, Math.max(1, Math.min(budgetFiles, 2000)));
+  let skipped = candidates.length - chosen.length;
+  if (skipped) diagnostics.push({ code: "budget", message: `${skipped} supported file(s) outside the file or size budget` });
+  if (tree.truncated) diagnostics.push({ code: "tree_truncated", message: "GitHub truncated the tree" });
+  const submodules = tree.entries.filter((entry) => entry.type === "commit").length;
+  if (submodules) diagnostics.push({ code: "submodules_skipped", message: `${submodules} submodule(s) not traversed` });
+  let offset = 0;
+  let analyzed = 0;
+  let exhausted = false;
+  do {
+    const size = offset === 0 ? 3 : 32;
+    const items = chosen.slice(offset, offset + size);
+    offset += items.length;
+    const rows = await mapLimit(items, 6, async ({ path }) => {
+      if (exhausted) return null;
       try {
-        const fetched = await fetchFile(owner, repo, ref, entry.path, info.private, {
-          maxBytes: MAX_FILE_BYTES,
-          budget: sourceBudget,
-          signal: controller.signal,
-        });
-        if (fetched === null) {
-          base.coverage.skippedFiles += 1;
-          return;
-        }
-        files.push({ path: entry.path, source: fetched.text });
+        const file = manifests.get(path) ?? await fetchFile(owner, repo, ref, path, info.private, { maxBytes: MAX_FILE_BYTES, budget, signal });
+        return file && { path, source: file.text };
       } catch (error) {
-        if (controller.signal.aborted) throw new GitHubError(FAILURE("cancelled", "Repository analysis was cancelled"));
-        if (error instanceof GitHubError && error.info.code === "rate_limited") {
-          aborted = true;
-          controller.abort();
-          throw error;
-        }
-        if (error instanceof GitHubError && error.info.code === "budget") {
-          aborted = true;
-          controller.abort();
-          base.coverage.complete = false;
-          if (!budgetHit) {
-            budgetHit = true;
-            diagnostics.push({
-              code: "budget",
-              message: "Cumulative UTF-8 source budget reached; remaining files were skipped",
-            });
-          }
-          return;
-        }
-        base.coverage.skippedFiles += 1;
+        if (signal.aborted || !(error instanceof GitHubError) || !["not_found", "unsupported", "budget"].includes(error.info.code)) throw error;
+        if (error.info.code === "budget" && /cumulative/i.test(error.info.message)) exhausted = true;
+        return null;
       }
     });
-  files.sort((a, b) => a.path.localeCompare(b.path));
-  base.files = files;
-  base.coverage.analyzedFiles = files.length;
-  base.coverage.sourceBytes = sourceBudget.total;
-  return base;
-  } finally {
-    endSource(controller);
-  }
+    signal.throwIfAborted();
+    const files = rows.filter((row): row is NonNullable<typeof row> => row !== null);
+    analyzed += files.length;
+    skipped += items.length - files.length;
+    if (exhausted) {
+      skipped += chosen.length - offset;
+      diagnostics.push({ code: "budget", message: "Cumulative source byte budget reached" });
+    }
+    const done = exhausted || offset >= chosen.length;
+    yield {
+      repository: `${owner}/${repo}`, revision: ref, private: info.private, visibleOnly: false, files, done,
+      coverage: { requestedFiles: candidates.length, analyzedFiles: analyzed, skippedFiles: skipped, sourceBytes: budget.total,
+        truncatedTree: tree.truncated, complete: done && !tree.truncated && !skipped && !submodules, diagnostics: [...diagnostics] },
+    };
+  } while (offset < chosen.length && !exhausted);
+}
+
+function connectRepository(port: chrome.runtime.Port): void {
+  let stream: ReturnType<typeof repositoryBatches> | null = null;
+  const controller = new AbortController();
+  const generation = authority.generation;
+  let pending = false;
+  port.onDisconnect.addListener(() => {
+    controller.abort();
+    void stream?.return(undefined).catch(() => undefined);
+  });
+  port.onMessage.addListener(async (message: { context?: GitHubContext; includeExternal?: boolean; next?: boolean }) => {
+    if (pending) return;
+    pending = true;
+    try {
+      if (message.context && !stream) stream = repositoryBatches(message.context, controller.signal, Boolean(message.includeExternal));
+      if (!stream) throw new Error("No source session");
+      authority.require(generation);
+      const item = await stream.next();
+      authority.require(generation);
+      if (!controller.signal.aborted && !item.done) port.postMessage({ batch: { ...item.value, sourceGeneration: generation } });
+    } catch (error) {
+      if (!controller.signal.aborted) port.postMessage({ error: error instanceof Error ? error.message : "Source retrieval failed" });
+    } finally {
+      pending = false;
+    }
+  });
 }
 
 // ---------- IndexedDB cache ----------
@@ -538,6 +561,7 @@ async function readEntry(key: string): Promise<StoredEntry | null> {
 }
 
 async function cacheGet(identity: CacheIdentity): Promise<unknown> {
+  const generation = authority.generation;
   const keys = [await cacheKey(identity)];
   if (state.token) keys.push(await cacheKey(identity, state.token.fingerprint));
   for (const key of keys) {
@@ -551,7 +575,9 @@ async function cacheGet(identity: CacheIdentity): Promise<unknown> {
       await cacheDelete(key);
       continue;
     }
-    return entry.value;
+    if (!ownedByCurrentAccount(entry)) continue;
+    if (entry.visibility === "private") authority.require(generation);
+    return { bundle: { ...bundle, sourceGeneration: generation } };
   }
   return null;
 }
@@ -565,7 +591,15 @@ async function cachePut(identity: CacheIdentity, value: unknown, visibility: "pu
   }
   const bundle = (value as { bundle?: SourceBundle } | null)?.bundle;
   if (!bundle) throw new GitHubError(FAILURE("internal", "Cache value is not a source bundle"));
-  const key = await cacheKey(identity, visibility === "private" ? state.token?.fingerprint ?? null : null);
+  if (bundle.private !== (visibility === "private")) throw new Error("Source visibility mismatch");
+  if (visibility === "private") {
+    authority.require(bundle.sourceGeneration);
+    // A signed-in page and the extension token can represent different people.
+    // Only authenticated API reads establish the account for a persistent private bundle.
+    if (bundle.visibleOnly) return;
+  }
+  const account = state.token?.fingerprint ?? null;
+  const key = await cacheKey(identity, visibility === "private" ? account : null);
   const entry: StoredEntry = {
     key,
     format: 2,
@@ -577,13 +611,17 @@ async function cachePut(identity: CacheIdentity, value: unknown, visibility: "pu
     contentHash: identity.contentHash,
     bundleHash: await bundleDigest(bundle),
     visibility,
-    account: visibility === "private" ? state.token?.fingerprint ?? null : null,
+    account: visibility === "private" ? account : null,
     bytes: JSON.stringify(value).length,
     updatedAt: Date.now(),
     persistent: visibility === "public" || state.settings.persistentCache,
     value: { bundle },
   };
   const db = await openDb();
+  if (visibility === "private") {
+    authority.require(bundle.sourceGeneration);
+    if (!state.settings.persistentCache || state.token?.fingerprint !== account) return;
+  }
   await new Promise<void>((resolve, reject) => {
     const request = db.transaction("entries", "readwrite").objectStore("entries").put(entry);
     request.onsuccess = () => resolve();
@@ -642,23 +680,33 @@ async function handle(request: PanelRequest): Promise<unknown> {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         tabId = tab?.id ?? null;
       }
+      if (request.url) {
+        const match = [...state.contexts].find(([, context]) => context.url === request.url);
+        if (!match) return { highlighted: false };
+        tabId = match[0];
+      }
       if (tabId == null) return { highlighted: false };
       await chrome.tabs
-        .sendMessage(tabId, { type: "context/highlight", startLine: request.startLine, endLine: request.endLine })
+        .sendMessage(tabId, { type: "context/highlight", startLine: request.startLine, endLine: request.endLine, reveal: request.reveal, url: request.url })
         .catch(() => undefined);
       return { highlighted: true };
     }
-    case "source/fetch":
-      return fetchSource(request.context, request.scope, request.budgetFiles);
+    case "source/fetch": {
+      const generation = authority.generation;
+      const bundle = await fetchSource(request.context, request.scope, request.budgetFiles, request.requestId);
+      authority.require(generation);
+      return { ...bundle, sourceGeneration: generation };
+    }
     case "source/cancel":
-      activeSourceAbort?.abort();
-      return { cancelled: activeSourceAbort !== null };
+      activeReads.get(request.requestId ?? "legacy")?.abort();
+      return { cancelled: activeReads.has(request.requestId ?? "legacy") };
     case "auth/set": {
       const token = request.token.trim();
       if (!token) throw new GitHubError(FAILURE("auth_invalid", "Token is empty"));
       const previous = state.token?.fingerprint;
       const next = await validateToken(token);
       if (previous && previous !== next.fingerprint) await purgePrivateCache();
+      authority.rotate();
       state.token = next;
       await persistToken(token);
       broadcast({ type: "auth", status: authStatus() });
@@ -721,11 +769,12 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 });
 
 chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== "panel") return;
+  if (port.name !== "panel" && port.name !== "repository") return;
   if (!isExtensionPage(port.sender ?? {}, chrome.runtime.id)) {
     port.disconnect();
     return;
   }
+  if (port.name === "repository") { connectRepository(port); return; }
   state.ports.add(port);
   port.onDisconnect.addListener(() => state.ports.delete(port));
 });
@@ -743,6 +792,8 @@ async function startup(): Promise<void> {
   if (typeof stored.token === "string" && stored.token) {
     try {
       state.token = await validateToken(stored.token);
+      authority.rotate();
+      broadcast({ type: "auth", status: authStatus() });
     } catch {
       await persistToken(null);
     }

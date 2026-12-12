@@ -11,8 +11,8 @@ use glyphibe_core::{
 #[cfg(feature = "fs")]
 use ignore::WalkBuilder;
 pub use learning_extract::{
-    LearningOptions, capabilities as learning_capabilities, config_language, parse_learning_file,
-    parse_learning_file_with, parse_learning_flow,
+    LearningOptions, LearningSyntax, RangeOptions, capabilities as learning_capabilities,
+    config_language, parse_learning_file, parse_learning_file_with, parse_learning_flow,
 };
 use serde::{Deserialize, Serialize};
 #[cfg(feature = "fs")]
@@ -32,7 +32,7 @@ use std::{fs, time::Instant};
 use tree_sitter::{Language, Node as Syntax, ParseOptions, Parser, Tree};
 
 /// Bumped when extraction changes; part of range-cache identities.
-pub const PARSER_VERSION: &str = "parser-11";
+pub const PARSER_VERSION: &str = "parser-12";
 #[cfg(feature = "fs")]
 const CACHE_VERSION: &str = PARSER_VERSION;
 const TREE_CACHE_ENTRIES: usize = 4;
@@ -209,6 +209,8 @@ fn text<'a>(node: Syntax<'_>, source: &'a str) -> &'a str {
 }
 
 struct CachedTree {
+    grammar: Language,
+    parser_version: &'static str,
     language: String,
     hash: String,
     bytes: usize,
@@ -222,12 +224,15 @@ thread_local! {
     static TREE_CACHE: RefCell<VecDeque<CachedTree>> = const { RefCell::new(VecDeque::new()) };
 }
 
-fn cached_tree(language: &str, hash: &str) -> Option<Tree> {
+fn cached_tree(language: &str, grammar: &Language, hash: &str) -> Option<Tree> {
     TREE_CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
-        let position = cache
-            .iter()
-            .position(|entry| entry.language == language && entry.hash == hash)?;
+        let position = cache.iter().position(|entry| {
+            entry.language == language
+                && entry.grammar == *grammar
+                && entry.parser_version == PARSER_VERSION
+                && entry.hash == hash
+        })?;
         let entry = cache.remove(position)?;
         let tree = entry.tree.clone();
         cache.push_front(entry);
@@ -235,7 +240,7 @@ fn cached_tree(language: &str, hash: &str) -> Option<Tree> {
     })
 }
 
-fn remember_tree(language: &str, hash: &str, bytes: usize, tree: &Tree) {
+fn remember_tree(language: &str, grammar: &Language, hash: &str, bytes: usize, tree: &Tree) {
     TREE_CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
         cache.retain(|entry| !(entry.language == language && entry.hash == hash));
@@ -247,6 +252,8 @@ fn remember_tree(language: &str, hash: &str, bytes: usize, tree: &Tree) {
             }
         }
         cache.push_front(CachedTree {
+            grammar: grammar.clone(),
+            parser_version: PARSER_VERSION,
             language: language.to_owned(),
             hash: hash.to_owned(),
             bytes,
@@ -264,7 +271,7 @@ fn parse_cached(
     options: Option<&AnalyzeOptions>,
 ) -> Result<(Tree, String)> {
     let hash = fingerprint(source);
-    if let Some(tree) = cached_tree(language, &hash) {
+    if let Some(tree) = cached_tree(language, grammar, &hash) {
         return Ok((tree, hash));
     }
     if options.is_some_and(cancelled) {
@@ -291,7 +298,7 @@ fn parse_cached(
         parser.parse(source, None).context("parser failed")?
     };
     if source.len() <= TREE_CACHE_BYTES {
-        remember_tree(language, &hash, source.len(), &tree);
+        remember_tree(language, grammar, &hash, source.len(), &tree);
     }
     Ok((tree, hash))
 }
@@ -431,6 +438,87 @@ fn new_node(graph: &Graph, draft: NodeDraft) -> Node {
     }
 }
 
+#[cfg(feature = "fs")]
+fn repository_walk(root: &Path) -> WalkBuilder {
+    let mut walk = WalkBuilder::new(root);
+    walk.follow_links(false)
+        .hidden(false)
+        .git_ignore(true)
+        .git_global(false)
+        .git_exclude(true)
+        .require_git(false);
+    walk.filter_entry(|entry| !excluded_directory(entry.file_name()));
+    walk
+}
+
+#[cfg(feature = "fs")]
+fn excluded_directory(name: &std::ffi::OsStr) -> bool {
+    matches!(
+        name.to_str(),
+        Some(
+            ".git"
+                | "node_modules"
+                | "target"
+                | "dist"
+                | "build"
+                | "venv"
+                | ".venv"
+                | "__pycache__"
+                | ".cache"
+                | ".next"
+                | "coverage"
+        )
+    )
+}
+
+/// Load one file under the same symlink, ignore and directory boundaries as discovery.
+#[cfg(feature = "fs")]
+pub fn read_learning_source(root: &Path, relative: &str, max_bytes: u64) -> Result<String> {
+    glyphibe_core::validate_source_path(relative)?;
+    if supported_language(relative).is_none() && config_language(relative).is_none() {
+        bail!("unsupported learning source");
+    }
+    let root = root.canonicalize()?;
+    let target = root.join(relative);
+    let mut walk = repository_walk(&root);
+    let selected = target.clone();
+    walk.filter_entry(move |entry| {
+        selected.starts_with(entry.path()) && !excluded_directory(entry.file_name())
+    });
+    if !walk.build().any(|entry| {
+        entry.is_ok_and(|entry| {
+            entry.path() == target && entry.file_type().is_some_and(|kind| kind.is_file())
+        })
+    }) {
+        bail!("source is missing or excluded from this repository");
+    }
+    glyphibe_core::read_source_path(&root, relative, max_bytes)
+}
+
+/// Identity for the already canonicalized repository root, shared by scoped and full analysis.
+#[cfg(feature = "fs")]
+pub fn repository_identity(root: &Path) -> (String, String) {
+    let revision = installed_git(root, std::env::var_os("PATH").as_deref())
+        .and_then(|git| {
+            Command::new(&git)
+                .current_dir(git.parent()?)
+                .args(["--no-optional-locks", "-C"])
+                .arg(root)
+                .args(["rev-parse", "--verify", "HEAD"])
+                .output()
+                .ok()
+        })
+        .filter(|x| x.status.success())
+        .map(|x| String::from_utf8_lossy(&x.stdout).trim().to_owned())
+        .filter(|revision| {
+            matches!(revision.len(), 40 | 64) && revision.bytes().all(|b| b.is_ascii_hexdigit())
+        })
+        .unwrap_or_else(|| "unversioned".into());
+    // Never publish absolute user paths: repository identity is hashed canonical path.
+    let repository = stable_id(&["repository", &root.to_string_lossy()]);
+    (repository, revision)
+}
+
 /// Analyze regular files only. Never follows symlinks, runs project code or writes inside root.
 #[cfg(feature = "fs")]
 pub fn analyze(root: &Path, options: &AnalyzeOptions) -> Result<Graph> {
@@ -483,24 +571,7 @@ fn analyze_internal(
             bail!("index cache must be outside analyzed project");
         }
     }
-    let revision = installed_git(&root, std::env::var_os("PATH").as_deref())
-        .and_then(|git| {
-            Command::new(&git)
-                .current_dir(git.parent()?)
-                .args(["--no-optional-locks", "-C"])
-                .arg(&root)
-                .args(["rev-parse", "--verify", "HEAD"])
-                .output()
-                .ok()
-        })
-        .filter(|x| x.status.success())
-        .map(|x| String::from_utf8_lossy(&x.stdout).trim().to_owned())
-        .filter(|revision| {
-            matches!(revision.len(), 40 | 64) && revision.bytes().all(|b| b.is_ascii_hexdigit())
-        })
-        .unwrap_or_else(|| "unversioned".into());
-    // Never publish absolute user paths: repository identity is hashed canonical path.
-    let repository = stable_id(&["repository", &root.to_string_lossy()]);
+    let (repository, revision) = repository_identity(&root);
     let mut graph = Graph::new(repository.clone(), revision);
     let mut store = options
         .cache
@@ -516,31 +587,7 @@ fn analyze_internal(
         .transpose()?
         .flatten()
         .filter(|g| g.repository == repository);
-    let mut walk = WalkBuilder::new(&root);
-    walk.follow_links(false)
-        .hidden(false)
-        .git_ignore(true)
-        .git_global(false)
-        .git_exclude(true)
-        .require_git(false);
-    walk.filter_entry(|entry| {
-        !matches!(
-            entry.file_name().to_str(),
-            Some(
-                ".git"
-                    | "node_modules"
-                    | "target"
-                    | "dist"
-                    | "build"
-                    | "venv"
-                    | ".venv"
-                    | "__pycache__"
-                    | ".cache"
-                    | ".next"
-                    | "coverage"
-            )
-        )
-    });
+    let walk = repository_walk(&root);
     let mut files = vec![];
     for entry in walk.build() {
         if cancelled(options) {
@@ -2147,102 +2194,139 @@ pub fn analyze_sources_with_resolver(
     files: &[SourceFile],
     options: &AnalyzeOptions,
 ) -> Result<(Graph, SymbolResolver)> {
-    if options.max_files == 0
-        || options.max_file_bytes == 0
-        || options.max_total_bytes == 0
-        || options.max_graph_nodes == 0
-    {
-        bail!("scan limits must be positive");
-    }
-    if files.len() > options.max_files {
-        bail!("file limit exceeded ({})", options.max_files);
-    }
-    let mut graph = Graph::new(repository.to_owned(), revision.to_owned());
-    graph.stats.discovered_files = files.len();
-    let mut parsed = Vec::new();
-    let mut extracted_items = 0usize;
-    for (index, file) in files.iter().enumerate() {
-        if cancelled(options) {
-            bail!("analysis cancelled");
+    let mut index = SourceIndex::default();
+    index.extend(files, options)?;
+    index.snapshot(repository, revision, options)
+}
+
+/// Parsed file facts retained across graph checkpoints. Resolution runs against
+/// every accepted file together because a new declaration can change bindings.
+#[derive(Default)]
+pub struct SourceIndex {
+    parsed: Vec<ParsedFile>,
+    stats: glyphibe_core::ScanStats,
+    diagnostics: Vec<Diagnostic>,
+    extracted_items: usize,
+    attempted: usize,
+    stopped: bool,
+}
+
+impl SourceIndex {
+    pub fn extend(&mut self, files: &[SourceFile], options: &AnalyzeOptions) -> Result<()> {
+        if options.max_files == 0
+            || options.max_file_bytes == 0
+            || options.max_total_bytes == 0
+            || options.max_graph_nodes == 0
+        {
+            bail!("scan limits must be positive");
         }
-        if !safe_relative_path(&file.path) {
-            graph.stats.skipped_files += 1;
-            graph.diagnostics.push(Diagnostic {
-                code: "unsafe_path".into(),
-                message: "Repository path is not a safe relative path".into(),
-                path: None,
-            });
-            continue;
+        let total = self.stats.discovered_files.saturating_add(files.len());
+        if total > options.max_files {
+            bail!("file limit exceeded ({})", options.max_files);
         }
-        if supported_language(&file.path).is_none() {
-            graph.stats.skipped_files += 1;
-            graph.diagnostics.push(Diagnostic {
-                code: "unsupported_language".into(),
-                message: "File type is not analyzed by the local parser".into(),
-                path: Some(file.path.clone()),
-            });
-            continue;
-        }
-        let bytes = file.source.len() as u64;
-        if bytes > options.max_file_bytes {
-            graph.stats.skipped_files += 1;
-            graph.diagnostics.push(Diagnostic {
-                code: "file_skipped".into(),
-                message: "File exceeds the per-file byte budget".into(),
-                path: Some(file.path.clone()),
-            });
-            continue;
-        }
-        if graph.stats.source_bytes.saturating_add(bytes) > options.max_total_bytes {
-            graph.diagnostics.push(Diagnostic {
-                code: "coverage_limit".into(),
-                message: "Cumulative source byte budget reached; later files were not analyzed"
-                    .into(),
-                path: None,
-            });
-            break;
-        }
-        match parse_source(&file.path, &file.source, options) {
-            Ok(mut data) => {
-                data.crate_root = file.crate_root.clone();
-                graph.stats.source_bytes += bytes;
-                graph.stats.parsed_files += 1;
-                graph.diagnostics.extend(data.diagnostics.clone());
-                extracted_items += 1 + data.facts.len() + data.calls.len() + data.references.len();
-                parsed.push(data);
-                if extracted_items > options.max_graph_nodes {
-                    graph.diagnostics.push(Diagnostic {
-                        code: "coverage_limit".into(),
-                        message: "Extraction budget reached; later files were not analyzed".into(),
-                        path: None,
+        self.stats.discovered_files = total;
+        for file in files {
+            if cancelled(options) {
+                bail!("analysis cancelled");
+            }
+            if self.stopped {
+                break;
+            }
+            self.attempted += 1;
+            if !safe_relative_path(&file.path) {
+                self.stats.skipped_files += 1;
+                self.diagnostics.push(Diagnostic {
+                    code: "unsafe_path".into(),
+                    message: "Repository path is not a safe relative path".into(),
+                    path: None,
+                });
+                continue;
+            }
+            if supported_language(&file.path).is_none() {
+                self.stats.skipped_files += 1;
+                self.diagnostics.push(Diagnostic {
+                    code: "unsupported_language".into(),
+                    message: "File type is not analyzed by the local parser".into(),
+                    path: Some(file.path.clone()),
+                });
+                continue;
+            }
+            let bytes = file.source.len() as u64;
+            if bytes > options.max_file_bytes {
+                self.stats.skipped_files += 1;
+                self.diagnostics.push(Diagnostic {
+                    code: "file_skipped".into(),
+                    message: "File exceeds the per-file byte budget".into(),
+                    path: Some(file.path.clone()),
+                });
+                continue;
+            }
+            if self.stats.source_bytes.saturating_add(bytes) > options.max_total_bytes {
+                self.diagnostics.push(Diagnostic {
+                    code: "coverage_limit".into(),
+                    message: "Cumulative source byte budget reached; later files were not analyzed"
+                        .into(),
+                    path: None,
+                });
+                self.stopped = true;
+                break;
+            }
+            match parse_source(&file.path, &file.source, options) {
+                Ok(mut data) => {
+                    data.crate_root = file.crate_root.clone();
+                    let count = 1 + data.facts.len() + data.calls.len() + data.references.len();
+                    if self.extracted_items.saturating_add(count) > options.max_graph_nodes {
+                        self.diagnostics.push(Diagnostic {
+                            code: "coverage_limit".into(),
+                            message: "Extraction budget reached before this file".into(),
+                            path: Some(file.path.clone()),
+                        });
+                        self.stopped = true;
+                        break;
+                    }
+                    self.extracted_items += count;
+                    self.stats.source_bytes += bytes;
+                    self.stats.parsed_files += 1;
+                    self.diagnostics.extend(data.diagnostics.iter().cloned());
+                    self.parsed.push(data);
+                }
+                Err(error) => {
+                    if cancelled(options) {
+                        return Err(error);
+                    }
+                    self.stats.skipped_files += 1;
+                    self.diagnostics.push(Diagnostic {
+                        code: "parse_failed".into(),
+                        message: format!("File was not parsed: {error}"),
+                        path: Some(file.path.clone()),
                     });
-                    break;
                 }
             }
-            Err(error) => {
-                if cancelled(options) {
-                    return Err(error);
-                }
-                graph.stats.skipped_files += 1;
-                graph.diagnostics.push(Diagnostic {
-                    code: "parse_failed".into(),
-                    message: format!("File was not parsed: {error}"),
+            if let Some(progress) = &options.progress {
+                progress(ScanProgress {
+                    phase: "parse".into(),
+                    completed: self.attempted,
+                    total,
                     path: Some(file.path.clone()),
                 });
             }
         }
-        if let Some(progress) = &options.progress {
-            progress(ScanProgress {
-                phase: "parse".into(),
-                completed: index + 1,
-                total: files.len(),
-                path: Some(file.path.clone()),
-            });
-        }
+        Ok(())
     }
-    let resolver = build_graph(&mut graph, &parsed, options)?;
-    graph.validate()?;
-    Ok((graph, resolver))
+
+    pub fn snapshot(
+        &self,
+        repository: &str,
+        revision: &str,
+        options: &AnalyzeOptions,
+    ) -> Result<(Graph, SymbolResolver)> {
+        let mut graph = Graph::new(repository, revision);
+        graph.stats = self.stats.clone();
+        graph.diagnostics = self.diagnostics.clone();
+        let resolver = build_graph(&mut graph, &self.parsed, options)?;
+        graph.validate()?;
+        Ok((graph, resolver))
+    }
 }
 
 #[cfg(test)]

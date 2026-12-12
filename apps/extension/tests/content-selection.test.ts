@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
+import { observedPrefixEnd } from "../src/panel/learning-source";
 import { lineAnchor, readCodeLines, safeDecode, selectionInfo } from "../src/content/content";
 
 function mount(rows: { line: number; text: string }[]) {
@@ -67,6 +68,15 @@ describe("GitHub code-line adapter", () => {
       { line: 6, text: "zeta" },
     ]);
     expect(readCodeLines()).toEqual({ text: "", partial: true });
+  });
+
+  it("uses the kernel line count for a partial prefix ending in a blank row", () => {
+    mount([{ line: 1, text: "one" }, { line: 2, text: "" }, { line: 4, text: "omitted" }]);
+    const source = readCodeLines();
+    expect(source).toEqual({ text: "one\n", partial: true });
+    expect(observedPrefixEnd(source.text)).toBe(1);
+    expect(observedPrefixEnd("one\r\n\r\n")).toBe(2);
+    expect(observedPrefixEnd("")).toBe(1);
   });
 
   it("ignores selections outside the code container", () => {

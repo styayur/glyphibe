@@ -14,12 +14,13 @@ use glyphibe_core::{
     SourceSpan, StatementKind, SymbolKind, TokenRole, anchor_id, line_span, position_to_byte,
 };
 use glyphibe_parser::{
-    LearningOptions, SymbolResolver, config_language, learning_capabilities,
-    parse_learning_file_with, parse_learning_flow, supported_language,
+    LearningOptions, LearningSyntax, RangeOptions, SymbolResolver, config_language,
+    learning_capabilities, parse_learning_file_with, parse_learning_flow, supported_language,
 };
 use scope::RangeCacheKey;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 const MAX_PROJECTED: usize = 200;
 const MAX_RELATED: usize = 40;
@@ -73,8 +74,39 @@ pub struct RegisterSource {
 
 #[derive(Clone)]
 struct LoadedSource {
-    source: String,
+    source: Arc<str>,
+    line_starts: Arc<[usize]>,
     snapshot: SourceSnapshot,
+}
+
+impl LoadedSource {
+    fn line(&self, number: usize) -> Option<(&str, usize)> {
+        let offset = *self.line_starts.get(number.checked_sub(1)?)?;
+        let end = self
+            .line_starts
+            .get(number)
+            .copied()
+            .unwrap_or(self.source.len());
+        Some((&self.source[offset..end], offset))
+    }
+
+    fn byte(&self, line: usize, col: usize, unit: CoordinateUnit) -> Option<usize> {
+        if !self.snapshot.observed(line) {
+            return None;
+        }
+        let (text, offset) = self.line(line)?;
+        Some(offset + position_to_byte(text, 1, col, unit, None)?)
+    }
+
+    fn line_span(&self, line: usize) -> Option<SourceSpan> {
+        let (text, offset) = self.line(line)?;
+        let mut span = line_span(&self.snapshot, text, 1)?;
+        span.start_line = line;
+        span.end_line = line;
+        span.start_byte += offset;
+        span.end_byte += offset;
+        Some(span)
+    }
 }
 
 #[derive(Clone)]
@@ -154,7 +186,10 @@ pub struct LearningEngine {
     resolver: SymbolResolver,
     sources: BTreeMap<String, LoadedSource>,
     cache: BTreeMap<String, LearningFile>,
+    syntax: BTreeMap<String, LearningSyntax>,
+    focused: BTreeMap<String, RangeOptions>,
     range_cache: BTreeMap<RangeCacheKey, RangeAnalysis>,
+    last_range_cache_hit: bool,
     flow_ready: BTreeSet<String>,
     graph: GraphIndex,
 }
@@ -175,7 +210,10 @@ impl LearningEngine {
             resolver,
             sources: BTreeMap::new(),
             cache: BTreeMap::new(),
+            syntax: BTreeMap::new(),
+            focused: BTreeMap::new(),
             range_cache: BTreeMap::new(),
+            last_range_cache_hit: false,
             flow_ready: BTreeSet::new(),
             graph: GraphIndex::build(graph),
         };
@@ -183,6 +221,25 @@ impl LearningEngine {
             engine.register_source(source)?;
         }
         Ok(engine)
+    }
+
+    /// Start learning from a validated snapshot without building a graph or
+    /// parsing the source until the first learning query arrives.
+    pub fn for_source(
+        repository: impl Into<String>,
+        revision: impl Into<String>,
+        source: RegisterSource,
+    ) -> Result<Self> {
+        let repository = repository.into();
+        let revision = revision.into();
+        let graph = Graph::new(repository.clone(), revision.clone());
+        Self::new(
+            repository,
+            revision,
+            SymbolResolver::default(),
+            &graph,
+            vec![source],
+        )
     }
 
     pub fn register_source(&mut self, value: RegisterSource) -> Result<()> {
@@ -210,13 +267,38 @@ impl LearningEngine {
         if !self.sources.contains_key(&value.path) && self.sources.len() >= MAX_SOURCES {
             bail!("learning source budget exceeded");
         }
+        if value.source.len() != snapshot.byte_len
+            || value.source.lines().count().max(1) != snapshot.line_count
+            || value.source.len() > 8 * 1024 * 1024
+        {
+            bail!("learning snapshot byte or line budget disagrees with source");
+        }
+        if self
+            .sources
+            .get(&value.path)
+            .is_some_and(|old| old.snapshot != snapshot)
+        {
+            // Resolvers and graph-derived links bind to the previous bytes, including
+            // references in other files that used to point at this declaration.
+            self.resolver = SymbolResolver::default();
+            self.graph = GraphIndex::default();
+            self.cache.clear();
+            self.focused.clear();
+            self.range_cache.clear();
+            self.flow_ready.clear();
+        }
+        self.syntax.remove(&value.path);
+        self.focused.remove(&value.path);
         self.cache.remove(&value.path);
         self.flow_ready.remove(&value.path);
         self.range_cache.retain(|key, _| key.path != value.path);
         self.sources.insert(
             value.path,
             LoadedSource {
-                source: value.source,
+                line_starts: std::iter::once(0)
+                    .chain(value.source.match_indices('\n').map(|(i, _)| i + 1))
+                    .collect(),
+                source: value.source.into(),
                 snapshot,
             },
         );
@@ -225,6 +307,10 @@ impl LearningEngine {
 
     pub fn snapshot(&self, path: &str) -> Option<&SourceSnapshot> {
         self.sources.get(path).map(|source| &source.snapshot)
+    }
+
+    pub fn last_range_cache_hit(&self) -> bool {
+        self.last_range_cache_hit
     }
 
     #[cfg(test)]
@@ -259,6 +345,104 @@ impl LearningEngine {
         Ok(())
     }
 
+    fn reserve_file(&mut self, path: &str) {
+        if self.cache.len() >= MAX_CACHED_FILES
+            && !self.cache.contains_key(path)
+            && let Some(oldest) = self.cache.keys().next().cloned()
+        {
+            self.cache.remove(&oldest);
+            self.focused.remove(&oldest);
+            self.syntax.remove(&oldest);
+            self.flow_ready.remove(&oldest);
+            self.range_cache.retain(|key, _| key.path != oldest);
+        }
+    }
+
+    fn ensure_range(&mut self, path: &str, options: RangeOptions) -> Result<()> {
+        if config_language(path).is_some() {
+            return self.ensure_file(path);
+        }
+        if self.focused.get(path) == Some(&options) {
+            return Ok(());
+        }
+        self.reserve_file(path);
+        if !self.syntax.contains_key(path) {
+            let loaded = self.sources.get(path).context("source is not available")?;
+            if self.syntax.len() >= 4
+                && let Some(old) = self.syntax.keys().next().cloned()
+            {
+                self.syntax.remove(&old);
+            }
+            let syntax = LearningSyntax::parse(loaded.source.clone(), loaded.snapshot.clone())?;
+            self.syntax.insert(path.to_owned(), syntax);
+        }
+        let file = self.syntax[path].extract(&self.resolver, options)?;
+        self.cache.insert(path.to_owned(), file);
+        self.focused.insert(path.to_owned(), options);
+        self.flow_ready.remove(path);
+        Ok(())
+    }
+
+    fn selection_bytes(
+        &self,
+        path: &str,
+        start_line: usize,
+        start_column: usize,
+        end_line: usize,
+        end_column: Option<usize>,
+        unit: CoordinateUnit,
+    ) -> Option<(usize, usize)> {
+        let source = self.sources.get(path)?;
+        let start = source.byte(start_line, start_column, unit)?;
+        let end = match end_column {
+            Some(column) => source.byte(end_line, column, unit)?,
+            None if start_line != end_line => source.line_span(end_line)?.end_byte,
+            None => start,
+        };
+        Some((start, end))
+    }
+
+    fn ensure_anchor_view(&mut self, anchor: &LearningAnchor, flow: bool) -> Result<()> {
+        self.ensure_anchor_snapshot(anchor)?;
+        let path = &anchor.snapshot.path;
+        if matches!(anchor.scale, Scale::File | Scale::Architecture) {
+            self.ensure_file(path)?;
+            if flow {
+                self.ensure_flow(path)?;
+            }
+            return Ok(());
+        }
+        let first_line = anchor.primary.start_line;
+        let last_line = anchor
+            .primary
+            .end_line
+            .min(self.sources[path].snapshot.line_count);
+        let flow = flow && anchor.scale == Scale::Block;
+        if self.focused.get(path).is_some_and(|options| {
+            options.bytes.is_none()
+                && options.first_line <= first_line
+                && options.last_line >= last_line
+                && (!flow || options.include_control_flow)
+        }) {
+            return Ok(());
+        }
+        self.ensure_range(
+            path,
+            RangeOptions {
+                first_line,
+                last_line,
+                bytes: if anchor.scale == Scale::Token {
+                    Some((anchor.primary.start_byte, anchor.primary.end_byte))
+                } else {
+                    None
+                },
+                enclosing_block: false,
+                include_control_flow: flow,
+                include_imports: false,
+            },
+        )
+    }
+
     fn ensure_file(&mut self, path: &str) -> Result<()> {
         let loaded = self
             .sources
@@ -266,6 +450,7 @@ impl LearningEngine {
             .with_context(|| format!("file {path} is not loaded in this session"))?
             .clone();
         if let Some(cached) = self.cache.get(path)
+            && !self.focused.contains_key(path)
             && cached.snapshot.content_hash == loaded.snapshot.content_hash
         {
             return Ok(());
@@ -281,14 +466,8 @@ impl LearningEngine {
                 include_control_flow: false,
             },
         )?;
-        if self.cache.len() >= MAX_CACHED_FILES
-            && !self.cache.contains_key(path)
-            && let Some(oldest) = self.cache.keys().next().cloned()
-        {
-            self.cache.remove(&oldest);
-            self.flow_ready.remove(&oldest);
-            self.range_cache.retain(|key, _| key.path != oldest);
-        }
+        self.reserve_file(path);
+        self.focused.remove(path);
         self.flow_ready.remove(path);
         self.cache.insert(path.to_owned(), file);
         Ok(())
@@ -333,7 +512,53 @@ impl LearningEngine {
     }
 
     pub fn inspect(&mut self, request: TargetRequest) -> Result<LearningAnchor> {
-        self.ensure_file(&request.path)?;
+        let scale = request.scale.unwrap_or(Scale::Line);
+        if let Some(line) = request.line
+            && !matches!(scale, Scale::File | Scale::Architecture)
+        {
+            let line_count = self
+                .snapshot(&request.path)
+                .context("source is not available")?
+                .line_count;
+            self.ensure_range(
+                &request.path,
+                RangeOptions {
+                    first_line: line.clamp(1, line_count),
+                    last_line: request.end_line.unwrap_or(line).clamp(1, line_count),
+                    bytes: if matches!(scale, Scale::Token | Scale::Block)
+                        && request.column.is_some()
+                    {
+                        self.selection_bytes(
+                            &request.path,
+                            line,
+                            request.column.unwrap_or_default(),
+                            request.end_line.unwrap_or(line),
+                            request.end_column,
+                            request.unit.unwrap_or(CoordinateUnit::Utf16CodeUnit),
+                        )
+                    } else {
+                        None
+                    },
+                    enclosing_block: scale == Scale::Block,
+                    include_control_flow: false,
+                    include_imports: false,
+                },
+            )?;
+        } else if (request.token_id.is_none() && request.block_id.is_none())
+            || !self.cache.get(&request.path).is_some_and(|file| {
+                request
+                    .token_id
+                    .as_ref()
+                    .is_some_and(|id| file.tokens.iter().any(|t| &t.id == id))
+                    || request
+                        .block_id
+                        .as_ref()
+                        .is_some_and(|id| file.blocks.iter().any(|b| &b.id == id))
+            })
+        {
+            // Legacy ID-only clients supply opaque hashes with no coordinates.
+            self.ensure_file(&request.path)?;
+        }
         let file = self.file(&request.path)?;
         self.resolve_anchor_in(file, &request)
     }
@@ -373,13 +598,23 @@ impl LearningEngine {
         if !snapshot.observed(line) {
             return Ok(self.partial_anchor(file, line));
         }
-        let source = self.source_of(&snapshot.path)?;
-        if line_span(snapshot, source, line).is_some() {
+        let source = &self.sources[&snapshot.path];
+        if source.line_span(line).is_some() {
             if scale == Scale::Line {
                 return Ok(self.line_anchor(file, line));
             }
             if scale == Scale::Block {
-                if let Some(block) = block_at(file, line) {
+                if let Some(block) = block_at(
+                    file,
+                    line,
+                    request.column.and_then(|c| {
+                        source.byte(
+                            line,
+                            c,
+                            request.unit.unwrap_or(CoordinateUnit::Utf16CodeUnit),
+                        )
+                    }),
+                ) {
                     return Ok(self.block_anchor(file, block));
                 }
                 let mut anchor = self.line_anchor(file, line);
@@ -393,18 +628,12 @@ impl LearningEngine {
             }
         }
         let unit = request.unit.unwrap_or(CoordinateUnit::Utf16CodeUnit);
-        let Some(start) = position_to_byte(
-            source,
-            line,
-            request.column.unwrap_or(0),
-            unit,
-            Some(snapshot),
-        ) else {
+        let Some(start) = source.byte(line, request.column.unwrap_or(0), unit) else {
             return Ok(self.partial_anchor(file, line));
         };
         let end = if let Some(end_line) = request.end_line {
             let end_column = request.end_column.unwrap_or(0);
-            position_to_byte(source, end_line, end_column, unit, Some(snapshot)).unwrap_or(start)
+            source.byte(end_line, end_column, unit).unwrap_or(start)
         } else {
             start
         };
@@ -458,7 +687,7 @@ impl LearningEngine {
     fn source_of(&self, path: &str) -> Result<&str> {
         self.sources
             .get(path)
-            .map(|source| source.source.as_str())
+            .map(|source| source.source.as_ref())
             .context("source is not available")
     }
 
@@ -527,12 +756,9 @@ impl LearningEngine {
 
     fn line_anchor(&self, file: &LearningFile, line: usize) -> LearningAnchor {
         let snapshot = file.snapshot.id();
-        let primary = line_span(
-            &file.snapshot,
-            self.source_of(&file.snapshot.path).unwrap_or(""),
-            line,
-        )
-        .unwrap_or_else(|| file_span(file));
+        let primary = self.sources[&file.snapshot.path]
+            .line_span(line)
+            .unwrap_or_else(|| file_span(file));
         let statement_ids = file
             .statements_by_line
             .get(&line)
@@ -683,7 +909,11 @@ impl LearningEngine {
     pub fn project(&mut self, request: ProjectRequest) -> Result<ScaleProjection> {
         self.ensure_anchor_snapshot(&request.anchor)?;
         let path = request.anchor.snapshot.path.clone();
-        self.ensure_file(&path)?;
+        if matches!(request.target, Scale::File | Scale::Architecture) {
+            self.ensure_file(&path)?;
+        } else {
+            self.ensure_anchor_view(&request.anchor, false)?;
+        }
         let file = self.file(&path)?;
         let limit = request.limit.unwrap_or(100).clamp(1, MAX_PROJECTED);
         let mut anchors = Vec::new();
@@ -729,7 +959,11 @@ impl LearningEngine {
                     }
                 }
                 if blocks.is_empty()
-                    && let Some(block) = block_at(file, request.anchor.primary.start_line)
+                    && let Some(block) = block_at(
+                        file,
+                        request.anchor.primary.start_line,
+                        Some(request.anchor.primary.start_byte),
+                    )
                 {
                     blocks.push(block);
                 }
@@ -798,7 +1032,7 @@ impl LearningEngine {
     pub fn evidence(&mut self, anchor: &LearningAnchor) -> Result<LearningEvidence> {
         self.ensure_anchor_snapshot(anchor)?;
         let path = anchor.snapshot.path.clone();
-        self.ensure_file(&path)?;
+        self.ensure_anchor_view(anchor, false)?;
         let file = self.file(&path)?;
         let mut sources = vec![anchor.primary.clone()];
         sources.extend(anchor.spans.iter().cloned());
@@ -842,7 +1076,7 @@ impl LearningEngine {
     pub fn related(&mut self, anchor: &LearningAnchor) -> Result<Vec<RelatedObject>> {
         self.ensure_anchor_snapshot(anchor)?;
         let path = anchor.snapshot.path.clone();
-        self.ensure_file(&path)?;
+        self.ensure_anchor_view(anchor, false)?;
         let file = self.file(&path)?;
         let mut related = Vec::new();
         match anchor.scale {
@@ -1044,11 +1278,17 @@ fn push_ancestors(file: &LearningFile, block_id: &str, output: &mut Vec<String>)
     }
 }
 
-fn block_at(file: &LearningFile, line: usize) -> Option<&LearningBlock> {
+fn block_at(file: &LearningFile, line: usize, byte: Option<usize>) -> Option<&LearningBlock> {
     file.blocks_by_line
         .get(&line)?
         .iter()
         .filter_map(|id| file.blocks.iter().find(|block| &block.id == id))
+        .filter(|block| {
+            block.kind != BlockKind::Module
+                && byte.is_none_or(|offset| {
+                    block.span.start_byte <= offset && offset < block.span.end_byte
+                })
+        })
         .min_by_key(|block| block.span.end_byte - block.span.start_byte)
 }
 

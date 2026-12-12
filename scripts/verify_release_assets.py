@@ -144,6 +144,33 @@ def verify(directory, version, source_commit, source_root, trusted_sums_sha256):
     return {"version": version, "source_commit": source_commit, "assets_checked": len(sums), "asset_sha256": sums, "legal_files_per_archive": len(legal), "payloads": payloads, "installer": installer}
 
 
+def verify_extension(directory, version, source_root, dist):
+    """Compare every downloaded extension member with the independently built package inputs."""
+    archive_path = directory / f"Glyphibe-{version}-chrome-extension.zip"
+    received = archive_hashes(archive_path)
+    expected = {
+        "manifest.json", "sidepanel.html", "sidepanel.css", "sidepanel.js", "background.js",
+        "content.js", "kernel.wasm", "kernel.worker.js", "LICENSE", "THIRD_PARTY_NOTICES",
+        *(f"icons/icon{size}.png" for size in (16, 32, 48, 128)),
+    }
+    if set(received) != expected:
+        raise ValueError("extension member set differs from the reviewed package layout")
+    with zipfile.ZipFile(archive_path) as archive:
+        for name in expected:
+            if name in {"LICENSE", "THIRD_PARTY_NOTICES"}:
+                if archive.read(name).replace(b"\r\n", b"\n") != (source_root / name).read_bytes().replace(b"\r\n", b"\n"):
+                    raise ValueError(f"extension notice differs for {name}")
+            elif digest(dist / name) != received[name]:
+                raise ValueError(f"extension build differs for {name}")
+        manifest = json.loads(archive.read("manifest.json"))
+        reviewed = json.loads((source_root / "apps/extension/manifest.json").read_bytes())
+        if manifest != reviewed or manifest["version"] != version or manifest["manifest_version"] != 3:
+            raise ValueError("downloaded extension manifest differs from reviewed source")
+        if archive.read("kernel.wasm")[:8] != b"\x00asm\x01\x00\x00\x00":
+            raise ValueError("invalid extension WASM header")
+    return {"members": len(received), "version": version, "manifest_version": 3, "wasm_sha256": received["kernel.wasm"]}
+
+
 def exercise_cli(binary, expected_sha, source_root):
     if os.name != "nt" or not re.fullmatch(r"[a-f0-9]{64}", expected_sha or "") or digest(binary) != expected_sha:
         raise ValueError("execution requires Windows and the trusted local build's exact SHA-256")
@@ -174,6 +201,7 @@ def main():
     parser.add_argument("--version", required=True)
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--source-root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--extension-dist", type=Path, help="verify the downloaded Chrome package against these reviewed build outputs")
     parser.add_argument("--run-cli", action="store_true")
     parser.add_argument("--trusted-cli-sha256")
     parser.add_argument("--trusted-sums-sha256", required=True)
@@ -181,6 +209,10 @@ def main():
     args = parser.parse_args()
     output = report_path(args.directory, args.output)
     report = verify(args.directory, args.version, args.source_commit, args.source_root, args.trusted_sums_sha256)
+    if args.extension_dist:
+        if report["assets_checked"] != 9:
+            raise ValueError("complete release requires ten assets including SHA256SUMS")
+        report["extension"] = verify_extension(args.directory, args.version, args.source_root, args.extension_dist)
     if args.run_cli:
         report["cli_execution"] = exercise_cli(args.directory / f"glyphibe-{args.version}-windows-x64.exe", args.trusted_cli_sha256, args.source_root)
         if report["cli_execution"]["version"] != f"glyphibe {args.version}":

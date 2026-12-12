@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import { useMemo } from "react";
 import type {
   Capabilities,
   LearningAnchor,
@@ -93,12 +94,12 @@ export function LearningView({
   onHighlight,
 }: LearningViewProps) {
   const t = messages[language];
+  const lines = useMemo(() => source?.split("\n") ?? [], [source]);
   if (!anchor && !loading && !error) return <Empty>{t.learningEmpty}</Empty>;
 
   const span = explanation?.anchor.primary ?? anchor?.primary ?? null;
-  const lines = source?.split("\n") ?? [];
   const peekStart = span ? Math.max(1, span.start_line - 1) : 0;
-  const peekEnd = span ? Math.min(lines.length, span.end_line + 1) : 0;
+  const peekEnd = span ? Math.min(lines.length, span.end_line + 1, peekStart + 79) : 0;
   const notes = [...(anchor?.notes ?? []), ...(explanation?.limitations ?? [])].filter(
     (note, index, all) => all.indexOf(note) === index,
   );
