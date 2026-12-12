@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
-// Real Chrome acceptance for the packaged extension (dist/). The side-panel
-// document is driven as an extension tab because Chrome exposes no automation
-// surface for the native side panel surface itself.
-import { expect, selectLines, selectToken, test } from "./fixtures";
+// Packaged Chromium document tests. Native Chrome evidence is collected separately.
+import { openRange, explore, information, expect, selectLines, selectToken, test } from "./fixtures";
 
 const BLOB_URL =
   process.env.GLYPHIBE_E2E_FILE ??
@@ -39,7 +37,7 @@ test("explains a selected function, retargets, and exposes structure, trace and 
   await panel.getByRole("radio", { name: "Line", exact: true }).click();
   await expect(panel.getByRole("radio", { name: "Line", exact: true })).toHaveAttribute("aria-checked", "true");
   await panel.getByRole("radio", { name: "Block", exact: true }).click();
-  await expect(panel.locator(".object-head h2")).toContainText("function calculate", { timeout: 30_000 });
+  await expect(panel.locator(".learning-view[data-scale=block] .object-head h2")).toContainText("calculate", { timeout: 30_000 });
   await panel.getByRole("radio", { name: "Token", exact: true }).click();
   await expect(panel.locator(".object-head h2")).toHaveText("calculate", { timeout: 30_000 });
 
@@ -48,21 +46,23 @@ test("explains a selected function, retargets, and exposes structure, trace and 
   await expect(page.locator(".glyphibe-flash")).not.toHaveCount(0);
 
   // Structure search jumps to another object; Explain follows.
-  await panel.getByRole("tab", { name: "Structure" }).click();
+  await explore(panel, "structure");
   await panel.getByPlaceholder("Search nodes…").fill("factorial");
   const row = panel.locator(".row-button", { hasText: "factorial" }).first();
   await expect(row).toBeVisible({ timeout: 15_000 });
   await row.click();
-  await panel.getByRole("tab", { name: "Explain" }).click();
   await expect(panel.locator(".object-head h2")).toContainText("factorial", { timeout: 15_000 });
 
   // Trace surfaces bounded reachability with an explicit limitation note.
-  await panel.getByRole("tab", { name: "Trace" }).click();
+  await explore(panel, "trace");
   await expect(panel.locator(".trace h2")).toContainText("factorial");
+  await panel.locator(".back").click();
+  await explore(panel, "impact");
   await expect(panel.locator(".counts")).toBeVisible({ timeout: 15_000 });
 
   // Learn exposes the bundled registry search.
-  await panel.getByRole("tab", { name: "Learn" }).click();
+  await panel.locator(".back").click();
+  await explore(panel, "learn");
   await expect(panel.locator(".learn input.search")).toBeVisible();
   await panel.locator(".learn input.search").fill("recursion");
 });
@@ -71,6 +71,8 @@ test("a real double-click in the GitHub source overlay supersedes the URL range"
   const page = await context.newPage();
   await page.goto(BLOB_URL + "#L4-L7", { waitUntil: "domcontentloaded" });
   const panel = await openPanel(context, extensionId);
+  await expect(panel.locator(".lead")).toBeVisible();
+  await openRange(panel);
   const scope = panel.getByRole("combobox", { name: "Analysis scope" });
   await expect(scope).toHaveValue("line_range");
   await expect(panel.getByRole("spinbutton", { name: "Start line" })).toHaveValue("4");
@@ -97,6 +99,8 @@ test("a real double-click in the GitHub source overlay supersedes the URL range"
   await page.mouse.dblclick(hit.x, hit.y);
   await expect.poll(() => overlay.evaluate((area: HTMLTextAreaElement) =>
     area.value.slice(area.selectionStart, area.selectionEnd))).toBe("indirect");
+  await expect(panel.locator(".object-head h2")).toHaveText("indirect");
+  await openRange(panel);
   await expect(scope).toHaveValue("selection");
   await expect(panel.getByRole("spinbutton", { name: "Start line" })).toHaveValue("9");
   await expect(panel.locator(".object-head h2")).toHaveText("indirect");
@@ -111,12 +115,15 @@ test("prefills a line range from a GitHub URL anchor", async ({ context, extensi
   await page.waitForSelector(".react-code-lines .react-file-line", { timeout: 60_000 });
 
   const panel = await openPanel(context, extensionId);
+  await expect(panel.locator(".lead")).toBeVisible();
+  await openRange(panel);
   const scope = panel.getByRole("combobox", { name: "Analysis scope" });
   await expect(scope).toHaveValue("line_range", { timeout: 60_000 });
   const lines = panel.locator(".range-controls input[type=number]");
   await expect(lines.nth(0)).toHaveValue("4");
   await expect(lines.nth(1)).toHaveValue("7");
-  await expect(panel.locator(".range-controls + .timing")).toBeVisible({ timeout: 60_000 });
+  await information(panel);
+  await expect(panel.locator(".settings .timing").first()).toBeVisible({ timeout: 60_000 });
 });
 
 test("tracks client-side navigation without a reload", async ({ context, extensionId }) => {
@@ -153,9 +160,9 @@ test("repository-wide analysis runs, cancels and resumes", async ({ context, ext
   const page = await openGitHubFile(context);
   await selectLines(page, 4, 7);
   const panel = await openPanel(context, extensionId);
-  await expect(panel.locator(".object-head h2")).toContainText("calculate", { timeout: 60_000 });
+  await expect(panel.locator(".learning-view[data-scale=line]")).toContainText("calculate", { timeout: 60_000 });
 
-  await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();
+  await explore(panel, "repository");
   const cancel = panel.getByRole("button", { name: "Cancel" });
   await cancel.click({ timeout: 5_000 });
   await expect(panel.locator(".toast")).toContainText("cancelled", { timeout: 10_000 });
@@ -163,7 +170,7 @@ test("repository-wide analysis runs, cancels and resumes", async ({ context, ext
   await panel.getByRole("button", { name: "Retry" }).click();
   await expect(panel.locator(".object-head h2")).toBeVisible({ timeout: 120_000 });
   await expect(panel.locator(".status")).toContainText("Repository");
-  await panel.getByRole("tab", { name: "Structure" }).click();
+  await explore(panel, "structure");
   await expect(panel.locator(".row-label", { hasText: "helpers.py" })).toBeVisible();
 });
 
@@ -174,7 +181,7 @@ test("token mode stores the credential outside the DOM and clears it", async ({ 
   const panel = await openPanel(context, extensionId);
   await expect(panel.getByRole("combobox", { name: "Analysis scope" })).toBeVisible({ timeout: 60_000 });
 
-  await panel.getByRole("button", { name: "Settings" }).click();
+  await information(panel);
   await panel.locator('.token-form input[type="password"]').fill(token!);
   await panel.locator('.token-form button[type="submit"]').click();
   await expect(panel.locator(".auth-row .account")).toBeVisible({ timeout: 30_000 });
@@ -224,7 +231,7 @@ test("reads an authorized private repository and keeps its cache session-only", 
   test.skip(!repo || !token, "Requires GLYPHIBE_PRIVATE_REPO and GLYPHIBE_TEST_PAT");
   const [owner, name] = repo!.split("/");
   const panel = await openPanel(context, extensionId);
-  await panel.getByRole("button", { name: "Settings" }).click();
+  await information(panel);
   await panel.locator('.token-form input[type="password"]').fill(token!);
   await panel.locator('.token-form button[type="submit"]').click();
   await expect(panel.locator(".auth-row .account")).toBeVisible({ timeout: 30_000 });
@@ -282,10 +289,10 @@ test("offline repository fetch reports a retryable failure", async ({ context, e
   const page = await openGitHubFile(context);
   await selectLines(page, 4, 7);
   const panel = await openPanel(context, extensionId);
-  await expect(panel.locator(".object-head h2")).toContainText("calculate", { timeout: 60_000 });
+  await expect(panel.locator(".learning-view[data-scale=line]")).toContainText("calculate", { timeout: 60_000 });
 
   await context.setOffline(true);
-  await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();
+  await explore(panel, "repository");
   await expect(panel.locator(".error-panel")).toContainText("could not be reached", { timeout: 30_000 });
   await expect(panel.getByRole("button", { name: "Retry" })).toBeVisible();
   await context.setOffline(false);
@@ -296,13 +303,13 @@ test("exhausted anonymous quota surfaces the rate-limit error", async ({ context
   const page = await openGitHubFile(context);
   await selectLines(page, 4, 7);
   const panel = await openPanel(context, extensionId);
-  await expect(panel.locator(".object-head h2")).toContainText("calculate", { timeout: 60_000 });
-  await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();
+  await expect(panel.locator(".learning-view[data-scale=line]")).toContainText("calculate", { timeout: 60_000 });
+  await explore(panel, "repository");
   await expect(panel.locator(".error-panel")).toContainText("rate", { timeout: 30_000 });
 });
 
 test("settings expose the packaged version", async ({ context, extensionId }) => {
   const panel = await openPanel(context, extensionId);
-  await panel.getByRole("button", { name: "Settings" }).click();
-  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.3");
+  await information(panel);
+  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.4");
 });

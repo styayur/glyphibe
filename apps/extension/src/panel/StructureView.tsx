@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { KernelClient } from "./kernel-client";
 import type { GraphNode, GraphSummary } from "../shared/graph";
 import type { Language } from "../shared/i18n";
+import { readableError } from "./reader";
 import { messages } from "../shared/i18n";
 import { Chip, Empty, Section, kindLabel } from "./bits";
 
@@ -97,7 +98,7 @@ export function StructureView({ summary, currentPath, language, results, searchi
         {page && <ul className="rows">{page.items.map(renderNode)}</ul>}
         {(!page || page.nextCursor) && <button type="button" className="ghost" disabled={loadingPage}
           onClick={() => void loadPage(page?.nextCursor ?? null)}>{t.nextPage}</button>}
-        {error && <p className="note">{error}</p>}
+        {error && <p className="note">{readableError(error, language)}</p>}
       </Section>}
       {components.length > 0 && (
         <Section title={t.structureComponents} aside={<Chip>{components.length}</Chip>}>

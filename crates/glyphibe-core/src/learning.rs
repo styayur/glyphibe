@@ -439,7 +439,19 @@ impl ControlFlow {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConfigField {
+    pub block_id: String,
+    pub span: SourceSpan,
+    pub key: String,
+    pub value_type: String,
+    pub value_start: usize,
+    pub array_len: Option<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LearningFile {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub config_fields: Vec<ConfigField>,
     pub schema_version: u32,
     pub snapshot: SourceSnapshot,
     pub language: String,
@@ -460,6 +472,15 @@ impl LearningFile {
             anyhow::bail!("unsupported learning schema version");
         }
         self.snapshot.validate()?;
+        for field in &self.config_fields {
+            field.span.validate()?;
+            if field.span.path != self.snapshot.path
+                || field.span.end_byte > self.snapshot.byte_len
+                || !(field.span.start_byte..field.span.end_byte).contains(&field.value_start)
+            {
+                anyhow::bail!("configuration entry is outside the current source snapshot");
+            }
+        }
         for token in &self.tokens {
             token.span.validate()?;
             if token.span.path != self.snapshot.path {
@@ -589,6 +610,51 @@ pub struct KnowledgeRef {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SemanticKind {
+    Read,
+    Write,
+    ReadWrite,
+    Call,
+    Operator,
+    Input,
+    Output,
+    Step,
+    Branch,
+    Loop,
+    Definition,
+    Import,
+    Export,
+    Table,
+    Entry,
+    Context,
+}
+
+/// A local, navigable piece of syntax. Text can be clipped for display.
+/// The span always addresses the original bytes of the explanation's snapshot.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SemanticPart {
+    pub kind: SemanticKind,
+    pub text: String,
+    pub detail: String,
+    pub span: SourceSpan,
+}
+
+/// Additive to the v1 learning protocol. The subject, heading, summary,
+/// knowledge, navigation, evidence and technical sections stay on the envelope.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PresentationDocument {
+    pub version: u32,
+    pub role: Option<TokenRole>,
+    pub kind: Option<BlockKind>,
+    pub parts: Vec<SemanticPart>,
+    /// A separately authored example, never part of source evidence.
+    pub example: Option<String>,
+    pub uncertainties: Vec<String>,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LearningExplanation {
     pub scale: Scale,
     pub anchor: LearningAnchor,
@@ -596,6 +662,8 @@ pub struct LearningExplanation {
     pub language: String,
     pub title: String,
     pub summary: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub presentation: Option<PresentationDocument>,
     pub sections: Vec<ExplanationSection>,
     pub knowledge: Vec<KnowledgeRef>,
     pub navigation: Vec<RelatedObject>,

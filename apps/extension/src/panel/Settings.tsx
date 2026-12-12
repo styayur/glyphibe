@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { readableError, type Theme } from "./reader";
 import type { AuthStatus, CachedRepository } from "../shared/protocol";
 import type { Language } from "../shared/i18n";
 import { messages } from "../shared/i18n";
 import { Chip, Section } from "./bits";
 
 export interface SettingsProps {
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
+  children: ReactNode;
   auth: AuthStatus | null;
   cache: CachedRepository[];
   language: Language;
@@ -21,6 +25,7 @@ export interface SettingsProps {
 }
 
 export function Settings({
+  children, theme, onTheme,
   auth,
   cache,
   language,
@@ -49,6 +54,14 @@ export function Settings({
         </div>
       </Section>
 
+      <Section title={t.theme}>
+        <select name="theme" aria-label={t.theme} value={theme} onChange={(e) => onTheme(e.target.value as Theme)}>
+          <option value="system">{t.system}</option>
+          <option value="light">{t.light}</option>
+          <option value="dark">{t.dark}</option>
+        </select>
+      </Section>
+      {children}
       <Section title={t.auth} aside={<Chip tone={auth?.tokenSession ? "ok" : "neutral"}>{auth?.tokenSession ? t.authToken : t.authAnonymous}</Chip>}>
         <p className="note">{t.authTokenHelp}</p>
         <form
@@ -83,7 +96,7 @@ export function Settings({
             </button>
           </div>
         )}
-        {error && <p className="error-text">{error}</p>}
+        {error && <p className="error-text">{readableError(error, language)}</p>}
       </Section>
 
       <Section title={t.persistentCache}>
@@ -124,8 +137,9 @@ export function Settings({
 
       <Section title={t.version}>
         <p className="note">
-          {t.appName} {version} · {t.privacy}
+          {t.appName} {version} · {t.license} MPL-2.0
         </p>
+        <p className="note">{t.privacy}</p>
       </Section>
     </div>
   );

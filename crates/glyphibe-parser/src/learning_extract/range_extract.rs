@@ -82,6 +82,42 @@ impl LearningSyntax {
         })
     }
 
+    /// Borrow the same immutable tree used for range extraction. The borrow
+    /// cannot outlive the source snapshot held by this handle.
+    pub fn root(&self) -> Syntax<'_> {
+        self.tree.root_node()
+    }
+
+    /// File and architecture headings need a module identity, not all the
+    /// tokens, statements, per-line maps and control-flow of a file.
+    pub fn overview(&self, resolver: &SymbolResolver) -> LearningFile {
+        let mut extractor = Extractor::new(
+            &self.snapshot.repository,
+            &self.snapshot.revision,
+            &self.snapshot.path,
+            &self.source,
+            &self.language,
+            resolver,
+            self.snapshot.clone(),
+        );
+        extractor.init_root_block(&self.tree);
+        if self.tree.root_node().has_error() {
+            extractor.push_limitation(
+                "Syntax errors in this snapshot can leave boundaries and bindings unproven.",
+            );
+        }
+        extractor.window = Some(Window {
+            ranges: vec![],
+            binding_budget: Cell::new(0),
+            first_line: 1,
+            last_line: 0,
+            flow_block: None,
+        });
+        let mut file = extractor.take_file();
+        add_known_limitations(&mut file);
+        file
+    }
+
     fn enclosing(&self, line: usize, start: usize, end: usize) -> Option<Syntax<'_>> {
         // Leading indentation belongs to the containing body, not the first
         // syntax object on the line. Blank lines carry no new block evidence.

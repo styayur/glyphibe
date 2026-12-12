@@ -13,6 +13,7 @@ use range_extract::Window;
 pub use range_extract::{LearningSyntax, RangeOptions};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+pub use toml_extract::toml_overview;
 use tree_sitter::{Language, Node as Syntax, Tree};
 
 use super::span as syntax_span;
@@ -260,6 +261,7 @@ impl<'a> Extractor<'a> {
             })
             .collect();
         LearningFile {
+            config_fields: Vec::new(),
             schema_version: glyphibe_core::LEARNING_SCHEMA_VERSION,
             snapshot: self.snapshot,
             language: self.language.to_owned(),

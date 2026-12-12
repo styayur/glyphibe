@@ -98,6 +98,7 @@ const token = call("learning/inspect", {
 expect(token.scale === "token" && token.primary.start_line === 4, "token anchor on the calculate declaration");
 expect(token.symbol?.name === "calculate", "token anchor resolves calculate without name guessing");
 const learningExplanation = call("learning/explain", { anchor: token, depth: 3, language: "en" });
+expect(learningExplanation.presentation?.version === 1, "versioned reading document returned");
 expect(learningExplanation.sections.length >= 3, "D3 explanation returned");
 expect(
   learningExplanation.evidence.sources.some((span) => span.path === "main.py"),
@@ -129,5 +130,12 @@ if (process.env.GLYPHIBE_PARITY_CLI) {
     expect(cacheHit === false, "first request is a range cache miss");
     deepStrictEqual(range, native.range);
     expect(true, "WASM and native range evidence match for " + path);
+    const anchor = call("learning/inspect", {
+      path, scale: "line", line: 1, column: 0, end_line: 3, unit: "utf8_byte",
+    });
+    const explained = call("learning/explain", { anchor, depth: 2, language: "en" });
+    deepStrictEqual(explained.presentation, native.explanation.presentation);
+    deepStrictEqual(explained.summary, native.explanation.summary);
+    expect(explained.presentation?.version === 1, "native/WASM presentation parity for " + path);
   }
 }

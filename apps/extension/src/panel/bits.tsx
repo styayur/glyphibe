@@ -32,26 +32,37 @@ export function EvidenceLine({ evidence, language }: { evidence: Evidence; langu
   );
 }
 
-export function DepthPicker({ value, onChange, language }: { value: number; onChange: (depth: number) => void; language: Language }) {
-  const t = messages[language];
-  const labels = [t.depth1, t.depth2, t.depth3, t.depth4];
+export function ChoiceBar({ items, label, active, className, onPick }: {
+  items: string[]; label: string; active: number; className: "depth" | "scale"; onPick: (index: number) => void;
+}) {
   return (
-    <div className="depth-picker" role="radiogroup" aria-label={t.depth}>
-      {labels.map((label, index) => (
-        <button
-          key={label}
-          type="button"
-          role="radio"
-          aria-checked={value === index + 1}
-          className={value === index + 1 ? "depth active" : "depth"}
-          onClick={() => onChange(index + 1)}
-          title={label}
-        >
-          {index + 1}
+    <div role="radiogroup" className={className === "depth" ? "depth-picker" : "scale-strip"}
+      aria-label={label}
+      onKeyDown={(event) => {
+        const next = { ArrowRight: active + 1, ArrowDown: active + 1, ArrowUp: active - 1, ArrowLeft: active - 1,
+          Home: 0, End: items.length - 1 }[event.key];
+        if (next == null) return;
+        event.preventDefault();
+        const index = (next + items.length) % items.length;
+        event.currentTarget.querySelectorAll("button")[index]?.focus();
+        onPick(index);
+      }}>
+      {items.map((item, index) => (
+        <button key={item} type="button" role="radio" aria-checked={active === index}
+          aria-label={className === "depth" ? `${index + 1} ${item}` : item}
+          tabIndex={active === index ? 0 : -1} className={className + (active === index ? " active" : "")}
+          onClick={() => onPick(index)}>
+          {item}
         </button>
       ))}
     </div>
   );
+}
+
+export function DepthPicker({ value, onChange, language }: { value: number; onChange: (depth: number) => void; language: Language }) {
+  const t = messages[language];
+  return <ChoiceBar label={t.depth} active={value - 1} onPick={(index) => onChange(index + 1)}
+    className="depth" items={[t.depth1, t.depth2, t.depth3, t.depth4]} />;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

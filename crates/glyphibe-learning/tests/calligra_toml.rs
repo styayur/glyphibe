@@ -191,3 +191,85 @@ fn calligra_timeout_line_is_attributed_to_its_own_table() {
             .any(|token| token.role == TokenRole::ConfigValue && token.text == "900")
     );
 }
+
+#[test]
+fn presentation_groups_real_fields_by_table_and_marks_the_command_as_inferred() {
+    use glyphibe_core::{Scale, SemanticKind};
+    use glyphibe_learning::{ExplainRequest, TargetRequest};
+    let mut engine = engine();
+    let mut explain = |scale, line| {
+        let anchor = engine
+            .inspect(TargetRequest {
+                path: ".codeforge.toml".into(),
+                scale: Some(scale),
+                line: Some(line),
+                column: Some(0),
+                end_line: None,
+                end_column: None,
+                unit: None,
+                token_id: None,
+                block_id: None,
+            })
+            .unwrap();
+        engine
+            .explain(ExplainRequest {
+                anchor,
+                depth: 1,
+                language: Some("zh".into()),
+            })
+            .unwrap()
+    };
+    let file = explain(Scale::File, 1).presentation.unwrap();
+    let names: Vec<_> = file
+        .parts
+        .iter()
+        .filter(|p| p.kind == SemanticKind::Table)
+        .map(|p| p.text.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        ["commands.syntax", "commands.test", "commands.build"]
+    );
+    assert_eq!(
+        file.parts
+            .iter()
+            .filter(|p| p.kind == SemanticKind::Entry)
+            .count(),
+        12
+    );
+    assert!(
+        file.parts
+            .iter()
+            .any(|p| p.text == "timeout_secs = 900" && p.detail == "整数")
+    );
+    assert!(
+        file.parts
+            .iter()
+            .any(|p| p.text == "program = \"python\"" && p.detail == "字符串")
+    );
+    let answer = explain(Scale::Token, 3);
+    for expected in [
+        "commands.syntax",
+        "args",
+        "字符串数组",
+        "scripts/verify_web.py",
+        "typecheck",
+        "可能",
+        "Python",
+    ] {
+        assert!(answer.summary.contains(expected), "{}", answer.summary);
+    }
+    let doc = answer.presentation.unwrap();
+    assert!(
+        doc.parts
+            .iter()
+            .any(|p| p.kind == SemanticKind::Context && p.span.start_line == 2)
+    );
+    assert!(
+        doc.uncertainties
+            .iter()
+            .any(|s| s.contains("不执行命令") && s.contains("未核实路径"))
+    );
+    let test = explain(Scale::Line, 9);
+    assert!(test.summary.contains("commands.test") && !test.summary.contains("syntax"));
+}

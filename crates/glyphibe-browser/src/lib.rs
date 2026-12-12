@@ -221,6 +221,9 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
         }),
         "learning/related" => with_learning(|engine| {
             let anchor = anchor_arg(&payload)?;
+            if payload.get("references").and_then(Value::as_bool) == Some(true) {
+                return Ok(serde_json::to_value(engine.local_references(&anchor)?)?);
+            }
             Ok(serde_json::to_value(engine.related(&anchor)?)?)
         }),
         "learning/evidence" => with_learning(|engine| {
@@ -759,5 +762,58 @@ fn arg_u8(value: &Value, key: &str, default: u8) -> Result<u8> {
             .as_u64()
             .and_then(|number| u8::try_from(number).ok())
             .with_context(|| format!("{key} must fit an unsigned byte")),
+    }
+}
+
+#[cfg(test)]
+mod presentation_tests {
+    use super::*;
+
+    #[test]
+    fn presentation_is_additive_and_reference_expansion_is_explicit_and_scoped() {
+        let source =
+            "function unrelated(n) {return n;}\nfunction inc(n) {\n  n += 1;\n  return n;\n}\n";
+        let session = json!({"repository":"sample","revision":"rev","file":{"path":"calc.ts","source":source}});
+        learning_open(&session).unwrap();
+        let call = |method: &str, payload: Value| {
+            dispatch(method, &serde_json::to_vec(&payload).unwrap()).unwrap()
+        };
+        let anchor = call(
+            "learning/inspect",
+            json!({"path":"calc.ts","scale":"token","line":2,"column":13}),
+        );
+        let mut answer = call(
+            "learning/explain",
+            json!({"anchor":anchor,"language":"en","depth":1}),
+        );
+        assert_eq!(answer["presentation"]["version"], 1);
+        assert_eq!(answer["title"], "n");
+        assert_eq!(
+            answer["navigation"],
+            call("learning/related", json!({"anchor":anchor}))
+        );
+        answer.as_object_mut().unwrap().remove("presentation");
+        let old: glyphibe_core::LearningExplanation = serde_json::from_value(answer).unwrap();
+        assert!(old.presentation.is_none());
+        let refs = call(
+            "learning/related",
+            json!({"anchor":anchor,"references":true}),
+        );
+        assert_eq!(refs.as_array().unwrap().len(), 2, "{refs}");
+        assert_eq!(refs[0]["access"], "read_write");
+        assert_eq!(refs[0]["span"]["start_line"], 3);
+        assert_eq!(refs[1]["access"], "read");
+        assert_eq!(refs[1]["span"]["start_line"], 4);
+        assert_eq!(refs[1]["evidence"], "inferred");
+        let mut changed = session.clone();
+        changed["file"]["source"] = json!("let n = 4;");
+        learning_open(&changed).unwrap();
+        assert!(
+            dispatch(
+                "learning/related",
+                &serde_json::to_vec(&json!({"anchor":anchor,"references":true})).unwrap()
+            )
+            .is_err()
+        );
     }
 }

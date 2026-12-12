@@ -5,8 +5,8 @@
 //! scripts and programs are never executed or even opened.
 use anyhow::{Context, Result, bail};
 use glyphibe_core::{
-    BlockKind, LearningBlock, LearningFile, LearningStatement, LearningToken, SourceSnapshot,
-    SourceSpan, StatementKind, SymbolKind, SymbolRef, TokenRole, stable_id,
+    BlockKind, ConfigField, LearningBlock, LearningFile, LearningStatement, LearningToken,
+    SourceSnapshot, SourceSpan, StatementKind, SymbolKind, SymbolRef, TokenRole, stable_id,
 };
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -34,6 +34,8 @@ struct Builder<'a> {
     source: &'a str,
     snapshot: SourceSnapshot,
     line_starts: Vec<usize>,
+    outline: bool,
+    fields: Vec<ConfigField>,
     tokens: Vec<LearningToken>,
     statements: Vec<LearningStatement>,
     blocks: Vec<BlockDraft>,
@@ -62,6 +64,8 @@ impl<'a> Builder<'a> {
             source,
             snapshot,
             line_starts,
+            outline: false,
+            fields: Vec::new(),
             tokens: Vec::new(),
             statements: Vec::new(),
             blocks: Vec::new(),
@@ -159,6 +163,9 @@ impl<'a> Builder<'a> {
         span: SourceSpan,
         block: Option<usize>,
     ) -> Option<String> {
+        if self.outline {
+            return None;
+        }
         if self.statements.len() >= MAX_STATEMENTS {
             self.truncated = true;
             return None;
@@ -282,6 +289,10 @@ impl<'a> Builder<'a> {
             })
             .collect();
         for (key_text, key_span, item) in entries {
+            if self.outline && self.fields.len() >= 100 {
+                self.truncated = true;
+                break;
+            }
             let full = join_key(prefix, &key_text);
             match item {
                 Item::Table(sub) => {
@@ -353,6 +364,36 @@ impl<'a> Builder<'a> {
         };
         let text = compact(&self.source[range.clone()]);
         let statement_span = self.span(range.clone());
+        if self.fields.len() < MAX_STATEMENTS
+            && let Some(ref value_range) = value_span
+        {
+            let value_type = match value {
+                Value::String(_) => "string",
+                Value::Integer(_) => "integer",
+                Value::Float(_) => "float",
+                Value::Boolean(_) => "boolean",
+                Value::Datetime(_) => "datetime",
+                Value::InlineTable(_) => "inline_table",
+                Value::Array(values) if !values.is_empty() && values.iter().all(Value::is_str) => {
+                    "string_array"
+                }
+                Value::Array(_) => "array",
+            };
+            self.fields.push(ConfigField {
+                block_id: self.blocks[block].id.clone(),
+                span: statement_span.clone(),
+                key: key_span
+                    .as_ref()
+                    .map(|s| compact(&self.source[s.clone()]))
+                    .unwrap_or_default(),
+                value_type: value_type.to_owned(),
+                value_start: value_range.start,
+                array_len: value.as_array().map(|values| values.len()),
+            });
+        }
+        if self.outline {
+            return;
+        }
         let statement = self.add_statement(text, statement_span.clone(), Some(block));
         if let Some(span) = key_span {
             let key_text = key_text(full);
@@ -455,6 +496,9 @@ impl<'a> Builder<'a> {
         }
         let mut blocks_by_line: BTreeMap<usize, Vec<String>> = BTreeMap::new();
         for block in &self.blocks {
+            if self.outline {
+                break;
+            }
             for line in block.span.start_line..=block.span.end_line {
                 blocks_by_line
                     .entry(line)
@@ -498,6 +542,7 @@ impl<'a> Builder<'a> {
         let mut statements = self.statements;
         statements.sort_by_key(|statement| (statement.span.start_byte, statement.span.end_byte));
         LearningFile {
+            config_fields: self.fields,
             schema_version: glyphibe_core::LEARNING_SCHEMA_VERSION,
             snapshot: self.snapshot,
             language: "toml".into(),
@@ -596,6 +641,26 @@ fn compact(value: &str) -> String {
     output.trim().to_owned()
 }
 
+/// Parse the configuration directory without generating any learning tokens,
+/// statement or line indexes. A later line query can request the full view.
+pub fn toml_overview(source: &str, snapshot: &SourceSnapshot) -> Result<LearningFile> {
+    let bound = super::bind_snapshot(
+        &snapshot.repository,
+        &snapshot.revision,
+        &snapshot.path,
+        source,
+        Some(snapshot.clone()),
+    )?;
+    build(
+        &snapshot.repository,
+        &snapshot.revision,
+        &snapshot.path,
+        source,
+        bound,
+        true,
+    )
+}
+
 pub fn parse_toml_learning(
     repository: &str,
     revision: &str,
@@ -603,10 +668,22 @@ pub fn parse_toml_learning(
     source: &str,
     snapshot: SourceSnapshot,
 ) -> Result<LearningFile> {
+    build(repository, revision, path, source, snapshot, false)
+}
+
+fn build(
+    repository: &str,
+    revision: &str,
+    path: &str,
+    source: &str,
+    snapshot: SourceSnapshot,
+    outline: bool,
+) -> Result<LearningFile> {
     let document: Document<String> = source
         .parse()
         .with_context(|| format!("invalid TOML in {path}"))?;
     let mut builder = Builder::new(repository, revision, path, source, snapshot);
+    builder.outline = outline;
     let root_range = 0..source.len();
     let root_span = builder.span(root_range);
     let Some(root) = builder.add_block(BlockKind::Table, String::new(), root_span, None) else {

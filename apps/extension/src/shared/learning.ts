@@ -239,6 +239,7 @@ export interface LearningAnchor {
 }
 
 export interface RelatedObject {
+  access?: "read" | "write" | "read_write" | "call";
   scale: Scale;
   id: string;
   label: string;
@@ -284,7 +285,30 @@ export interface KnowledgeRef {
   evidence: string;
 }
 
+export type PartKind =
+  | "read" | "write" | "read_write" | "call" | "operator"
+  | "input" | "output" | "step" | "branch" | "loop"
+  | "definition" | "import" | "export" | "table" | "entry" | "context";
+
+export interface SemanticPart {
+  kind: PartKind;
+  text: string;
+  detail: string;
+  span: SourceSpan;
+}
+
+export interface PresentationDocument {
+  version: 1;
+  role: TokenRole | null;
+  kind: BlockKind | null;
+  parts: SemanticPart[];
+  example: string | null;
+  uncertainties: string[];
+  truncated: boolean;
+}
+
 export interface LearningExplanation {
+  presentation?: PresentationDocument;
   scale: Scale;
   anchor: LearningAnchor;
   depth: number;

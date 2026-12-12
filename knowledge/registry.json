@@ -117,8 +117,8 @@
         "zh": "参数"
       },
       "description": {
-        "en": "A parameter names an input accepted by a function. An argument is the expression supplied at a particular call.",
-        "zh": "形参命名函数接收的输入；实参是某次调用传入的表达式。"
+        "en": "A parameter names an input to a function. An argument is what the caller passes in.",
+        "zh": "参数是函数接收的输入。调用函数时传入的表达式叫实参。"
       },
       "terms": [
         "参数",
@@ -144,8 +144,8 @@
         "zh": "返回值"
       },
       "description": {
-        "en": "A return statement can end a function and provide a result. A missing explicit return has language-specific meaning.",
-        "zh": "返回语句可以结束函数并提供结果。没有显式返回语句时的行为取决于语言。"
+        "en": "A return statement exits the current function and can give a result back to its caller. The result is called the return value.",
+        "zh": "返回语句用于退出当前函数。交还给调用方的结果称为返回值。"
       },
       "terms": [
         "return",
@@ -491,8 +491,8 @@
         "zh": "依赖"
       },
       "description": {
-        "en": "A dependency records that one element relies on another. An edge's kind and direction explain what kind of reliance was observed or inferred.",
-        "zh": "依赖记录一个元素对另一个元素的依靠。边的类型与方向说明依靠关系的观察或推断方式。"
+        "en": "A dependency is another module or object that this code needs. An import can show the direction of that relationship.",
+        "zh": "依赖是这段代码需要使用的其他模块或对象。导入语句能帮助判断依赖方向。"
       },
       "terms": [
         "依赖",
@@ -1053,8 +1053,8 @@
         "zh": "复合赋值"
       },
       "description": {
-        "en": "An assignment that combines an operator with the current value, such as incrementing a variable. The read and write occur in one syntax form.",
-        "zh": "把运算符与当前值结合的赋值，例如自增。读取与写入发生在同一语法形式中。"
+        "en": "A compound assignment such as += combines an operation with a possible update of its target. Behavior depends on the operator, language and operand types.",
+        "zh": "复合赋值（如 +=）把运算和更新目标写在一起。具体行为取决于运算符、语言和操作数类型。"
       },
       "terms": [
         "compound assignment",
@@ -1520,8 +1520,8 @@
         "zh": "数据流"
       },
       "description": {
-        "en": "The visible movement of values between reads, writes and calls. This engine provides a bounded local view, not full alias or interprocedural analysis.",
-        "zh": "读取、写入与调用之间可见的值流动。本引擎提供有界局部视图，不做完整别名或过程间分析。"
+        "en": "Data flow describes where values come from and how they move between reads, writes and calls.",
+        "zh": "数据流描述值从哪里来、传到哪里，以及在哪里被读取或写入。"
       },
       "terms": [
         "data flow",
@@ -1536,6 +1536,54 @@
         "author": "Glyphibe contributors",
         "license": "MPL-2.0",
         "redistribution": "original",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "reference",
+      "label": {
+        "en": "Reference",
+        "zh": "引用"
+      },
+      "description": {
+        "en": "A place in the source that points to a declaration or object. Two names with the same spelling can point to different declarations.",
+        "zh": "引用是源码中指向某个声明或对象的位置。拼写相同的名称也可能指向不同的声明。"
+      },
+      "terms": [
+        "reference",
+        "引用"
+      ],
+      "prerequisites": [
+        "scope"
+      ],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "Original text may be redistributed under MPL-2.0; reference pages are linked only and are not included.",
+        "original": true,
+        "references": []
+      }
+    },
+    {
+      "id": "config-field",
+      "label": {
+        "en": "Configuration field",
+        "zh": "配置字段"
+      },
+      "description": {
+        "en": "A key identifies a value within a table. The program reading that table decides what the value means.",
+        "zh": "键用于在配置表中找到对应的值。如何使用这个值由读取配置的程序决定。"
+      },
+      "terms": [
+        "configuration field",
+        "配置字段"
+      ],
+      "prerequisites": [],
+      "attribution": {
+        "author": "Glyphibe contributors",
+        "license": "MPL-2.0",
+        "redistribution": "Original text may be redistributed under MPL-2.0; reference pages are linked only and are not included.",
         "original": true,
         "references": []
       }

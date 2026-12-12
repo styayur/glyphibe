@@ -140,6 +140,12 @@ impl Registry {
     }
 }
 
+/// Immutable original entries shared across repeated browsing queries.
+pub fn bundled() -> &'static Registry {
+    static KNOWLEDGE: std::sync::OnceLock<Registry> = std::sync::OnceLock::new();
+    KNOWLEDGE.get_or_init(registry)
+}
+
 pub fn registry() -> Registry {
     serde_json::from_str(include_str!("../../../knowledge/registry.json"))
         .expect("bundled knowledge registry is validated by tests")

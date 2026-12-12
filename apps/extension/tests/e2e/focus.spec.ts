@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { expect, selectToken, test } from "./fixtures";
+import { openRange, explore, information, expect, selectToken, test } from "./fixtures";
 import { installProbe } from "./probe";
 
 const url = "https://github.com/example/focus/blob/abcd/src/main.py";
@@ -30,15 +30,24 @@ test("opens only a learning session, invalidates stale text and keeps learning a
   await expect(panel.locator(".lead").first()).toBeVisible();
   await expect(panel.locator(".meta-row")).toContainText("main.py:2");
   expect(await methods()).not.toContain("session/new");
+  await openRange(panel);
   await analyze.click();
+  await expect.poll(async () => (await methods()).filter((m) => m === "learning/range").length).toBe(2);
+  await information(panel);
   await expect(panel.getByText("Range cache hit", { exact: true })).toBeVisible();
+  await information(panel);
   await page.locator(".react-file-line").nth(1).evaluate((row) => { row.textContent = "    return value + 4"; });
   await expect(panel.locator(".object-head")).toHaveCount(0);
+  await openRange(panel);
   await analyze.click();
+  await expect(panel.locator(".lead")).toBeVisible();
+  await information(panel);
   await expect(panel.getByText("New range analysis", { exact: true })).toBeVisible();
+  await information(panel);
   await context.setOffline(true);
-  await panel.getByRole("button", { name: /Analyze the whole repository/i }).click();
+  await explore(panel, "repository");
   await expect(panel.locator(".error-panel")).toContainText("could not be reached");
+  await openRange(panel);
   await start.fill("4"); await end.fill("4"); await analyze.click();
   await expect(panel.locator(".meta-row")).toContainText("main.py:4");
   await page.goto("about:blank");
@@ -56,6 +65,7 @@ test("new anchors supersede the previous selection while preserving native page 
   await expect(panel.locator(".meta-row")).toContainText("main.py:2");
   await page.evaluate(() => { location.hash = "L1"; location.hash = "L4"; });
   await expect(panel.locator(".meta-row")).toContainText("main.py:4");
+  await openRange(panel);
   await expect(panel.getByRole("spinbutton", { name: "Start line" })).toHaveValue("4");
   expect(await panel.evaluate(() => window.focusProbe.events.map((e) => e.method))).not.toContain("session/finish");
 });
