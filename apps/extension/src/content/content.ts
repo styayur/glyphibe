@@ -163,7 +163,7 @@ function codeLineElements(): HTMLElement[] {
 }
 
 function numberLineElements(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>(".react-line-numbers [data-line-number]"));
+  return Array.from(document.querySelectorAll<HTMLElement>(".react-line-numbers [data-line-number], .react-line-numbers-no-virtualization [data-line-number]"));
 }
 
 /**
@@ -175,19 +175,20 @@ function codeRows(): CodeRow[] {
   const numbers = numberLineElements();
   return codeLineElements().map((code, index) => {
     const numberElement = numbers[index] ?? null;
-    const raw = code.dataset.lineNumber ?? numberElement?.dataset.lineNumber;
-    const parsed = Number(raw);
+    const labels = [code.dataset.lineNumber, /^LC(\d+)$/.exec(code.id)?.[1], numberElement?.dataset.lineNumber]
+      .filter((value): value is string => value !== undefined);
+    const parsed = Number(labels[0]);
     return {
       code,
       numberElement,
-      number: Number.isFinite(parsed) && parsed > 0 ? parsed : index + 1,
+      number: Number.isSafeInteger(parsed) && parsed > 0 && labels.every((label) => Number(label) === parsed) ? parsed : 0,
     };
   });
 }
 
 function isCodeContainer(node: Node | null): boolean {
   return Boolean(
-    (node instanceof Element ? node : node?.parentElement)?.closest(".react-code-lines, .react-line-numbers, .blob-code"),
+    (node instanceof Element ? node : node?.parentElement)?.closest(".react-code-lines, .react-line-numbers, .react-line-numbers-no-virtualization, .blob-code"),
   );
 }
 
@@ -215,7 +216,7 @@ export function readCodeLines(): { text: string; partial: boolean } {
     const gapAfterPrefix = rows.some((row) => row.number > last);
     const unsorted = rows.some((row, index) => index > 0 && row.number <= rows[index - 1].number);
     const partial =
-      gapAfterPrefix || duplicate || unsorted || (numbers.length > 0 && numbers.length !== rows.length);
+      gapAfterPrefix || duplicate || unsorted || byLine.has(0) || (numbers.length > 0 && numbers.length !== rows.length);
     const lines: string[] = [];
     for (let line = 1; line <= last; line += 1) lines.push(byLine.get(line) ?? "");
     return { text: lines.join("\n"), partial };
@@ -274,7 +275,7 @@ export function selectionInfo(range: Range): SelectionInfo | null {
   const rows = codeRows();
   const startRow = rowAtNode(rows, range.startContainer);
   const endRow = rowAtNode(rows, range.endContainer);
-  if (!startRow || !endRow) return null;
+  if (!startRow?.number || !endRow?.number) return null;
   const first = startRow;
   const last = endRow;
   const startLine = Math.min(first.number, last.number);
@@ -294,7 +295,51 @@ export function selectionInfo(range: Range): SelectionInfo | null {
   };
 }
 
-function selectedLines(): SelectionInfo | null {
+const SOURCE_TEXTAREA = "textarea#read-only-cursor-text-area[data-testid='read-only-cursor-text-area'][aria-readonly='true']";
+
+function splitsSurrogatePair(text: string, offset: number): boolean {
+  const left = text.charCodeAt(offset - 1);
+  const right = text.charCodeAt(offset);
+  return left >= 0xd800 && left <= 0xdbff && right >= 0xdc00 && right <= 0xdfff;
+}
+
+export function textareaSelection(
+  input: HTMLTextAreaElement, source: string, partial: boolean,
+): SelectionInfo | null {
+  if (!input.matches(SOURCE_TEXTAREA) || !source) return null;
+  const viewer = input.closest("#highlighted-line-menu-positioner");
+  const code = document.querySelector(".react-code-lines");
+  if (!viewer || !code || !viewer.contains(code) || document.querySelectorAll(SOURCE_TEXTAREA).length !== 1) return null;
+  const start = input.selectionStart;
+  const end = input.selectionEnd;
+  if (start >= end) return null;
+
+  // Textarea indexes count UTF-16 code units after browser newline normalization.
+  // readCodeLines supplies only the contiguous prefix beginning on physical line 1.
+  const observed = source.replace(/\r\n/g, "\n");
+  const value = input.value;
+  if (end > observed.length || splitsSurrogatePair(value, start) || splitsSurrogatePair(value, end)) return null;
+  if (value !== observed && value !== observed + "\n" && !(partial && value.startsWith(observed + "\n"))) return null;
+
+  let line = 1, lineStart = 0;
+  function position(offset: number) {
+    for (let lf = value.indexOf("\n", lineStart); lf >= 0 && lf < offset; lf = value.indexOf("\n", lineStart)) {
+      lineStart = lf + 1;
+      line++;
+    }
+    return { line, column: offset - lineStart };
+  }
+  const first = position(start);
+  const last = position(end);
+  return { startLine: first.line, endLine: last.line, startColumn: first.column, endColumn: last.column,
+    text: value.slice(start, Math.min(end, start + 20_000)) };
+}
+
+function selectedLines(source: string, partial: boolean): SelectionInfo | null {
+  const active = document.activeElement;
+  if (active instanceof HTMLTextAreaElement && active.matches(SOURCE_TEXTAREA)) {
+    return textareaSelection(active, source, partial);
+  }
   const selection = window.getSelection();
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
   try {
@@ -333,7 +378,8 @@ function buildContext(): PageSnapshot | null {
   }
   const code = parsed.kind === "file" && state.rendered ? state.rendered.code : { text: "", partial: false };
   const source = code.text.length ? code.text : null;
-  const selection = parsed.kind === "file" ? selectedLines() : null;
+  const partial = code.partial || Boolean(embedded?.blob?.truncated);
+  const selection = parsed.kind === "file" ? selectedLines(code.text, partial) : null;
   const anchor = parsed.kind === "file" ? lineAnchor() : null;
   const context: GitHubContext = {
     kind: parsed.kind,
@@ -349,7 +395,7 @@ function buildContext(): PageSnapshot | null {
     selectionKind: selection ? "selection" : anchor ? "anchor" : null,
     url: location.href,
     source,
-    sourcePartial: code.partial || Boolean(embedded?.blob?.truncated),
+    sourcePartial: partial,
     language: languageFor(parsed.kind === "file" ? path : null, embedded?.blob?.language ?? null),
     signedIn: null,
     privateView: meta ? Boolean(meta.private) : null,
@@ -401,17 +447,20 @@ function scheduleReport(delay = 120): void {
 function installNavigationWatch(): void {
   if (state.listenerInstalled) return;
   state.listenerInstalled = true;
-  document.addEventListener("selectionchange", () => {
+  function selectionChanged() {
     state.snapshot = null;
-    // Dragging a selection emits many events; coalesce full-source reports.
     scheduleReport();
-  });
+  }
+  document.addEventListener("selectionchange", selectionChanged, true);
+  document.addEventListener("select", (event) => {
+    if (event.target instanceof HTMLTextAreaElement && event.target.matches(SOURCE_TEXTAREA)) selectionChanged();
+  }, true);
   new MutationObserver((records) => {
     onUrlChanged();
     const changedCode = records.some((record) => isCodeContainer(record.target) ||
       [...record.addedNodes, ...record.removedNodes].some((node) => node instanceof Element &&
-        (node.matches(".react-code-lines, .blob-code, .react-line-numbers") ||
-         node.querySelector(".react-code-lines, .blob-code, .react-line-numbers"))));
+        (node.matches(".react-code-lines, .blob-code, .react-line-numbers, .react-line-numbers-no-virtualization") ||
+         node.querySelector(".react-code-lines, .blob-code, .react-line-numbers, .react-line-numbers-no-virtualization"))));
     if (changedCode) {
       state.rendered = null;
       embeddedCache = null;

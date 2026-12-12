@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
 import { observedPrefixEnd } from "../src/panel/learning-source";
-import { lineAnchor, readCodeLines, safeDecode, selectionInfo } from "../src/content/content";
+import { lineAnchor, readCodeLines, safeDecode, selectionInfo, textareaSelection } from "../src/content/content";
 
 function mount(rows: { line: number; text: string }[]) {
   document.body.innerHTML = `
@@ -70,6 +70,21 @@ describe("GitHub code-line adapter", () => {
     expect(readCodeLines()).toEqual({ text: "", partial: true });
   });
 
+  it("uses the real nonvirtualized gutter and LC ids on later render windows", () => {
+    mount([{ line: 400, text: "late" }]);
+    const gutter = document.querySelector(".react-line-numbers")!;
+    gutter.className = "react-line-numbers-no-virtualization";
+    expect(readCodeLines()).toEqual({ text: "", partial: true });
+    const row = document.querySelector(".react-file-line")!;
+    row.id = "LC400";
+    gutter.remove();
+    expect(readCodeLines()).toEqual({ text: "", partial: true });
+    row.id = "LC1";
+    expect(readCodeLines()).toEqual({ text: "late", partial: false });
+    document.body.append(gutter);
+    expect(readCodeLines()).toEqual({ text: "", partial: true });
+  });
+
   it("uses the kernel line count for a partial prefix ending in a blank row", () => {
     mount([{ line: 1, text: "one" }, { line: 2, text: "" }, { line: 4, text: "omitted" }]);
     const source = readCodeLines();
@@ -130,5 +145,62 @@ describe("GitHub code-line adapter", () => {
     expect(info?.text).toHaveLength(20_000);
     expect(info?.startColumn).toBe(0);
     expect(info?.endColumn).toBe(30_000);
+  });
+});
+
+describe("GitHub source textarea", () => {
+  function overlay(source: string) {
+    document.body.innerHTML = '<div id="highlighted-line-menu-positioner"><div class="react-code-lines"></div><textarea id="read-only-cursor-text-area" data-testid="read-only-cursor-text-area" aria-readonly="true"></textarea></div>';
+    const area = document.querySelector("textarea")!;
+    area.value = source;
+    area.focus();
+    return area;
+  }
+
+  it("maps backwards UTF-16 selections across CRLF, blank lines and emoji", () => {
+    const source = "a😀b\r\n\r\n中文value";
+    const area = overlay(source);
+    area.setSelectionRange(1, 8, "backward");
+    expect(textareaSelection(area, source, false)).toEqual({ startLine: 1, startColumn: 1,
+      endLine: 3, endColumn: 2, text: "😀b\n\n中文" });
+    area.setSelectionRange(2, 3);
+    expect(textareaSelection(area, source, false)).toBeNull();
+    area.setSelectionRange(3, 3);
+    expect(textareaSelection(area, source, false)).toBeNull();
+  });
+
+  it("accepts only bytes covered by the observed source prefix", () => {
+    const area = overlay("first\nsecond\nlast");
+    area.setSelectionRange(6, 12);
+    expect(textareaSelection(area, "first\nsecond", true)?.text).toBe("second");
+    expect(textareaSelection(area, "first\nsecond", false)).toBeNull();
+    expect(textareaSelection(area, "first\ndiffer", true)).toBeNull();
+    area.setSelectionRange(13, 17);
+    expect(textareaSelection(area, "first\nsecond", true)).toBeNull();
+    expect(textareaSelection(area, "", true)).toBeNull();
+    area.value = "first\n";
+    area.setSelectionRange(0, 5);
+    expect(textareaSelection(area, "first", false)?.text).toBe("first");
+    area.setSelectionRange(0, 6);
+    expect(textareaSelection(area, "first", false)).toBeNull();
+  });
+
+  it("rejects unbound, unmarked and duplicate input controls", () => {
+    const area = overlay("hello");
+    area.setSelectionRange(0, 5);
+    const other = document.createElement("textarea");
+    other.value = area.value;
+    document.body.append(other);
+    other.setSelectionRange(0, 5);
+    expect(textareaSelection(other, "hello", false)).toBeNull();
+    area.setAttribute("aria-readonly", "false");
+    expect(textareaSelection(area, "hello", false)).toBeNull();
+    area.setAttribute("aria-readonly", "true");
+    const duplicate = area.cloneNode(true) as HTMLTextAreaElement;
+    area.parentElement!.append(duplicate);
+    expect(textareaSelection(area, "hello", false)).toBeNull();
+    duplicate.remove();
+    document.body.append(area);
+    expect(textareaSelection(area, "hello", false)).toBeNull();
   });
 });

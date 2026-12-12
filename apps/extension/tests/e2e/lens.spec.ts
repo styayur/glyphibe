@@ -67,6 +67,44 @@ test("explains a selected function, retargets, and exposes structure, trace and 
   await panel.locator(".learn input.search").fill("recursion");
 });
 
+test("a real double-click in the GitHub source overlay supersedes the URL range", async ({ context, extensionId }) => {
+  const page = await context.newPage();
+  await page.goto(BLOB_URL + "#L4-L7", { waitUntil: "domcontentloaded" });
+  const panel = await openPanel(context, extensionId);
+  const scope = panel.getByRole("combobox", { name: "Analysis scope" });
+  await expect(scope).toHaveValue("line_range");
+  await expect(panel.getByRole("spinbutton", { name: "Start line" })).toHaveValue("4");
+  await page.bringToFront();
+  const overlay = page.locator("textarea#read-only-cursor-text-area[data-testid='read-only-cursor-text-area'][aria-readonly='true']");
+  await expect(overlay).toHaveValue(/def indirect/);
+  const word = page.locator(".react-code-lines .react-file-line").nth(8);
+  await word.scrollIntoViewIfNeeded();
+  const hit = await word.evaluate((row) => {
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const start = node.textContent?.indexOf("indirect") ?? -1;
+      if (start < 0) continue;
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, start + "indirect".length);
+      const rect = range.getBoundingClientRect();
+      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+      return { x, y, target: document.elementFromPoint(x, y)?.id };
+    }
+    throw new Error("Fixture word is missing");
+  });
+  expect(hit.target).toBe("read-only-cursor-text-area");
+  await page.mouse.dblclick(hit.x, hit.y);
+  await expect.poll(() => overlay.evaluate((area: HTMLTextAreaElement) =>
+    area.value.slice(area.selectionStart, area.selectionEnd))).toBe("indirect");
+  await expect(scope).toHaveValue("selection");
+  await expect(panel.getByRole("spinbutton", { name: "Start line" })).toHaveValue("9");
+  await expect(panel.locator(".object-head h2")).toHaveText("indirect");
+  await expect(panel.getByRole("radio", { name: "Token", exact: true })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => overlay.evaluate((area: HTMLTextAreaElement) => area.selectionStart === area.selectionEnd)).toBe(true);
+});
+
 test("prefills a line range from a GitHub URL anchor", async ({ context, extensionId }) => {
   const page = await context.newPage();
   await page.goto(`${BLOB_URL}#L4-L7`, { waitUntil: "domcontentloaded" });

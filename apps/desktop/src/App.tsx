@@ -155,7 +155,7 @@ function OpenFileRange({ zh }: { zh: boolean }) {
       {result && <section aria-live="polite">
         <strong>{result.snapshot.path} · L{result.requested.start_line}–{result.requested.end_line}</strong>
         <p>{zh ? "有效范围" : "Effective lines"} {result.effective.map(span => `${span.start_line}–${span.end_line}`).join(", ")}</p>
-        <p>{result.coverage.complete ? (zh ? "覆盖完整" : "Complete coverage") : (zh ? "部分覆盖" : "Partial coverage")} · {result.coverage.analyzed_statements} {zh ? "条语句" : "statements"}</p>
+        <p>{result.coverage.complete ? (zh ? "覆盖完整" : "Complete coverage") : (zh ? "部分覆盖" : "Partial coverage")} · {result.coverage.analyzed_statements} {zh ? "条语句" : result.coverage.analyzed_statements === 1 ? "statement" : "statements"}</p>
         <code>{result.tokens.slice(0, 40).map(token => token.text).join(" ")}</code>
         {result.coverage.notes.map(note => <p key={note}>{note}</p>)}
       </section>}
