@@ -141,9 +141,7 @@ impl SourceSnapshot {
         if self.schema_version != LEARNING_SCHEMA_VERSION {
             anyhow::bail!("unsupported learning schema version");
         }
-        if self.path.is_empty() || self.path.contains('\\') || self.path.contains(':') {
-            anyhow::bail!("snapshot path must be repository-relative");
-        }
+        crate::validate_source_path(&self.path)?;
         if self.content_hash.len() != 64 {
             anyhow::bail!("snapshot content hash must be sha-256");
         }

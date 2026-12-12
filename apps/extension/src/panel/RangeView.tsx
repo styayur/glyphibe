@@ -19,6 +19,7 @@ export function RangeView({ analysis, language, onReveal }: Props) {
       <div className="chips">
         <Chip tone="neutral">{analysis.scope.replaceAll("_", " ")}</Chip>
         <Chip tone="neutral">{analysis.profile.replaceAll("_", " ")}</Chip>
+        {analysis.cache_hit != null && <Chip>{analysis.cache_hit ? t.rangeHit : t.rangeMiss}</Chip>}
         <Chip tone={analysis.document_kind === "config_document" ? "warn" : "neutral"}>
           {analysis.document_kind === "config_document" ? t.configDocument : analysis.language}
         </Chip>

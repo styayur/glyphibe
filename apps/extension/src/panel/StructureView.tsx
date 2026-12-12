@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
+import { useEffect, useRef, useState } from "react";
+import type { KernelClient } from "./kernel-client";
 import type { GraphNode, GraphSummary } from "../shared/graph";
 import type { Language } from "../shared/i18n";
 import { messages } from "../shared/i18n";
@@ -12,13 +14,33 @@ export interface StructureViewProps {
   searching: boolean;
   query: string;
   onQuery: (value: string) => void;
-  onSelect: (id: string) => void;
+  kernel: KernelClient;
+  onSelect: (id: string, node: GraphNode) => void;
 }
 
 const objectKinds = new Set(["class", "function", "block", "statement", "expression"]);
 
-export function StructureView({ summary, currentPath, language, results, searching, query, onQuery, onSelect }: StructureViewProps) {
+export function StructureView({ summary, currentPath, language, results, searching, query, onQuery, onSelect, kernel }: StructureViewProps) {
   const t = messages[language];
+  const [page, setPage] = useState<{ items: GraphNode[]; nextCursor: string | null } | null>(null);
+  const [error, setError] = useState("");
+  const [loadingPage, setLoadingPage] = useState(false);
+  const pageSequence = useRef(0);
+  useEffect(() => {
+    setPage(null); setError(""); setLoadingPage(false);
+    return () => { pageSequence.current++; };
+  }, [summary]);
+  const loadPage = async (cursor: string | null = null) => {
+    const sequence = ++pageSequence.current;
+    setLoadingPage(true);
+    try {
+      const result = await kernel.call<{ items: GraphNode[]; nextCursor: string | null }>("graph/nodes_page", { cursor, limit: 80, maxBytes: 262144 });
+      if (sequence !== pageSequence.current) return;
+      setPage(result);
+      setError("");
+    } catch (err) { if (sequence === pageSequence.current) setError(err instanceof Error ? err.message : t.networkError); }
+    finally { if (sequence === pageSequence.current) setLoadingPage(false); }
+  };
   const nodes = Object.values(summary.nodes);
   const fileNodes = nodes
     .filter((node) => node.kind === "file")
@@ -31,7 +53,7 @@ export function StructureView({ summary, currentPath, language, results, searchi
 
   const renderNode = (node: GraphNode) => (
     <li key={node.id}>
-      <button type="button" className="row-button" onClick={() => onSelect(node.id)}>
+      <button type="button" className="row-button" onClick={() => onSelect(node.id, node)}>
         <span className={`node-kind kind-${node.kind}`}>{kindLabel(node.kind, language)}</span>
         <span className="row-label">{node.label}</span>
         {node.source && (
@@ -71,6 +93,12 @@ export function StructureView({ summary, currentPath, language, results, searchi
       <Section title={t.structureFiles} aside={<Chip>{fileNodes.length}</Chip>}>
         <ul className="rows scrolled">{fileNodes.slice(0, 500).map(renderNode)}</ul>
       </Section>
+      {(summary.coverage?.totalNodes ?? 0) > nodes.length && <Section title={t.allObjects}>
+        {page && <ul className="rows">{page.items.map(renderNode)}</ul>}
+        {(!page || page.nextCursor) && <button type="button" className="ghost" disabled={loadingPage}
+          onClick={() => void loadPage(page?.nextCursor ?? null)}>{t.nextPage}</button>}
+        {error && <p className="note">{error}</p>}
+      </Section>}
       {components.length > 0 && (
         <Section title={t.structureComponents} aside={<Chip>{components.length}</Chip>}>
           <ul className="rows">{components.slice(0, 60).map(renderNode)}</ul>

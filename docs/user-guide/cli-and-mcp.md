@@ -92,3 +92,14 @@ revision and Proposed provenance; they cannot replace static facts.
 CLI `proposals list` inspects suggestions. `proposals add SOURCE TARGET --label
 TEXT --rationale TEXT` stores a dependency-label suggestion. There is no automatic
 acceptance of Agent assertions as observed or verified evidence.
+
+## Reading a file before indexing
+
+Run `glyphibe --repo PROJECT learn src/main.rs --line 5 --end-line 8 --scale line --max-file-bytes 2097152`
+to return a range, anchor, explanation and capabilities. Line numbers are one-based. An explicit
+architecture scale uses the repository context. A TOML path selects the configuration reader.
+
+Launch `glyphibe --repo PROJECT mcp serve --source-only` for a read-only session without an index.
+Call `learning_range` with `path`, `start_line` and `end_line`. The result identifies the snapshot,
+requested lines, effective context and coverage. Set `enclosing_block` to request the enclosing block.
+Existing indexed sessions support the same tool. Source edits invalidate anchors returned by an earlier request.

@@ -6,8 +6,8 @@ evidence-bearing side panel: token, line and block learning, structure, trace an
 concept learning. The extension never sends source to a model or a third-party
 service.
 
-Source version **1.3.2**, manifest version 3, minimum Chrome 116. The release
-asset is `Glyphibe-1.3.2-chrome-extension.zip`; the zip has `manifest.json` at
+Source version **1.3.3**, manifest version 3, minimum Chrome 116. The release
+asset is `Glyphibe-1.3.3-chrome-extension.zip`; the zip has `manifest.json` at
 its root.
 
 ## Install from the release zip
@@ -15,9 +15,9 @@ its root.
 The package is not published in the Chrome Web Store. Install it as an
 unpacked developer-mode extension:
 
-1. Download `Glyphibe-1.3.2-chrome-extension.zip` and `SHA256SUMS` from
+1. Download `Glyphibe-1.3.3-chrome-extension.zip` and `SHA256SUMS` from
    [Releases](https://github.com/styayur/glyphibe/releases).
-2. Verify with `Get-FileHash .\Glyphibe-1.3.2-chrome-extension.zip -Algorithm SHA256`
+2. Verify with `Get-FileHash .\Glyphibe-1.3.3-chrome-extension.zip -Algorithm SHA256`
    and compare the full hash with the `SHA256SUMS` entry.
 3. Extract the zip to a folder you keep; do not delete it while the extension is
    loaded.
@@ -60,7 +60,7 @@ block, Current file and Repository projection, with Start/End line inputs,
 - A GitHub URL anchor such as `#L10` or `#L10-L20` prefills the range; columns in
   `#L10C3-L12C8` are read as well.
 - Invalid or out-of-file lines are rejected before any analysis. Opening a file
-  alone never starts repository-wide analysis.
+  alone opens the range input. Structure and Trace start a file graph on demand.
 - Results separate the requested range from named context. Each context row says
   why it exists (`enclosing_block`, `import_context`, `referenced_symbol`,
   `configuration_table`, …) and can be revealed in the page. `complete` means the
@@ -76,7 +76,7 @@ YAML are not supported and are reported as unsupported.
 
 ## Scope
 
-- **File** (default) analyzes the visible file. The content script reads the
+- **Range** is the default. Open a selection or enter lines to get a learning result. **File** explicitly requests the visible file graph. The content script reads the
   rendered source from the page, so this works offline and while the GitHub API
   quota is exhausted.
 - **Repository** fetches the recursive tree and supported files through the

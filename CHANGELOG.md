@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.3 — Focus
+
+- Open a source snapshot, select code or enter lines and read the explanation before requesting a graph. Structure and Trace request graph context when opened.
+- Focused source analysis reuses the syntax tree and extracts semantic objects for the requested range and evidenced context. Unproven bindings stay unresolved.
+- Repository graph checkpoints and bounded queries expose partial results and coverage while indexing.
+- CLI learning accepts explicit file-byte budgets. MCP adds an inclusive line-range tool and a source-only stdio mode. Desktop can open a file range from its welcome screen.
+
+See the [acceptance record](docs/development/v1.3.3-acceptance.md) for measurements and gate status.
+
 ## 1.3.2 — Performance
 
 Publication status and approved downloadable assets are recorded in GitHub

@@ -1,6 +1,6 @@
 [package]
 name = "glyphibe-desktop"
-version = "1.3.2"
+version = "1.3.3"
 edition = "2024"
 license = "MPL-2.0"
 publish = false
@@ -10,6 +10,7 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+glyphibe-learning = { path = "../../../crates/glyphibe-learning" }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }

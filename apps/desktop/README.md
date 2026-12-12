@@ -70,6 +70,6 @@ The native source-read regression uses real Tree-sitter analysis and incremental
 
 ## Permissions and distribution
 
-The Tauri capability grants event listen/unlisten, title-bar dragging and seven explicit application commands. The frontend has no shell, unrestricted filesystem or network plugin capability. Graph labels remain text; 3D HTML tooltip content is escaped. Graph imports validate enum values, bounded text, source spans and edge endpoints before rendering.
+The Tauri capability grants event listen/unlisten, title-bar dragging and eight explicit application commands. The range reader opens a native file picker and the webview supplies only line numbers. The frontend has no shell, unrestricted filesystem or network plugin capability. Graph labels remain text; 3D HTML tooltip content is escaped. Graph imports validate enum values, bounded text, source spans and edge endpoints before rendering.
 
 The Windows bundle includes the MPL-2.0 license, third-party notices and unchanged upstream license texts under `licenses/`. Bundle source paths are mapped to a stable installed layout. The original vector icon and its Windows regeneration script are in `src-tauri/icons/` and `scripts/generate-icon.ps1`.
