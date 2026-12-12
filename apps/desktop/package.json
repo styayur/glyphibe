@@ -6,13 +6,13 @@
   "overrides": {
     "cross-spawn": "7.1.2",
     "@eslint/config-array": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.12"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.12"
     },
     "eslint": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.12"
     }
   },
   "scripts": {
