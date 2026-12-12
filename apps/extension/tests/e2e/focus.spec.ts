@@ -93,7 +93,7 @@ test("private API results stay with the credential generation that fetched them"
     const target = { kind: "file", owner: "sample", repo: "private", commit: revision, path: "a.py", language: "python",
       url: "https://github.com/sample/private/blob/main/a.py", source: null, privateView: true };
     const auth = await send({ type: "auth/set", token: "fixture-account-A" });
-    await send({ type: "settings/persistentCache", enabled: true });
+    const enabled = await send({ type: "settings/persistentCache", enabled: true });
     const fetched = await send({ type: "source/fetch", scope: "file", context: target });
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("value = 1"));
     const identity = { owner: "sample", repo: "private", revision, scope: "file", path: "a.py",
@@ -101,13 +101,25 @@ test("private API results stay with the credential generation that fetched them"
     const save = { type: "cache/put", identity, visibility: "private", value: { bundle: fetched.data } };
     const put = await send(save);
     const hit = await send({ type: "cache/get", identity });
-    await send({ type: "auth/set", token: "fixture-account-B" });
+    const next = await send({ type: "auth/set", token: "fixture-account-B" });
     const stale = await send(save);
     const isolated = await send({ type: "cache/get", identity });
-    await send({ type: "auth/clear" });
-    return { auth: auth.ok, fetched: fetched.ok, put: put.ok, firstRead: !!hit.data?.value, stale: stale.ok, secondRead: !!isolated.data?.value };
+    const cleared = await send({ type: "auth/clear" });
+    const generation = auth.data?.status?.sourceGeneration;
+    return {
+      auth: auth.ok, enabled: enabled.ok && enabled.data?.settings?.persistentCache, fetched: fetched.ok,
+      sameGeneration: !!generation && fetched.data?.sourceGeneration === generation,
+      put: put.ok, putError: put.error?.code ?? null, firstRead: hit.ok && !!hit.data?.value,
+      rotated: next.ok && next.data?.status?.sourceGeneration !== generation,
+      stale: stale.ok, staleError: stale.error?.message, isolated: isolated.ok,
+      secondRead: !!isolated.data?.value, cleared: cleared.ok && !cleared.data?.status?.tokenSession,
+    };
   });
-  expect(result).toEqual({ auth: true, fetched: true, put: true, firstRead: true, stale: false, secondRead: false });
+  expect(result).toEqual({
+    auth: true, enabled: true, fetched: true, sameGeneration: true, put: true, putError: null,
+    firstRead: true, rotated: true, stale: false, staleError: "Source authorization changed",
+    isolated: true, secondRead: false, cleared: true,
+  });
 });
 
 test("reads the declared relative source only after explicit expansion", async ({ context, extensionId }) => {
@@ -150,4 +162,20 @@ test("reads the declared relative source only after explicit expansion", async (
   await open.click();
   await expect.poll(reads).toEqual([`/example/focus/${revision}/src/helper.ts`]);
   await expect.poll(() => context.pages().some((tab) => tab.url().includes("/src/helper.ts"))).toBe(true);
+});
+
+test("a failed local session is visible without starting analysis", async ({ context, extensionId }) => {
+  await context.serviceWorkers()[0].evaluate(() => chrome.storage.local.set({ language: "zh" }));
+  const panel = await context.newPage();
+  await installProbe(panel);
+  await panel.addInitScript(() => {
+    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = ((message: { type: string }) => message.type === "auth/status"
+      ? Promise.resolve({ ok: false, error: { code: "internal", message: "Session initialization failed" } })
+      : send(message)) as typeof chrome.runtime.sendMessage;
+  });
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await expect(panel.getByRole("alert")).toContainText("无法启动本地会话");
+  await expect(panel.getByRole("alert")).toBeInViewport();
+  expect(await panel.evaluate(() => window.focusProbe.peakWorkers)).toBe(0);
 });

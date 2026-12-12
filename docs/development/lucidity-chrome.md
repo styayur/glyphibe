@@ -131,9 +131,9 @@ After opening the file graph, the driver started repository analysis. It moved t
 
 The seventh ZIP had SHA-256 `b91675c6c6778c7298f049bbd037b837896d8e7f6a09aeaae53466f1c01ef6ac`. The worker script, panel script and third-party notices changed from the fifth ZIP. The WASM was byte-identical. A fresh profile installed 1.3.4 through the same native picker. The pinned toolbar action opened a 360 × 855 native panel.
 
-[Full browser window](../images/lucidity/window.png) · [Token](../images/lucidity/token.png) · [Block](../images/lucidity/block.png) · [Return](../images/lucidity/return.png) · [Calculation](../images/lucidity/calculation.png) · [TOML in Chinese](../images/lucidity/toml.png) · [TOML in English](../images/lucidity/toml-en.png)
+[Full browser window](../images/lucidity/rc7-window.png) · [Token](../images/lucidity/token.png) · [Block](../images/lucidity/block.png) · [Return](../images/lucidity/return.png) · [Calculation](../images/lucidity/calculation.png) · [TOML in Chinese](../images/lucidity/toml.png) · [TOML in English](../images/lucidity/toml-en.png)
 
-The seven README images match this run by SHA-256. The full window changed at 64 pixels along the rounded panel and window edges. All five scale PNGs, the L6 and L34 images, both TOML languages and the outline matched the fifth candidate byte for byte. The outline still identified the selected field at L3 among twelve entries in three tables.
+The full window changed at 64 pixels along the rounded panel and window edges. All five scale PNGs, the L6 and L34 images, both TOML languages and the outline matched the fifth candidate byte for byte. The outline still identified the selected field at L3 among twelve entries in three tables.
 
 | Action | Result |
 | --- | --- |
@@ -141,5 +141,11 @@ The seven README images match this run by SHA-256. The full window changed at 64
 | Choose Mechanism, close and select `calculate` | The toolbar closed the panel and the worker reported zero panel contexts. [Reopening](../images/lucidity/rc7-reopen.png) showed the new L4 selection with Mechanism, English and light appearance preserved. |
 | Click the GitHub directory breadcrumb, then use Back, Forward and Turbo | The document marker survived all four navigations. The header followed the directory and file paths. A new double-click produced the L4 explanation. |
 | Open the graph and start repository analysis | Cancel kept the same bounds as the fifth candidate through 1 / 1 and 3 / 424. One click at its original center [stopped indexing](../images/lucidity/rc7-cancel.png). Selecting `factorial` brought up L26. |
+
+## Lucidity ninth candidate · VERIFIED_LOCALLY
+
+The ninth ZIP had SHA-256 `ef9b3093042375c4af85c178ab9c5f4553e6ab3921e776707c60a04e63a3ca5d`. Only the background and panel scripts changed from the seventh candidate. A fresh native install opened the [reader at L4](../images/lucidity/window.png) on double-click. Settings reported anonymous access, both public cache entries and all six Python capabilities. The first read, settings and reopen showed no session alert. Reopening preserved English, light appearance and Mechanism. Cancel worked at its original position after 3 of 424 files, and the next selection showed `factorial` on L26.
+
+The seven README PNGs match this run by SHA-256. All five scale views, L6, L34, both TOML languages, the TOML outline, settings, reopen and cancellation matched the seventh candidate panel images byte for byte. The native run exercised normal anonymous startup. The [separate automated tests](../../apps/extension/tests/e2e/focus.spec.ts) cover simulated session failures.
 
 **NOT_EXECUTED** in this exercise were clipboard transfer, private accounts, a live exhausted quota and Chrome Web Store publication. **NOT_VERIFIED** are full WCAG conformance, other hardware or operating systems, and learning outcomes.

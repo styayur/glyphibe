@@ -122,6 +122,7 @@ export function App() {
   const [conceptQuery, setConceptQuery] = useState("");
   const [conceptResults, setConceptResults] = useState<ConceptRecord[]>([]);
   const [learningPath, setLearningPath] = useState<{ path: string[]; concepts: ConceptRecord[] }>({ path: [], concepts: [] });
+  const [sessionFailed, setSessionFailed] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [version, setVersion] = useState("");
@@ -440,7 +441,8 @@ export function App() {
         setCache(event.entries);
       }
     });
-    void request<{ status: AuthStatus }>({ type: "auth/status" }).then(({ status }) => setAuth(status)).catch(() => {});
+    void request<{ status: AuthStatus }>({ type: "auth/status" })
+      .then(({ status }) => setAuth(status)).catch(() => setSessionFailed(true));
     void request<{ context: GitHubContext | null }>({ type: "context/request" })
       .then(({ context: current }) => { if (!receivedContext) setContext(current); })
       .catch(() => {});
@@ -855,6 +857,7 @@ export function App() {
         </button>
       </header>
 
+      {sessionFailed && !auth && <p role="alert" className="error-panel">{t.sessionFailed}</p>}
       {settingsOpen ? (
         <Settings auth={auth} cache={cache} language={language} version={version} busy={authBusy}
           error={authError} onLanguage={changeLanguage} onToken={saveToken} onClearToken={clearToken}

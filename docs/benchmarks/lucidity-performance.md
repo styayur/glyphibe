@@ -1,6 +1,6 @@
 # Paired reading measurements
 
-[Final 90 pairs](#final-comparison) · [Installed Chrome](../development/lucidity-chrome.md) · [Reading tasks](lucidity-readability.md)
+[Final comparison](#final-comparison) · [Reader comparison](#reader-comparison) · [Installed Chrome](../development/lucidity-chrome.md) · [Reading tasks](lucidity-readability.md)
 
 The [Playwright harness](../../apps/extension/tests/e2e/paired.spec.ts) loads two independently unpacked archives with separate profiles. Playwright Chromium 159.0.8154.6 runs side-panel documents in tabs on Windows x64. [Native Chrome](../development/lucidity-chrome.md) is assessed separately.
 
@@ -74,9 +74,9 @@ The [live GitHub panel series](lucidity-performance-rc4.json) measured 30 fresh 
 
 This triggered a further investigation. The pooled p95 rose 25.0% for the first explanation and 22.7% for the first range. Median range time was 23.4 ms for each. In run A, the two slowest candidate first paints were 1646.6 and 403.3 ms. The session was ready at 1497.0 and 322.2 ms respectively. Range work took 30.3 and 41.7 ms. In run B, the first paint p95 fell 13.3%. The reader still requested the entire settings cache list on opening and waited for visible source retrieval before starting the learning worker. We deferred the list to Settings and began loading the local module in the existing learning worker while hashing and retrieving visible source. The source payload still requires a generation check. No graph or second learning worker was added.
 
-## Final comparison
+## Reader comparison
 
-**VERIFIED_LOCALLY** on Windows. [Run A](lucidity-rc7a.json), [Run B](lucidity-rc7b.json) and [Run C](lucidity-rc7c.json) are consecutive 30-pair repetitions with fresh profiles. The final local archive SHA-256 is `b91675c6c6778c7298f049bbd037b837896d8e7f6a09aeaae53466f1c01ef6ac`. The official [Focus archive](https://github.com/styayur/glyphibe/releases/download/v1.3.3/Glyphibe-1.3.3-chrome-extension.zip) SHA-256 is `bcb9b6c84e45c63f9b5868e0d9c3bea0a89484811d946c681958c8bd96c129c1`. Each raw record identifies both packaged kernels.
+**VERIFIED_LOCALLY** on Windows. [Run A](lucidity-rc7a.json), [Run B](lucidity-rc7b.json) and [Run C](lucidity-rc7c.json) are consecutive 30-pair repetitions with fresh profiles. The seventh local archive SHA-256 is `b91675c6c6778c7298f049bbd037b837896d8e7f6a09aeaae53466f1c01ef6ac`. The official [Focus archive](https://github.com/styayur/glyphibe/releases/download/v1.3.3/Glyphibe-1.3.3-chrome-extension.zip) SHA-256 is `bcb9b6c84e45c63f9b5868e0d9c3bea0a89484811d946c681958c8bd96c129c1`. Each raw record identifies both packaged kernels.
 
 The first five numeric columns use all 90 observations per version (p50 rank 45 and p95 rank 86). Each of the last three columns is the within-run p95 change. Timing units are milliseconds. Delays in earlier iterations prompted changes and remain documented above. Each comparison is between matched inputs within a series. Do not compare absolute times across different series or attribute all differences to the code changes.
 
@@ -111,3 +111,77 @@ The seventh package also completed the [20,000-line soak](lucidity-residency-rc7
 ### Reproduce
 
 Install the extension development dependencies and Playwright Chromium. Extract the two unmodified archives into separate directories. Set `GLYPHIBE_FOCUS` and `GLYPHIBE_LUCIDITY` to those directories. Point `GLYPHIBE_CALLIGRA` at the raw [pinned TOML](https://github.com/styayur/calligra/blob/583590dd6e3c2ca010de9d54a616dae46b917a55/.codeforge.toml). The harness verifies its bytes. Run `npm run test:e2e --prefix apps/extension -- paired.spec.ts --output <new-directory>` three times with distinct output locations. Keep every pair in each generated `pairs.json`.
+
+## After the worker startup fix
+
+An [extension test in CI](https://github.com/styayur/glyphibe/actions/runs/48954636108/job/150569628998) exposed an ordering problem between restoring a credential and accepting a new one. The eighth ZIP `a59eb34b13768a008fe87b51ab28df0f09f31b87da83248fde10a260b902a285` waits for restoration and any required purge before using account-scoped state. [Run A](lucidity-rc8a.json), [Run B](lucidity-rc8b.json) and [Run C](lucidity-rc8c.json) repeated the 90-pair sequence.
+
+| Task | Focus p50 | Lucidity p50 | Focus p95 | Lucidity p95 | p95 change | Run A | Run B | Run C |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Panel to Python explanation | 111.0 | 106.5 | 130.9 | 124.5 | -4.9% | -7.5% | -5.3% | -3.3% |
+| Next token | 160.5 | 158.5 | 168.7 | 164.1 | -2.7% | -5.3% | -0.4% | -1.8% |
+| Token → Line | 22.8 | 23.1 | 26.8 | 29.8 | +11.2% | +19.2% | +1.7% | +24.6% |
+| Line → Block | 22.8 | 23.1 | 30.5 | 30.1 | -1.3% | -3.0% | -3.6% | -1.0% |
+| Both scale transitions | 45.5 | 46.1 | 53.7 | 53.3 | -0.7% | +0.6% | -1.7% | -0.2% |
+| D1 → D3 | 23.0 | 22.7 | 30.4 | 29.7 | -2.3% | -2.0% | -0.7% | -4.9% |
+| TOML first field or explanation | 101.0 | 102.7 | 109.1 | 118.0 | +8.2% | -0.5% | +6.9% | +15.1% |
+| Graph request to canvas | 201.9 | 141.1 | 218.9 | 150.6 | -31.2% | -31.2% | -31.5% | -31.5% |
+| Graph finish to canvas | 159.5 | 100.4 | 176.1 | 108.9 | -38.2% | -39.2% | -34.5% | -38.2% |
+| JS heap before GC, bytes | 5,269,072 | 10,412,200 | 10,808,656 | 10,477,408 | -3.1% | -2.8% | -3.6% | -3.6% |
+| JS heap after GC, bytes | 4,334,436 | 4,182,104 | 4,365,580 | 4,244,348 | -2.8% | -2.7% | -4.2% | -4.2% |
+| Peak sampled linear memory, bytes | 6,291,456 | 6,356,992 | 6,291,456 | 6,356,992 | +1.0% | +1.0% | +1.0% | +1.0% |
+| First range in worker | 11.3 | 11.3 | 14.8 | 16.2 | +9.5% | +7.6% | +5.7% | -0.7% |
+| TOML worker startup | 24.1 | 21.6 | 27.7 | 25.6 | -7.6% | -9.7% | -7.0% | -0.4% |
+| TOML range in worker | 6.7 | 6.8 | 8.2 | 8.6 | +4.9% | +9.5% | +1.2% | +11.0% |
+
+In C, Token → Line individually crossed the alert. The combined pair of transitions did not. First paint, graph and TOML end-to-end costs remained within the alert in all three runs. The next package adds only a visible recovery message when the initial session status request fails.
+
+## Final comparison
+
+**VERIFIED_LOCALLY** with the ninth packaged candidate, SHA-256 `ef9b3093042375c4af85c178ab9c5f4553e6ab3921e776707c60a04e63a3ca5d`. [Run A](lucidity-rc9a.json), [Run B](lucidity-rc9b.json) and [Run C](lucidity-rc9c.json) are three 30-pair repetitions at the original endpoints. The table pools their observations at ranks 45 and 86. The last three columns retain the separate p95 changes.
+
+| Task | Focus p50 | Lucidity p50 | Focus p95 | Lucidity p95 | p95 change | Run A | Run B | Run C |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Panel to Python explanation | 109.5 | 104.3 | 123.3 | 113.7 | -7.8% | -7.8% | -4.9% | -12.0% |
+| Next token | 159.6 | 157.9 | 170.2 | 162.6 | -4.5% | -5.4% | -2.4% | -2.5% |
+| Token → Line | 22.9 | 23.1 | 26.8 | 30.4 | +13.4% | +20.9% | +0.3% | +23.8% |
+| Line → Block | 23.0 | 23.2 | 28.3 | 30.1 | +6.4% | +11.9% | +3.4% | +5.7% |
+| Both scale transitions | 45.8 | 46.0 | 52.8 | 54.5 | +3.2% | +11.1% | +2.6% | +10.8% |
+| D1 → D3 | 23.1 | 22.7 | 30.7 | 29.4 | -4.2% | -2.0% | -4.2% | -4.5% |
+| TOML first field or explanation | 100.5 | 100.8 | 110.3 | 114.4 | +3.7% | +0.4% | +10.3% | +7.5% |
+| Graph request to canvas | 199.0 | 140.7 | 218.6 | 153.4 | -29.8% | -30.1% | -28.0% | -26.5% |
+| Graph finish to canvas | 157.5 | 100.7 | 173.2 | 110.7 | -36.1% | -37.2% | -35.0% | -33.2% |
+| JS heap before GC, bytes | 5,268,468 | 10,423,152 | 10,787,060 | 10,431,796 | -3.3% | -3.3% | -3.3% | -3.3% |
+| JS heap after GC, bytes | 4,334,468 | 4,183,440 | 4,365,620 | 4,185,788 | -4.1% | -4.1% | -4.2% | -4.1% |
+| Peak sampled linear memory, bytes | 6,291,456 | 6,356,992 | 6,291,456 | 6,356,992 | +1.0% | +1.0% | +1.0% | +1.0% |
+| First range in worker | 10.8 | 11.2 | 13.8 | 13.8 | +0.0% | +2.9% | -2.3% | -6.5% |
+| TOML worker startup | 24.1 | 21.3 | 27.0 | 24.4 | -9.6% | -11.9% | -6.1% | -6.9% |
+| TOML range in worker | 6.5 | 6.6 | 7.7 | 8.3 | +7.8% | +6.2% | +9.1% | -1.3% |
+
+None of the 90-pair p95 changes exceeded +20%. The first profile in A still took 1071.9 ms to show Lucidity's first Python answer. The slowest Focus panel across all three series took 439.8 ms. Before GC, the candidate's median JS heap was about twice Focus's. After GC the median was 3.5% lower and the p95 was 4.1% lower. These results do not rule out higher temporary allocation pressure.
+
+Token → Line crossed the alert in A (23.5 → 28.4 ms) and C (24.8 → 30.7 ms). B measured 29.4 → 29.5 ms. The medians in A, B and C differed by at most 0.3 ms across products. The combined two-step p95 rose 3.2%. The timed action polls on animation frames and waits two more frames. A further profile records the time to the explanation response, summed worker time and the rest of the wait separately, without changing the original end point.
+
+### Follow-up profile
+
+[Run D, 30 additional pairs](lucidity-rc9d.json) retained the same archives and click and paint endpoints. It saved three extra measurements after recording the Line endpoint. The click-to-explanation-response p95 was 10.2 ms in Focus and 8.2 ms in Lucidity. Summed worker time within that action was 3.4 and 1.4 ms at p95. From the response to the end of the frame wait the p95 was 25.8 and 26.2 ms. Total Token → Line p95 was 31.0 and 31.5 ms (+1.6%). These separate percentiles are not additive. The frame wait dominates this sample. The repeated test does not indicate a sustained worker regression. The original A–C results stand.
+
+For completeness, here is the same comparison across **all 120 final pairs**, including D. Nearest-rank p95 is now observation 114. D ran later and both versions were slower on several tasks. Use the original 90-pair series above as the primary comparison.
+
+| Task | Focus p95 | Lucidity p95 | Change |
+| --- | ---: | ---: | ---: |
+| Panel to Python explanation | 162.2 | 149.1 | -8.1% |
+| Next token | 171.2 | 164.0 | -4.2% |
+| Token → Line | 30.0 | 31.1 | +3.7% |
+| Line → Block | 30.3 | 31.1 | +2.6% |
+| Both scale transitions | 60.7 | 61.8 | +1.8% |
+| D1 → D3 | 30.8 | 30.0 | -2.6% |
+| TOML first field or explanation | 146.5 | 143.6 | -2.0% |
+| Graph request to canvas | 316.9 | 225.7 | -28.8% |
+| Graph finish to canvas | 242.3 | 155.7 | -35.7% |
+| JS heap before GC, bytes | 10,780,984 | 10,501,116 | -2.6% |
+| JS heap after GC, bytes | 4,365,612 | 4,250,608 | -2.6% |
+| Peak sampled linear memory, bytes | 6,291,456 | 6,356,992 | +1.0% |
+| First range in worker | 22.0 | 23.1 | +5.0% |
+| TOML worker startup | 33.9 | 30.6 | -9.7% |
+| TOML range in worker | 13.1 | 13.4 | +2.3% |

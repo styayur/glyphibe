@@ -7,6 +7,7 @@
 - Read a multi-line selection as a sequence of operations. Block view groups inputs, possible outputs and control structures. File and Architecture start from a local outline without building a graph.
 - See TOML fields with their table, declared types and nearby evidence. Commands remain inert.
 - The shared Rust explanation includes a versioned presentation document. Existing commands, tools and evidence fields remain available. Code constructing Rust struct literals may need to initialize new fields.
+- Protected cache operations wait for the session to finish restoring before accepting a credential change. Unavailable sessions now show recovery guidance.
 - Improved two-node framing in the desktop Frontier view. Chrome rejects mismatched file metadata after GitHub navigation, keeps partial-analysis warnings in view and holds the cancel button ahead of changing progress counts.
 
 [Acceptance and release status](docs/development/v1.3.4-acceptance.md)

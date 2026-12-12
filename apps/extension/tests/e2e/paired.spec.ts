@@ -98,7 +98,18 @@ async function action(panel: Page, kind: "line" | "block" | "depth" | "graph" | 
     }
     await frame();
     await frame();
-    return performance.now() - start;
+    const elapsed = performance.now() - start;
+    if (kind === "line") {
+      const responses = events.slice(count);
+      const explain = responses.find((e) => e.method === "learning/explain");
+      if (!explain) throw Error("Line explanation did not arrive");
+      Object.assign(window.focusProbe, {
+        lineResponseMs: explain.end - start,
+        lineWorkerMs: responses.reduce((sum, event) => sum + (event.wasmMs ?? 0), 0),
+        lineAfterResponseMs: elapsed - (explain.end - start),
+      });
+    }
+    return elapsed;
   }, { kind, since });
 }
 
@@ -130,7 +141,9 @@ async function sample(app: Awaited<ReturnType<typeof launch>>, python: string, t
   const blockMs = await action(panel, "block");
   const depthMs = await action(panel, "depth");
   await expect(panel.locator(".depth-picker button").nth(2)).toHaveAttribute("aria-checked", "true");
-  const probe = await panel.evaluate(() => window.focusProbe);
+  const probe = await panel.evaluate(() => window.focusProbe as typeof window.focusProbe & {
+    lineResponseMs: number; lineWorkerMs: number; lineAfterResponseMs: number;
+  });
   expect(probe.peakWorkers).toBe(1);
   expect(probe.events.some((e) => e.method === "session/new")).toBe(false);
   const wasmBytes = Math.max(...probe.events.map((e) => e.linearBytes ?? 0));
@@ -171,6 +184,7 @@ async function sample(app: Awaited<ReturnType<typeof launch>>, python: string, t
   await page.close();
   return { ...initial, selectionMs, lineMs, blockMs, scaleMs: lineMs + blockMs, depthMs, wasmBytes, heapBytes,
     retainedHeapBytes, graphMs, graphPaintMs, ...configSample,
+    lineResponseMs: probe.lineResponseMs, lineWorkerMs: probe.lineWorkerMs, lineAfterResponseMs: probe.lineAfterResponseMs,
     sessionReadyMs: probe.events.find((e) => e.method === "learning/session/open")?.end,
     firstExplainMs: probe.events.find((e) => e.method === "learning/explain")?.end,
     rangeWorkerMs: probe.events.find((e) => e.method === "learning/range")?.wasmMs };
