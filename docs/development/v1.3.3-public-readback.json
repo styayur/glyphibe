@@ -1,0 +1,339 @@
+{
+  "version": "1.3.3",
+  "release": "https://github.com/styayur/glyphibe/releases/tag/v1.3.3",
+  "source": "1ddbf69e2f73876f7ef725ca269ffca5b43b0025",
+  "annotated_tag_object": "fe0bbf5e6eef8f8584d632d8ccf94452cf4afc17",
+  "source_tree": "bb030fd07a36ce4af5e5a5ba1258458bf129b822",
+  "implementation_pr": 54,
+  "pr_head": "fa36aeee3ad2c4dfb860c42ca4eefb2c18062ee9",
+  "implementation_ci": 48934499062,
+  "distribution_ci": 48936793135,
+  "native_artifact_sha256": "sha256:826312ed7cb6106f24083a504d240c587659f9dba410d0c2fc7b6972a2d79398",
+  "public_download": {
+    "authenticated": false,
+    "empty_destination": true,
+    "assets": [
+      {
+        "filename": "Glyphibe-1.3.3-chrome-extension.zip",
+        "bytes": 1365025,
+        "sha256": "bcb9b6c84e45c63f9b5868e0d9c3bea0a89484811d946c681958c8bd96c129c1",
+        "http": 200
+      },
+      {
+        "filename": "Glyphibe-1.3.3-licenses.zip",
+        "bytes": 848602,
+        "sha256": "1191995cac0c57853bd132348fe91157f6a20496d67ebb76381a0d10c384037d",
+        "http": 200
+      },
+      {
+        "filename": "Glyphibe-1.3.3-windows-x64-cli.zip",
+        "bytes": 7494323,
+        "sha256": "45213b1acf3491f794d71848596ccbdff3ca395c3d42dbf0da7ec13fd7f1bad9",
+        "http": 200
+      },
+      {
+        "filename": "Glyphibe-1.3.3-windows-x64-portable.zip",
+        "bytes": 13984061,
+        "sha256": "c3ca47ec4a1a44629897b1355353e8543f67e5db36642523d6d2d441044b73ac",
+        "http": 200
+      },
+      {
+        "filename": "Glyphibe_1.3.3_x64-setup.exe",
+        "bytes": 6748660,
+        "sha256": "95ae78b58660a2dd899e47b9d2b22794ade962b80eff46489a895123f101b60c",
+        "http": 200
+      },
+      {
+        "filename": "SHA256SUMS",
+        "bytes": 867,
+        "sha256": "57540a9db8c32c6aaed30217651e06bc521f21a72e952ccefbabd57d103f6ce4",
+        "http": 200
+      },
+      {
+        "filename": "asset-manifest.json",
+        "bytes": 2643,
+        "sha256": "5b048e3ea7f672568ae67dc09a2122ef75248b9a18a632ccaffe4c9773670eba",
+        "http": 200
+      },
+      {
+        "filename": "build-provenance.json",
+        "bytes": 1927,
+        "sha256": "bfb9d513ca99da9a102040912ee2e3ac213a0e4c0e02d4424911710a9c1e3a25",
+        "http": 200
+      },
+      {
+        "filename": "dependencies.spdx.json",
+        "bytes": 1146779,
+        "sha256": "3a22afe77a7343204c98b854e1408d8bf13f166bf7592e2625b8d50b99a91a0c",
+        "http": 200
+      },
+      {
+        "filename": "glyphibe-1.3.3-windows-x64.exe",
+        "bytes": 19323392,
+        "sha256": "100efe8ae8240450ff79e825fe0edf54e8eed185aaaaef9fdc97a1f5d991481d",
+        "http": 200
+      }
+    ]
+  },
+  "verification": {
+    "version": "1.3.3",
+    "source_commit": "1ddbf69e2f73876f7ef725ca269ffca5b43b0025",
+    "assets_checked": 9,
+    "asset_sha256": {
+      "Glyphibe-1.3.3-chrome-extension.zip": "bcb9b6c84e45c63f9b5868e0d9c3bea0a89484811d946c681958c8bd96c129c1",
+      "Glyphibe-1.3.3-licenses.zip": "1191995cac0c57853bd132348fe91157f6a20496d67ebb76381a0d10c384037d",
+      "Glyphibe-1.3.3-windows-x64-cli.zip": "45213b1acf3491f794d71848596ccbdff3ca395c3d42dbf0da7ec13fd7f1bad9",
+      "Glyphibe-1.3.3-windows-x64-portable.zip": "c3ca47ec4a1a44629897b1355353e8543f67e5db36642523d6d2d441044b73ac",
+      "Glyphibe_1.3.3_x64-setup.exe": "95ae78b58660a2dd899e47b9d2b22794ade962b80eff46489a895123f101b60c",
+      "asset-manifest.json": "5b048e3ea7f672568ae67dc09a2122ef75248b9a18a632ccaffe4c9773670eba",
+      "build-provenance.json": "bfb9d513ca99da9a102040912ee2e3ac213a0e4c0e02d4424911710a9c1e3a25",
+      "dependencies.spdx.json": "3a22afe77a7343204c98b854e1408d8bf13f166bf7592e2625b8d50b99a91a0c",
+      "glyphibe-1.3.3-windows-x64.exe": "100efe8ae8240450ff79e825fe0edf54e8eed185aaaaef9fdc97a1f5d991481d"
+    },
+    "legal_files_per_archive": 445,
+    "payloads": {
+      "glyphibe.exe": "100efe8ae8240450ff79e825fe0edf54e8eed185aaaaef9fdc97a1f5d991481d",
+      "glyphibe-desktop.exe": "06974b6941645d36d297531e6ad9deea6a59eace5ad761abaf76d0ffb47e09c7"
+    },
+    "installer": {
+      "file": "Glyphibe_1.3.3_x64-setup.exe",
+      "bytes": 6748660,
+      "sha256": "95ae78b58660a2dd899e47b9d2b22794ade962b80eff46489a895123f101b60c",
+      "signature_status": "NotSigned",
+      "private_build_path_scan": "passed"
+    },
+    "extension": {
+      "members": 14,
+      "version": "1.3.3",
+      "manifest_version": 3,
+      "wasm_sha256": "15db13ab8d9f6f4dfb96dbdeba39dbb5ef9d4a7eb9f978b82319480d4b1292f7"
+    },
+    "cli_execution": {
+      "version": "glyphibe 1.3.3",
+      "help": "passed",
+      "doctor_json": "passed",
+      "offline_fixture_analyze_and_search": "passed",
+      "execution_sha256": "100efe8ae8240450ff79e825fe0edf54e8eed185aaaaef9fdc97a1f5d991481d"
+    },
+    "verified_at": "2026-12-12T05:59:11.184348+00:00",
+    "result": "passed",
+    "method": "SHA-256 of downloaded assets, exact inventory/source identity, non-extracting ZIP payload and legal-file verification; optional hash-pinned CLI execution"
+  },
+  "release_flags": {
+    "latest": true,
+    "draft": false,
+    "prerelease": false
+  },
+  "draft_download": {
+    "result": "VERIFIED",
+    "ten_assets": true,
+    "cli_executed": true,
+    "wasm_parity_languages": 5
+  },
+  "public_execution": {
+    "offline_cli": {
+      "version": "glyphibe 1.3.3",
+      "help": "passed",
+      "doctor_json": "passed",
+      "offline_fixture_analyze_and_search": "passed",
+      "execution_sha256": "100efe8ae8240450ff79e825fe0edf54e8eed185aaaaef9fdc97a1f5d991481d"
+    },
+    "native_wasm_range_equality": [
+      "Python",
+      "Rust",
+      "JavaScript",
+      "TypeScript",
+      "TSX"
+    ],
+    "mcp_stdio_indexed": "VERIFIED",
+    "mcp_stdio_source_only": "VERIFIED",
+    "calligra_toml": {
+      "requested": {
+        "end_column": 18,
+        "end_line": 11,
+        "start_column": 0,
+        "start_line": 7,
+        "unit": "utf8_byte"
+      },
+      "complete": true,
+      "statements": 5,
+      "tokens": 11,
+      "source_sha256": "2d566a31582a1e166c676ac8808696a91b5eed5ebf9379ceaeb971e2e8175d4a"
+    }
+  },
+  "native_windows": {
+    "installer_sha256": "95ae78b58660a2dd899e47b9d2b22794ade962b80eff46489a895123f101b60c",
+    "same_version_test_candidate_upgrade": {
+      "version": "1.3.3",
+      "result": "passed",
+      "installed_payload_match": "exact payload with the documented three-byte NSIS bundle marker",
+      "installed_desktop_sha256": "901ee72efb2444a2a73b95942d89e1599ff0b404b61d8826f3616bbf534b0668",
+      "portable_desktop_sha256": "06974b6941645d36d297531e6ad9deea6a59eace5ad761abaf76d0ffb47e09c7",
+      "installed_legal_files_checked": 445,
+      "scope": "Installed bytes and original notices only; actual GUI and lifecycle outcomes are recorded separately."
+    },
+    "reinstall": {
+      "version": "1.3.3",
+      "result": "passed",
+      "installed_payload_match": "exact payload with the documented three-byte NSIS bundle marker",
+      "installed_desktop_sha256": "901ee72efb2444a2a73b95942d89e1599ff0b404b61d8826f3616bbf534b0668",
+      "portable_desktop_sha256": "06974b6941645d36d297531e6ad9deea6a59eace5ad761abaf76d0ffb47e09c7",
+      "installed_legal_files_checked": 445,
+      "scope": "Installed bytes and original notices only; actual GUI and lifecycle outcomes are recorded separately."
+    },
+    "public_fixture_ui": {
+      "version": "1.3.3",
+      "host": "Windows WebView2",
+      "build": "release candidate",
+      "executableSha256": "901ee72efb2444a2a73b95942d89e1599ff0b404b61d8826f3616bbf534b0668",
+      "steps": [
+        {
+          "name": "Source-file picker produced a range before repository loading",
+          "status": "VERIFIED_LOCALLY",
+          "evidence": "helpers.py · L14–15\n\nEffective lines 14–15\n\nComplete coverage · 1 statement\n\ndef floor ( value ) : return value if value > 0 else 0\n\nThe file was parsed once for syntax boundaries; only the requested range and the named context ranges are returned as analysis objects."
+        },
+        {
+          "name": "source window closed",
+          "status": "VERIFIED_LOCALLY",
+          "exitCode": 0
+        },
+        {
+          "name": "graph repository search, modes, source, learning",
+          "status": "VERIFIED_LOCALLY",
+          "dense": "17 / 17 visible · 20 relations · 2 diagnostics",
+          "frontier": "2 / 2 visible · 1 relations · 2 diagnostics",
+          "source": "def floor(value):\n    return value if value > 0 else 0",
+          "learn": "Node details\n⌖\n−\nObserved\n×\nfloor\n\nL5 / function / added\n\nEvidence\nSource\nLearn\nKnowledge\nfloor · function\nSource facts and limits\n\n1 / 4\n\nWhat evidence tells you what this node is?\nShow hintPreviousNext"
+        },
+        {
+          "name": "Professional lesson, hint, answer, review and theme controls",
+          "status": "VERIFIED_LOCALLY",
+          "depth": 4,
+          "themes": [
+            "light",
+            "dark"
+          ],
+          "depthLearn": "Node details\n⌖\n−\nObserved\n×\nfloor\n\nL5 / function / added\n\nEvidence\nSource\nLearn\nKnowledge\nfloor · function\nSource facts and limits\n\n1 / 4\n\nWhat evidence tells you what this node is?\n\nLook at its kind, level and source location.\n\nfunction: floor (L5).\n\nReview\n\nSeparate the observed structure from a guessed business purpose.\n\nShow answerPreviousNext"
+        },
+        {
+          "name": "Cluster mode",
+          "status": "VERIFIED_LOCALLY",
+          "layout": "community",
+          "nodes": "17"
+        },
+        {
+          "name": "Galaxy sphere picked and orbit preserved selection",
+          "status": "VERIFIED_LOCALLY",
+          "point": {
+            "x": 946,
+            "y": 184
+          },
+          "picked": "isolated",
+          "changedPixels": 53914
+        },
+        {
+          "name": "graph window closed",
+          "status": "VERIFIED_LOCALLY",
+          "exitCode": 0
+        },
+        {
+          "name": "reopen repository search, modes, source, learning",
+          "status": "VERIFIED_LOCALLY",
+          "dense": "17 / 17 visible · 20 relations · 2 diagnostics",
+          "frontier": "2 / 2 visible · 1 relations · 2 diagnostics",
+          "source": "def floor(value):\n    return value if value > 0 else 0",
+          "learn": "Node details\n⌖\n−\nObserved\n×\nfloor\n\nL5 / function / unchanged\n\nEvidence\nSource\nLearn\nKnowledge\nfloor · function\nSource facts and limits\n\n1 / 4\n\nWhat evidence tells you what this node is?\nShow hintPreviousNext"
+        },
+        {
+          "name": "reopen window closed",
+          "status": "VERIFIED_LOCALLY",
+          "exitCode": 0
+        }
+      ],
+      "settledFrame": {
+        "width": 1440,
+        "height": 908,
+        "islands": [
+          {
+            "class": "modes glass ",
+            "bounds": {
+              "x": 526.24609375,
+              "y": 69,
+              "width": 387.5078125,
+              "height": 45.5,
+              "top": 69,
+              "right": 913.75390625,
+              "bottom": 114.5,
+              "left": 526.24609375
+            }
+          },
+          {
+            "class": "left-island glass ",
+            "bounds": {
+              "x": 16,
+              "y": 69,
+              "width": 245,
+              "height": 391.0859375,
+              "top": 69,
+              "right": 261,
+              "bottom": 460.0859375,
+              "left": 16
+            }
+          },
+          {
+            "class": "controls glass ",
+            "bounds": {
+              "x": 365,
+              "y": 780.109375,
+              "width": 710,
+              "height": 109.890625,
+              "top": 780.109375,
+              "right": 1075,
+              "bottom": 890,
+              "left": 365
+            }
+          },
+          {
+            "class": "detail glass ",
+            "bounds": {
+              "x": 1084,
+              "y": 69,
+              "width": 340,
+              "height": 369.8359375,
+              "top": 69,
+              "right": 1424,
+              "bottom": 438.8359375,
+              "left": 1084
+            }
+          }
+        ],
+        "boxes": {
+          "14654316": {
+            "left": 307,
+            "right": 487,
+            "top": 280,
+            "bottom": 377,
+            "pixels": 3645
+          },
+          "16045454": {
+            "left": 634,
+            "right": 992,
+            "top": 433,
+            "bottom": 614,
+            "pixels": 7217
+          }
+        }
+      },
+      "result": "VERIFIED_LOCALLY"
+    },
+    "uninstall_removed_executable_and_registry": true,
+    "v1.3.2_to_v1.3.3_installer_upgrade": "NOT_EXECUTED",
+    "signing_status": "NotSigned"
+  },
+  "source_risk": {
+    "risk": "R4",
+    "headSha": "fa36aeee3ad2c4dfb860c42ca4eefb2c18062ee9",
+    "baseSha": "2cee92468ccbf50fa735a911dcc7fd8aac54d6e3",
+    "diffSha256": "8ef9c0b98a14f0ee64bf38f69c8bb6730c8086d937016c58c2c8444cf6d96f06"
+  }
+}
