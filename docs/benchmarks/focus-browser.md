@@ -48,3 +48,9 @@ The parser's thread-local tree cache is outside the engine object counts. At the
 ## Reproduction
 
 Build the release-mode WASM and the extension, then run the existing Playwright entry point in `apps/extension`. Set `GLYPHIBE_BROWSER_CHANNEL=chromium`, `GLYPHIBE_E2E_HEADLESS=1`, `GLYPHIBE_REPO_E2E=1`, `GLYPHIBE_MEMORY_E2E=1`, `GLYPHIBE_PERF_E2E=1`, `GLYPHIBE_NETWORK_PERF=1` and `GLYPHIBE_E2E_FILE` to the pinned fixture above. Run `npm run test:e2e`. To repeat the v1.3.2 timing series, set `GLYPHIBE_COMPARE_V132=1` and `GLYPHIBE_EXTENSION` to its extracted public ZIP, then run `npm run test:e2e -- performance.spec.ts`. No test credential is needed for these public measurements.
+
+## Final native selection build
+
+A physical double-click on GitHub uses its read-only cursor textarea. The final selection adapter checks that widget against observed source and physical line numbers. A second series on the release source used the same WASM and 30 new panel documents. Panel open to rendered explanation measured 225.4 / 301.4 / 417.1 ms (p50 / p95 / maximum). From source ready it measured 156.7 / 244.7 / 250.2 ms, and from session open 70.3 / 96.6 / 115.4 ms. The cold worker range measured 21.6 / 33.9 / 34.6 ms. The repeated worker range measured 0.9 / 1.8 / 3.6 ms.
+
+The independent fresh network fallback returned 50,660 bytes in 2,277.9 ms in one sample. Decode was below the timer's resolution. The 20,000-line test again retained one source, one learning file and 64 cached ranges after 129 submissions, with 19,857,408 bytes of observed linear memory. One learning worker remained after graph cancellation. The final packaged run passed 14 scenarios and skipped four credential/quota cases. Both timing series remain available because host load and page retrieval varied. [Final samples, environment and checks](focus-browser-final.json)
