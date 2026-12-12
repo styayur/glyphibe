@@ -21,6 +21,7 @@ test("opens only a learning session, invalidates stale text and keeps learning a
   expect(await methods()).toContain("learning/session/open");
   expect(await methods()).not.toContain("session/new");
   expect(await methods()).not.toContain("learning/range");
+  expect(await methods()).not.toContain("cache/list");
   expect(await panel.locator(".object-head h2").count()).toBe(0);
   const start = panel.getByRole("spinbutton", { name: "Start line" });
   const end = panel.getByRole("spinbutton", { name: "End line" });
@@ -34,6 +35,7 @@ test("opens only a learning session, invalidates stale text and keeps learning a
   await analyze.click();
   await expect.poll(async () => (await methods()).filter((m) => m === "learning/range").length).toBe(2);
   await information(panel);
+  await expect.poll(methods).toContain("cache/list");
   await expect(panel.getByText("Range cache hit", { exact: true })).toBeVisible();
   await information(panel);
   await page.locator(".react-file-line").nth(1).evaluate((row) => { row.textContent = "    return value + 4"; });

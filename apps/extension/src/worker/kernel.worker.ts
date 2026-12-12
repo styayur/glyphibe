@@ -71,6 +71,10 @@ function call(method: string, payload: unknown): unknown {
   return envelope.data;
 }
 
+// Workers are created on demand. Start reading the local module immediately.
+// The first request awaits the same promise and reports any startup error.
+void load().catch(() => {});
+
 self.onmessage = async (event: MessageEvent<KernelRequest>) => {
   const { id, method, payload } = event.data;
   const started = performance.now();

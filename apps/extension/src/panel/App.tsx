@@ -444,7 +444,6 @@ export function App() {
     void request<{ context: GitHubContext | null }>({ type: "context/request" })
       .then(({ context: current }) => { if (!receivedContext) setContext(current); })
       .catch(() => {});
-    void request<{ entries: CachedRepository[] }>({ type: "cache/list" }).then(({ entries }) => setCache(entries)).catch(() => {});
     setVersion(chrome.runtime.getManifest().version);
     return () => port.disconnect();
   }, []);
@@ -478,6 +477,9 @@ export function App() {
     setImpact(null);
     if (target?.kind === "file" && account) {
       setSourceStatus("loading");
+      // Overlap local module startup with hashing and retrieving the visible
+      // source. No source is passed to the worker before the generation check.
+      if (target.source) kernel.start();
       void loadSource(target, controller.signal).then(async (bundle) => {
         controller.signal.throwIfAborted();
         if (bundle.private && bundle.sourceGeneration !== account) throw new Error("Source authorization changed");
@@ -772,6 +774,15 @@ export function App() {
     document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
     document.documentElement.dataset.theme = theme;
   }, [language, theme]);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    let stale = false;
+    void request<{ entries: CachedRepository[] }>({ type: "cache/list" })
+      .then(({ entries }) => { if (!stale) setCache(entries); })
+      .catch(() => { if (!stale) setCache([]); });
+    return () => { stale = true; };
+  }, [settingsOpen, account]);
 
   useEffect(() => {
     const anchor = learning.anchor;

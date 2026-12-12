@@ -20,7 +20,7 @@ A file outline never requests a whole-file learning range. Ordinary scale change
 
 The [local reference lookup](../../crates/glyphibe-learning/src/references.rs) rechecks the selected declaration against the snapshot. It is limited to the same file, at most 128 lines on either side, 64 KiB and 32 matches. An empty result gives no evidence about more distant uses. A local definition jump and nearby lookup do not request a graph. An explicit **Open imported source** action can fetch candidates for a literal relative import at a pinned revision. The Rust resolver establishes whether a unique target exists.
 
-The learning worker is separate from the graph worker. A context, source or credential-generation change cancels pending work and resets the current session. Sequence numbers reject obsolete range and explanation responses. Opening settings can request capabilities for the current path. A normal first read needs no capability query, registry search, source excerpt or graph worker.
+The learning worker is separate from the graph worker. A context, source or credential-generation change cancels pending work and resets the current session. Sequence numbers reject obsolete range and explanation responses. For visible file text the learning worker starts loading the packaged module while the panel retrieves the source. It receives the actual source only after the authorization generation check. Opening settings requests the cache list and can request capabilities for the current path. A normal first read needs no capability query, registry search, source excerpt or graph worker.
 
 ## Graph coverage
 
