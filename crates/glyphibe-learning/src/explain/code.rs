@@ -86,7 +86,6 @@ impl Reader<'_> {
         self.concepts.push("module");
         let map = self.anchor.scale == Scale::Architecture;
         let mut imports = 0;
-        let mut definitions = 0;
         let mut cursor = root.walk();
         for outer in root.named_children(&mut cursor).take(4097) {
             if self.doc.parts.len() >= PART_LIMIT {
@@ -142,7 +141,6 @@ impl Reader<'_> {
                     target,
                     label,
                 );
-                definitions += 1;
             }
         }
         if root.named_child_count() > 4097 {
@@ -151,12 +149,17 @@ impl Reader<'_> {
         if imports > 0 {
             self.concepts.push("dependency");
         }
-        let path = &self.file.snapshot.path;
         if map {
-            self.warn("This map shows local syntax only. Module targets and incoming dependencies require further evidence.",
-                      "这张图只展示当前文件的语法线索。模块目标和反向依赖仍需更多证据。");
+            self.warn(
+                "An import alone cannot tell you who uses this file.",
+                "仅凭导入语句无法确定反向依赖，也就是谁在使用这个文件。",
+            );
+            let first = self.doc.parts.iter().find(|part| part.kind == Part::Import);
             match self.depth {
-                1 => say!(self, "{path} has {imports} visible module references. Follow them outward from this file.", "{path} 中可见 {imports} 处模块引用。可以从这里沿引用向外阅读。"),
+                1 => if let Some(part)=first {
+                    let reference=&part.text;
+                    say!(self,"Start with {reference}. This tells you which module to check for the code used here.", "先看 {reference}。这条引用指向了需要继续查阅的模块。")
+                } else {self.t("No explicit module reference is visible here. Other files may still use this file.", "这里没有看到明确的模块引用。其他文件仍可能使用这里的代码。").into()},
                 2 => self.t("An import names a module used here. A re-export makes another module’s names available through this one.", "导入语句指明这里引用的模块。再导出让外部通过当前模块使用其他模块的名称。").into(),
                 3 => self.t("An outgoing reference starts here. Finding files that use this one requires checking the reverse direction.", "向外的引用从当前文件出发。要找到使用当前文件的代码，还需查看反方向的关系。").into(),
                 _ => self.t("A change to an exported name may affect importers. Grouping files by links alone cannot establish business boundaries.", "更改导出的名称可能影响导入方。仅凭文件间的联系无法确定业务边界。").into(),
@@ -170,9 +173,10 @@ impl Reader<'_> {
             match self.depth {
                 1 => if let Some(p) = entry {
                     let name = &p.text;
-                    say!(self, "Start with {name}. The outline lists {definitions} declarations or exports and {imports} module references.", "可以从 {name} 开始阅读。目录中有 {definitions} 项声明或导出、{imports} 处模块引用。")
+                    let names=self.doc.parts.iter().filter(|part|matches!(part.kind,Part::Definition|Part::Export)).take(3).map(|p|p.text.as_str()).collect::<Vec<_>>().join(", ");
+                    say!(self, "This file declares or exports {names}. Open {name} to see how it works.", "这个文件声明或导出了 {names}。可以先看 {name} 的实现。")
                 } else {
-                    say!(self, "The outline shows {imports} module references. Select a line for its operation.", "目录中可见 {imports} 处模块引用。选择一行可查看具体操作。")
+                    self.t("Select a line to see what it does. The visible outline has no named entry.", "当前目录中没有可确认的具名入口。选择一行查看它做了什么。").into()
                 },
                 2 => self.t("The outline lists top-level declarations and module references. Open a declaration to read its contents.", "目录按源码顺序列出顶层声明和模块引用。打开声明可以查看内部代码。").into(),
                 3 => say!(self, "Trace the names in these {imports} module references to their use inside the declarations.", "从这 {imports} 处模块引用出发，查看这些名称在各项声明中的使用位置。"),

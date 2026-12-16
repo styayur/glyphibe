@@ -2,11 +2,13 @@
 
 **Understand what AI builds. From a single token to an entire system.**
 
+**Spectrum** · [Follow a call across files, review a Git diff and export cited context](docs/user-guide/spectrum.md). See the [native Chrome screenshots and open gates](docs/development/v1.4.0-acceptance.md). Check the release page for published versions.
+
 Select unfamiliar code on GitHub. Glyphibe opens a plain-language explanation in Chrome's side panel. Follow a definition, check who calls a function or see what a change could affect. Every step keeps the source within reach.
 
 Try [line 23 of the Python example](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23). It passes `value` to `calculate` and assigns the result to `base`. Select `calculate`, follow its definition and choose **Block** to see the possible return values.
 
-**1.3.4 “Lucidity”** · [Install](docs/user-guide/browser-extension.md) · [Acceptance record](docs/development/v1.3.4-acceptance.md) · [Approved downloads](https://github.com/styayur/glyphibe/releases) · [中文说明](README.zh-CN.md)
+**1.4.0 “Spectrum”** · [Install](docs/user-guide/browser-extension.md) · [Acceptance record](docs/development/v1.4.0-acceptance.md) · [Approved downloads](https://github.com/styayur/glyphibe/releases) · [中文说明](README.zh-CN.md)
 
 ![GitHub and the native Chrome side panel](docs/images/lucidity/window.png)
 
@@ -28,7 +30,7 @@ Captured with the packaged 1.3.4 extension on public GitHub pages. [Native Chrom
 
 Analysis runs locally, with no model, AI key, source upload, telemetry or execution of the code you read. Use ⓘ for English or Chinese, light, dark or system theme and analysis details.
 
-Install on Chrome 116 or newer. At `chrome://extensions`, enable Developer mode and choose **Load unpacked**. Select the extracted `Glyphibe-1.3.4-chrome-extension.zip` folder. See the [extension guide](docs/user-guide/browser-extension.md) and [reading guide](docs/user-guide/learning.md).
+Install on Chrome 116 or newer. At `chrome://extensions`, enable Developer mode and choose **Load unpacked**. Select the extracted `Glyphibe-1.4.0-chrome-extension.zip` folder. See the [extension guide](docs/user-guide/browser-extension.md) and [reading guide](docs/user-guide/learning.md).
 
 ## Desktop, CLI and MCP
 
@@ -45,13 +47,13 @@ Windows x64 release files:
 
 | File | Use |
 |---|---|
-| `Glyphibe-1.3.4-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
-| `Glyphibe_1.3.4_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
-| `Glyphibe-1.3.4-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
-| `Glyphibe-1.3.4-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
+| `Glyphibe-1.4.0-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
+| `Glyphibe_1.4.0_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
+| `Glyphibe-1.4.0-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
+| `Glyphibe-1.4.0-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
 
 Keep the included `licenses` directory. The separate CLI executable should be
-accompanied by `Glyphibe-1.3.4-licenses.zip`. Desktop requires Microsoft
+accompanied by `Glyphibe-1.4.0-licenses.zip`. Desktop requires Microsoft
 WebView2; the CLI requires the
 [Microsoft Visual C++ v14 x64 Runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 Native packages are unsigned and Windows may display publisher/SmartScreen

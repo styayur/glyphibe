@@ -1,0 +1,86 @@
+{
+  "lines": 20000,
+  "samples": [
+    {
+      "requests": 1,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 1
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19660800,
+      "resident": {
+        "sampledWorkingSet": 801644544,
+        "largestProcessPeakWorkingSet": 197718016,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 33,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 33
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19660800,
+      "resident": {
+        "sampledWorkingSet": 891170816,
+        "largestProcessPeakWorkingSet": 225570816,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 65,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 906694656,
+        "largestProcessPeakWorkingSet": 230133760,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 97,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 913747968,
+        "largestProcessPeakWorkingSet": 230133760,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 129,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 919699456,
+        "largestProcessPeakWorkingSet": 234278912,
+        "observedProcesses": 9
+      }
+    }
+  ],
+  "afterGraphCancellationWorkers": 1
+}

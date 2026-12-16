@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AuthStatus,
   BackgroundEvent,
@@ -22,7 +22,7 @@ import type {
   LearningAnchor,
   LearningExplanation,
   LearningTarget,
-  RangeAnalysis,
+  PanelRange,
   RelatedObject,
   Scale,
 } from "../shared/learning";
@@ -34,10 +34,13 @@ import { Empty, Section, Spinner } from "./bits";
 import { LearningView } from "./LearningView";
 import { RangeView } from "./RangeView";
 import { StructureView } from "./StructureView";
+import { Spectrum } from "./Spectrum";
 import { TraceView } from "./TraceView";
 import { LearnView } from "./LearnView";
-import { GraphView } from "./GraphView";
 import { Settings } from "./Settings";
+
+// Keep graphology and the WebGL renderer uninitialized until the user opens the graph.
+const GraphView = lazy(() => import("./GraphView").then(({ GraphView }) => ({ default: GraphView })));
 
 interface AnalysisState {
   status: "idle" | "loading" | "ready" | "error";
@@ -130,7 +133,7 @@ export function App() {
   const [rangeScope, setRangeScope] = useState<AnalysisScopeKind>("selection");
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
-  const [range, setRange] = useState<RangeAnalysis | null>(null);
+  const [range, setRange] = useState<PanelRange | null>(null);
   const [rangeStatus, setRangeStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [rangeError, setRangeError] = useState<string | null>(null);
   const [rangeElapsedMs, setRangeElapsedMs] = useState<number | null>(null);
@@ -207,14 +210,6 @@ export function App() {
           if (sequence !== learnSequence.current) return;
         }
         anchorRef.current = anchor;
-        setLearning({
-          status: "loading",
-          anchor,
-          explanation: null,
-          capabilities: null,
-          error: null,
-          notice: null,
-        });
         await explainAnchor(anchor, level, nextLanguage);
       } catch (error) {
         if (sequence !== learnSequence.current) return;
@@ -322,7 +317,7 @@ export function App() {
           readTarget({ path: current.path, scale: "file", line: 1 });
           return;
         }
-        const result = await kernel.call<RangeAnalysis>("learning/range", analysisRequest);
+        const result = await kernel.call<PanelRange>("learning/range", analysisRequest);
         if (sequence !== rangeSequence.current) return;
         setRange(result);
         setRangeStatus("ready");
@@ -893,7 +888,7 @@ export function App() {
             {/* Keep the pointer target before the changing progress count. */}
             {graphLoading && <button type="button" className="link" onClick={cancel}>{t.cancel}</button>}
             {graphLoading && <Spinner label={repositoryIndexStatus === "indexing" ? t.indexing : t.analyzing} />}
-            {analysis.coverage && <span>{analysis.coverage.analyzedFiles} / {analysis.coverage.requestedFiles} {t.structureFiles}</span>}
+            {analysis.coverage && (graphLoading || !reader) && <span>{analysis.coverage.analyzedFiles} / {analysis.coverage.requestedFiles} {t.structureFiles}</span>}
             {graphLimited && <p role="status" className="warning">
               {analysis.error && hasGraph ? readableError(analysis.error, language) : graphBudget ? t.budget : t.incomplete}
             </p>}
@@ -918,12 +913,19 @@ export function App() {
               onScale={chooseScale} onOpen={openSpan} onReveal={reveal} onIntent={openIntent} onConcept={openConcept}
               onReferences={(anchor) => selectedKernel.current.call<RelatedObject[]>("learning/related", { anchor, references: true })}
               onImport={importedPaths.length ? expandImport : undefined}>
-              {selected?.scale === "architecture" && hasGraph && analysis.graph && (
-                <TraceView mode="map" kernel={graphKernel} summary={analysis.graph.summary}
-                  node={graphFocusId ? analysis.graph.summary.nodes[graphFocusId] : null}
-                  impact={null} loading={false} direction="both" hops={1} language={language}
-                  onDirection={setDirection} onHops={setHops} onSelect={selectNode} />
-              )}
+              {selected && !isConfig && scope === "repo" && hasGraph && !graphLoading && analysis.coverage &&
+                <Spectrum key={selected.id} kernel={graphKernel} path={selected.primary.path}
+                  line={["file", "architecture"].includes(selected.scale) ? undefined : selected.primary.start_line}
+                  coverage={analysis.coverage} language={language} reveal={reveal} />}
+              {selected?.scale === "architecture" && !isConfig && scope !== "repo" &&
+                <button className="link" onClick={expandRepository}>{t.expandRepo}</button>}
+              {selected?.scale === "architecture" && hasGraph && analysis.graph &&
+                <details><summary>{t.traceRelations}</summary>
+                  <TraceView mode="map" kernel={graphKernel} summary={analysis.graph.summary}
+                    node={graphFocusId ? analysis.graph.summary.nodes[graphFocusId] : null}
+                    impact={null} loading={false} direction="both" hops={1} language={language}
+                    onDirection={setDirection} onHops={setHops} onSelect={selectNode} />
+                </details>}
             </LearningView>
             {isConfig && !learning.explanation?.presentation && <p className="note">{t.configNotice}</p>}
             {sourceStatus === "ready" && (
@@ -1020,8 +1022,10 @@ export function App() {
                 </select>
               </label>
               {graphMode === "cluster" && <p className="note">{t.clusterNote}</p>}
-              <GraphView summary={analysis.graph.summary} focusId={graphMode === "cluster" ? null : graphFocusId ?? null}
-                mode={graphMode} language={language} onSelect={selectNode} />
+              <Suspense fallback={<Spinner label={t.analyzing} />}>
+                <GraphView summary={analysis.graph.summary} focusId={graphMode === "cluster" ? null : graphFocusId ?? null}
+                  mode={graphMode} language={language} onSelect={selectNode} />
+              </Suspense>
             </section>}
           {context.privateView && !auth?.tokenSession && <p className="warning">{t.authNeeded}</p>}
           {notice && <button type="button" className="toast" onClick={() => setNotice(null)}>

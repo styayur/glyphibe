@@ -3,6 +3,7 @@
 mod learning;
 mod query;
 mod scope;
+mod spectrum;
 #[cfg(feature = "store")]
 mod store;
 pub use learning::*;

@@ -288,8 +288,13 @@ test("plane mappings, hierarchy and all floating islands are operable", async ({
   await page.getByRole("searchbox").fill(origin.label);
   await page
     .getByRole("listitem")
-    .filter({ hasText: origin.label })
-    .first()
+    .filter({ has: page.getByText(origin.label, { exact: true }) })
+    .filter({ has: page.getByText("function", { exact: true }) })
+    .and(
+      page.getByTitle(`${origin.source!.path}:${origin.source!.start_line}`, {
+        exact: true,
+      }),
+    )
     .click();
   await expect(page.getByLabel("Architecture level")).toHaveValue("5");
   await page

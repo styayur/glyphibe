@@ -1,0 +1,320 @@
+[
+  {
+    "repo": "codeforge-engine",
+    "revision": "9c04c556fea242d70f41719d7bcf816c181525c9",
+    "directory": "crates/codeforge-engines/src/",
+    "files": 5,
+    "bytes": 73968,
+    "graphMs": 204.44239999999996,
+    "queryMs": [
+      7.225800000000049,
+      1.4855999999999767,
+      1.4711999999999534,
+      2.2151000000000067,
+      1.3024000000000342,
+      0.9085999999999785,
+      0.7917999999999665,
+      1.0156999999999243,
+      0.9468000000000529,
+      0.9071999999999889,
+      0.8586999999999989,
+      1.458599999999933,
+      0.7582999999999629,
+      0.6993999999999687,
+      0.749300000000062,
+      0.662900000000036,
+      0.9638999999999669,
+      1.033200000000079,
+      0.6858999999999469,
+      0.6027000000000271,
+      0.5620999999999867,
+      0.5545000000000755,
+      0.6207999999999174,
+      0.5827999999999065,
+      0.5756999999999834,
+      0.6014999999999873,
+      0.6014000000000124,
+      0.5949000000000524,
+      0.5988999999999578,
+      1.1342999999999392
+    ],
+    "path": "language.rs",
+    "line": 51,
+    "target": "parse",
+    "origin": "builtin.rs",
+    "expected": [
+      43
+    ],
+    "sites": [
+      43
+    ],
+    "coverage": {
+      "admitted": 5,
+      "examples": [
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "unresolved_call",
+          "path": "builtin.rs"
+        },
+        {
+          "code": "unresolved_call",
+          "path": "builtin.rs"
+        },
+        {
+          "code": "unresolved_call",
+          "path": "builtin.rs"
+        },
+        {
+          "code": "unresolved_call",
+          "path": "builtin.rs"
+        },
+        {
+          "code": "unresolved_call",
+          "path": "builtin.rs"
+        },
+        {
+          "code": "unresolved_call",
+          "path": "builtin.rs"
+        }
+      ],
+      "hops": 3,
+      "limits": [
+        "route_limit"
+      ],
+      "omitted": 0,
+      "reasons": {
+        "dependency_cycle": 2,
+        "unresolved_call": 610,
+        "unresolved_import": 44
+      },
+      "unmapped": []
+    },
+    "operation": "analyze_source calls parse.",
+    "route": [
+      "transformations_from_source",
+      "analyze_source",
+      "parse"
+    ]
+  },
+  {
+    "repo": "calligra",
+    "revision": "d32f93fc96e710c6f4b7dcf4924dc49239dd26d6",
+    "directory": "apps/api/app/",
+    "files": 47,
+    "bytes": 213148,
+    "graphMs": 1976.7005999999997,
+    "queryMs": [
+      4.848100000000159,
+      3.9763999999995576,
+      4.622599999999693,
+      4.074300000000221,
+      5.104000000000269,
+      4.7676000000001295,
+      4.165399999999863,
+      6.953899999999521,
+      5.1822000000001935,
+      5.363199999999779,
+      5.696600000000217,
+      5.720999999999549,
+      5.751800000000003,
+      5.4297999999998865,
+      7.023699999999735,
+      4.890300000000025,
+      3.975499999999556,
+      5.371399999999994,
+      6.077800000000025,
+      5.85360000000037,
+      7.478500000000167,
+      4.7806000000000495,
+      5.054300000000694,
+      5.221700000000055,
+      4.411799999999857,
+      4.6799999999993815,
+      5.073800000000119,
+      5.605900000000474,
+      5.089799999999741,
+      5.767300000000432
+    ],
+    "path": "app/config.py",
+    "line": 57,
+    "target": "get_settings",
+    "origin": "app/database.py",
+    "expected": [
+      59
+    ],
+    "sites": [
+      59
+    ],
+    "coverage": {
+      "admitted": 47,
+      "examples": [
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "unresolved_call",
+          "path": "app/cli.py"
+        },
+        {
+          "code": "unresolved_call",
+          "path": "app/cli.py"
+        },
+        {
+          "code": "unresolved_call",
+          "path": "app/cli.py"
+        },
+        {
+          "code": "unresolved_call",
+          "path": "app/cli.py"
+        }
+      ],
+      "hops": 3,
+      "limits": [
+        "hop_limit",
+        "route_limit"
+      ],
+      "omitted": 0,
+      "reasons": {
+        "dependency_cycle": 4,
+        "unresolved_call": 1977,
+        "unresolved_import": 196,
+        "unresolved_type_relation": 35
+      },
+      "unmapped": []
+    },
+    "operation": "create_schema calls migrate.",
+    "route": [
+      "import_manifest",
+      "_database_and_assets",
+      "get_settings"
+    ]
+  },
+  {
+    "repo": "Skimmer-Scraper",
+    "revision": "93b95ed48bebedaa9684007ce58ba66b24b283a5",
+    "directory": "src/",
+    "files": 180,
+    "bytes": 1129247,
+    "graphMs": 18601.1737,
+    "queryMs": [
+      28.6559999999954,
+      22.65219999999681,
+      23.763899999998102,
+      22.43689999999333,
+      20.491299999994226,
+      27.829200000000128,
+      28.425499999997555,
+      24.147799999998824,
+      25.60319999999774,
+      27.307199999995646,
+      22.332900000001246,
+      20.469300000004296,
+      20.617099999995844,
+      19.784299999999348,
+      18.53589999999531,
+      18.291199999999662,
+      18.583000000005995,
+      22.125800000001618,
+      28.076999999997497,
+      27.37709999999788,
+      29.41229999999632,
+      27.557300000000396,
+      26.551299999999173,
+      28.304400000000896,
+      21.42029999999795,
+      24.95930000000226,
+      26.54370000000199,
+      26.209100000000035,
+      29.55510000000504,
+      30.63060000000405
+    ],
+    "path": "src/core/math.ts",
+    "line": 13,
+    "target": "clamp",
+    "origin": "src/flight/controlSettings.ts",
+    "expected": [
+      39,
+      59
+    ],
+    "sites": [
+      39,
+      59
+    ],
+    "coverage": {
+      "admitted": 180,
+      "examples": [
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "dependency_cycle",
+          "path": null
+        },
+        {
+          "code": "dependency_cycle",
+          "path": null
+        }
+      ],
+      "hops": 3,
+      "limits": [
+        "hop_limit",
+        "route_limit"
+      ],
+      "omitted": 0,
+      "reasons": {
+        "dependency_cycle": 9,
+        "syntax_error": 5,
+        "unresolved_call": 7993,
+        "unresolved_import": 131,
+        "unresolved_type_relation": 15
+      },
+      "unmapped": []
+    },
+    "operation": "numeric calls clamp.",
+    "route": [
+      "perception",
+      "clamp"
+    ]
+  }
+]

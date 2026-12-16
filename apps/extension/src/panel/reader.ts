@@ -5,7 +5,7 @@ import { nodeAt } from "../shared/graph";
 import type { Language } from "../shared/i18n";
 import { messages } from "../shared/i18n";
 import type { AnalysisProfile, AnalysisScopeKind, ExpansionReason, LearningAnchor, LearningTarget,
-  PartKind, RangeAnalysis, Scale, TokenRole } from "../shared/learning";
+  PartKind, PanelRange, Scale, TokenRole } from "../shared/learning";
 import type { GitHubContext } from "../shared/protocol";
 
 export type Theme = "light" | "dark" | "system";
@@ -55,7 +55,7 @@ export function preferredDepth(value: unknown) {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 4 ? value : 1;
 }
 
-export function selectedTarget(context: GitHubContext, range: RangeAnalysis): LearningTarget {
+export function selectedTarget(context: GitHubContext, range: PanelRange): LearningTarget {
   const { start_line: line, end_line, start_column: column, end_column, unit } = range.requested;
   const path = range.snapshot.path;
   if (range.scope === "enclosing_block") return { path, scale: "block", line };
@@ -67,7 +67,7 @@ export function selectedTarget(context: GitHubContext, range: RangeAnalysis): Le
 }
 
 // Keep the user's original point when zooming back in from a wider view.
-export function scaleTarget(anchor: LearningAnchor, origin: LearningTarget | null, scale: Scale, range?: RangeAnalysis | null): LearningTarget {
+export function scaleTarget(anchor: LearningAnchor, origin: LearningTarget | null, scale: Scale, range?: PanelRange | null): LearningTarget {
   const span = anchor.primary;
   const point = origin?.path === span.path ? origin : null;
   const path = span.path;

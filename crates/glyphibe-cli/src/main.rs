@@ -49,6 +49,17 @@ enum Command {
         #[arg(long, default_value_t = 20_000)]
         max_files: usize,
     },
+    /// Review a file or a unified Git diff on stdin against the indexed snapshot.
+    Spectrum {
+        #[arg(required_unless_present = "diff", conflicts_with = "diff")]
+        path: Option<String>,
+        #[arg(long, requires = "path")]
+        line: Option<usize>,
+        #[arg(long)]
+        diff: bool,
+        #[arg(long, default_value_t = 3)]
+        hops: u8,
+    },
     /// Read a bounded page of the indexed graph.
     Graph {
         #[arg(long)]
@@ -569,6 +580,27 @@ async fn run(cli: Cli) -> Result<()> {
         command => {
             let graph = load(root, &index)?;
             match command {
+                Command::Spectrum {
+                    path,
+                    line,
+                    diff,
+                    hops,
+                } => {
+                    use std::io::Read;
+                    let mut input = String::new();
+                    if diff {
+                        std::io::stdin()
+                            .lock()
+                            .take(262145)
+                            .read_to_string(&mut input)?;
+                    }
+                    print_json(graph.spectrum(
+                        path.as_deref(),
+                        line,
+                        diff.then_some(input.as_str()),
+                        hops,
+                    )?)
+                }
                 Command::Graph {
                     level,
                     plane,

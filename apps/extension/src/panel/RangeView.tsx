@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 import type { Language } from "../shared/i18n";
 import { messages } from "../shared/i18n";
-import type { Capabilities, EffectiveRange, LearningAnchor, LearningExplanation, RangeAnalysis } from "../shared/learning";
+import type { Capabilities, EffectiveRange, LearningAnchor, LearningExplanation, PanelRange } from "../shared/learning";
 import type { CoverageReport } from "../shared/protocol";
 import { Section } from "./bits";
 import { expansions, profiles, scopes, term } from "./reader";
 
 interface Props {
-  analysis: RangeAnalysis | null;
+  analysis: PanelRange | null;
   language: Language;
   anchor: LearningAnchor | null;
   explanation: LearningExplanation | null;

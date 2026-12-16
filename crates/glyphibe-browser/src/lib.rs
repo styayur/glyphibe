@@ -158,6 +158,18 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
             "schemaVersion": glyphibe_core::SCHEMA_VERSION,
             "languages": ["python", "rust", "javascript", "typescript", "tsx"],
         })),
+        "graph/spectrum" => with_graph(|graph| {
+            let line = payload
+                .get("line")
+                .map(|_| arg_usize(&payload, "line", 0))
+                .transpose()?;
+            graph.spectrum(
+                payload.get("path").and_then(Value::as_str),
+                line,
+                payload.get("diff").and_then(Value::as_str),
+                arg_u8(&payload, "hops", 3)?,
+            )
+        }),
         "session/new" => session_new(&payload),
         "session/add" => session_add(&payload),
         "session/cancel" => session_cancel(),

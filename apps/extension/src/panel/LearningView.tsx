@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { SourceSpan } from "../shared/graph";
-import type { LearningAnchor, LearningExplanation, RangeAnalysis, RelatedObject, Scale, SemanticPart } from "../shared/learning";
+import type { LearningAnchor, LearningExplanation, PanelRange, RelatedObject, Scale, SemanticPart } from "../shared/learning";
 import { SCALE_ORDER } from "../shared/learning";
 import type { Language } from "../shared/i18n";
 import { messages } from "../shared/i18n";
@@ -13,7 +13,7 @@ import type { Direction, Intent } from "./reader";
 export interface LearningViewProps {
   anchor: LearningAnchor | null;
   explanation: LearningExplanation | null;
-  range: RangeAnalysis | null;
+  range: PanelRange | null;
   depth: number;
   language: Language;
   loading: boolean;
@@ -159,8 +159,10 @@ function ScaleReading(props: Reading) {
       return <div className="outline">{group(config ? t.configDocument : t.contents, parts)}</div>;
     case "architecture":
       return <div className="map">
-        {group(t.nearby, parts)}
-        {!config && <span className="note">{t.exploreRepository}</span>}
+        {group(t.nearby, parts.slice(0, 3))}
+        {parts.length > 3 && <details><summary>{t.more}</summary>
+          <Parts {...props} parts={parts.slice(3)} />
+        </details>}
       </div>;
   }
 }
@@ -311,8 +313,8 @@ export function LearningView(props: LearningViewProps) {
         </aside>}
         {explanation && <>
           <Actions key={"actions" + anchor.id} {...props} explanation={explanation} />
-          <ScaleReading key={anchor.id} {...{ language, explanation, onOpen, onReveal, range }} />
           {children}
+          <ScaleReading key={anchor.id} {...{ language, explanation, onOpen, onReveal, range }} />
           <Terms key={"terms" + anchor.id} {...{ explanation, language, onConcept }} />
           <SourceEvidence key={"source" + anchor.id} {...{ explanation, language, onOpen, onReveal, range, source }} />
         </>}

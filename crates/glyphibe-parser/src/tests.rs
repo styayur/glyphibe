@@ -762,3 +762,256 @@ fn javascript_global_self_and_rust_self_namespace_are_not_instance_receivers() {
                 && graph.nodes[&edge.target].summary.contains("{2}"))
     );
 }
+
+fn spectrum_graph(files: &[(&str, &str)]) -> Graph {
+    let sources = files
+        .iter()
+        .map(|(path, source)| SourceFile {
+            path: path.to_string(),
+            source: source.to_string(),
+            crate_root: None,
+        })
+        .collect::<Vec<_>>();
+    analyze_sources("spectrum", "fixed", &sources, &AnalyzeOptions::default()).unwrap()
+}
+
+#[test]
+fn named_forwarding_preserves_definition_and_rejects_ambiguity() {
+    for ext in ["js", "ts", "tsx"] {
+        let entry = format!("entry.{ext}");
+        let files = [
+            (
+                entry.as_str(),
+                "import { api as run } from './bridge'; function entry(){return run()} function callback(){return run} function hidden(run){return run()}",
+            ),
+            ("bridge.ts", "export {real as api} from './impl';"),
+            ("impl.ts", "export function real(){return 1}"),
+            ("decoy.ts", "export function real(){return 0}"),
+        ];
+        let graph = spectrum_graph(&files);
+        assert_eq!(
+            pairs(&graph),
+            BTreeSet::from([("entry".into(), "real".into())])
+        );
+        assert!(
+            graph
+                .edges
+                .iter()
+                .any(|e| e.relation == Relation::References
+                    && graph.nodes[&e.source].label == "callback"
+                    && graph.nodes[&e.target].source.as_ref().unwrap().path == "impl.ts")
+        );
+        let mut ambiguous = files.to_vec();
+        ambiguous.push(("bridge.js", "export function api(){}"));
+        let missing = spectrum_graph(&ambiguous);
+        assert!(pairs(&missing).is_empty());
+        assert!(
+            missing
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "unresolved_import")
+        );
+    }
+    for (entry, bridge, leaf, duplicate) in [
+        (
+            (
+                "main.py",
+                "from pkg import api as run\ndef entry(): return run()\n",
+            ),
+            ("pkg/__init__.py", "from .impl import real as api\n"),
+            ("pkg/impl.py", "def real(): return 1\n"),
+            ("pkg.py", "def api(): return 0\n"),
+        ),
+        (
+            (
+                "lib.rs",
+                "mod bridge; mod leaf; use crate::bridge::api as run; fn entry(){run()}",
+            ),
+            ("bridge.rs", "pub use crate::leaf::real as api;"),
+            ("leaf.rs", "pub fn real(){}"),
+            ("bridge/mod.rs", "pub fn api(){}"),
+        ),
+    ] {
+        assert_eq!(
+            pairs(&spectrum_graph(&[entry, bridge, leaf])),
+            BTreeSet::from([("entry".into(), "real".into())])
+        );
+        assert!(pairs(&spectrum_graph(&[entry, bridge, leaf, duplicate])).is_empty());
+    }
+}
+
+#[test]
+fn forwarding_cycles_and_private_bindings_never_invent_calls() {
+    let graph = spectrum_graph(&[
+        ("a.ts", "export {run} from './b';"),
+        ("b.ts", "export {run} from './a';"),
+        (
+            "main.ts",
+            "import * as m from './a'; function entry(k){m.run();m[k]()}",
+        ),
+        (
+            "lib.rs",
+            "mod util; use crate::util::run; fn entry(){run()}",
+        ),
+        ("util.rs", "fn run(){}"),
+    ]);
+    assert!(pairs(&graph).is_empty());
+    assert!(
+        graph
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == "unresolved_call")
+            .count()
+            >= 3
+    );
+}
+
+#[test]
+fn spectrum_preserves_call_direction_sites_and_limits() {
+    let files = [
+        (
+            "entry.py",
+            "from middle import step as run\ndef start(): return run()\n",
+        ),
+        (
+            "middle.py",
+            "from leaf import read\ndef step(): return read().setting\n",
+        ),
+        (
+            "leaf.py",
+            "def read():\n    return 1\ndef unrelated(): return 2\n",
+        ),
+        ("dynamic.py", "def unknown(obj): return obj.read()\n"),
+    ];
+    let graph = spectrum_graph(&files);
+    let query = |h| graph.spectrum(Some("leaf.py"), Some(2), None, h).unwrap();
+    let first = query(1);
+    assert!(
+        first["coverage"]["limits"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!("hop_limit"))
+    );
+    assert_eq!(first["upstream"][0]["from"]["name"], "step");
+    assert_eq!(first["upstream"][0]["sites"][0]["use"], "field:setting");
+    let full = query(3);
+    assert_eq!(full, query(3));
+    assert_eq!(full["routes"][0]["chain"][0]["name"], "start");
+    assert_eq!(full["routes"][0]["chain"][2]["name"], "read");
+    assert_eq!(full["routes"][0]["sites"][0]["start_line"], 2);
+    assert_eq!(full["coverage"]["reasons"]["unresolved_call"], 1);
+    let patch = "--- a/leaf.py\n+++ b/leaf.py\n@@ -2,2 +2,2 @@\n-private_payload\n+    return 1\n def unrelated(): return 2\n";
+    let review = graph.spectrum(None, None, Some(patch), 3).unwrap();
+    assert_eq!(
+        review["summaries"][0]["definitions"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(review["suggestions"][0]["kind"], "proposed");
+    assert!(!review.to_string().contains("private_payload"));
+    assert!(!review.to_string().contains("dynamic.py\",\"start_line"));
+    assert!(
+        spectrum_graph(&files[..2])
+            .spectrum(Some("leaf.py"), None, None, 3)
+            .is_err()
+    );
+    let cycle = spectrum_graph(&[
+        ("a.py", "from b import b\ndef a(): return b()\n"),
+        ("b.py", "from a import a\ndef b(): return a()\n"),
+    ]);
+    assert!(
+        cycle.spectrum(Some("a.py"), Some(2), None, 6).unwrap()["upstream"]
+            .as_array()
+            .unwrap()
+            .len()
+            <= 4
+    );
+}
+
+#[test]
+fn spectrum_explains_distinct_operations_and_prefers_the_selected_site() {
+    let graph = spectrum_graph(&[
+        (
+            "main.ts",
+            "import { convert } from './lib';\nfunction write(x) { let out; out = convert(x); }\nfunction compute(x) {\n  const first = convert(x);\n  return Math.sign(x) * convert(first);\n}",
+        ),
+        ("lib.ts", "export function convert(x){return x}"),
+    ]);
+    let report = |line| graph.spectrum(Some("main.ts"), line, None, 2).unwrap();
+    let summary = &report(None)["summaries"][0];
+    assert_eq!(
+        summary["operation"]["en"],
+        "compute multiplies the result of convert by the result of Math.sign."
+    );
+    assert_eq!(summary["operation"]["site"]["start_line"], 5);
+    assert_eq!(
+        summary["anotherOperation"]["en"],
+        "write stores the result of convert."
+    );
+    assert_eq!(summary["anotherOperation"]["definition"]["path"], "lib.ts");
+    let specific = &report(Some(4))["summaries"][0];
+    assert_eq!(specific["operation"]["site"]["start_line"], 4);
+    assert_eq!(
+        specific["operation"]["en"],
+        "compute stores the result of convert."
+    );
+    assert!(specific.get("anotherOperation").is_none());
+}
+
+#[test]
+fn spectrum_missing_files_do_not_turn_into_guesses() {
+    let files = [
+        SourceFile {
+            path: "a.py".into(),
+            source: "from b import run\ndef first(): return run()\n".into(),
+            crate_root: None,
+        },
+        SourceFile {
+            path: "b.py".into(),
+            source: "def run(): return 2\n".into(),
+            crate_root: None,
+        },
+    ];
+    let g = analyze_sources(
+        "budget",
+        "fixed",
+        &files,
+        &AnalyzeOptions {
+            max_total_bytes: files[0].source.len() as u64,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let r = g.spectrum(Some("a.py"), None, None, 2).unwrap();
+    assert_eq!(r["coverage"]["admitted"], 1);
+    assert_eq!(r["coverage"]["omitted"], 1);
+    assert_eq!(r["coverage"]["reasons"]["coverage_limit"], 1);
+    assert_eq!(r["coverage"]["reasons"]["unresolved_import"], 1);
+    assert!(r["relations"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn module_callbacks_type_only_imports_and_wildcards() {
+    let g = spectrum_graph(&[
+        ("api.ts", "export function run(){return 1}"),
+        (
+            "cb.ts",
+            "import { run as cb } from './api'; const callback = cb; const f = cb => cb();",
+        ),
+        (
+            "only.ts",
+            "import type { run } from './api'; function f(){return run()}",
+        ),
+        ("api.py", "def run(): return 1\n"),
+        (
+            "script.py",
+            "from api import run\nfrom plugin import *\ndef caller(): return run()\n",
+        ),
+    ]);
+    assert!(pairs(&g).is_empty());
+    assert!(g.edges.iter().any(|e| e.relation == Relation::References
+        && g.nodes[&e.source].label == "cb.ts"
+        && g.nodes[&e.target].label == "run"));
+}

@@ -9,31 +9,8 @@ import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const wasmPath = process.argv[2] ?? join(root, "target/wasm32-unknown-unknown/release/glyphibe_browser.wasm");
-const { instance } = await WebAssembly.instantiate(await readFile(wasmPath), {});
-const { memory, gb_alloc, gb_free, gb_call, gb_release } = instance.exports;
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
-function write(bytes) {
-  const pointer = gb_alloc(bytes.length);
-  new Uint8Array(memory.buffer, pointer, bytes.length).set(bytes);
-  return pointer;
-}
-
-function call(method, payload = null) {
-  const methodBytes = encoder.encode(method);
-  const methodPointer = write(methodBytes);
-  const payloadBytes = payload === null ? new Uint8Array() : encoder.encode(JSON.stringify(payload));
-  const payloadPointer = payloadBytes.length ? write(payloadBytes) : 0;
-  const resultPointer = gb_call(methodPointer, methodBytes.length, payloadPointer, payloadBytes.length);
-  const length = new DataView(memory.buffer).getUint32(resultPointer, true);
-  const envelope = JSON.parse(decoder.decode(new Uint8Array(memory.buffer, resultPointer + 4, length)));
-  gb_release(resultPointer);
-  gb_free(methodPointer, methodBytes.length);
-  if (payloadBytes.length) gb_free(payloadPointer, payloadBytes.length);
-  if (!envelope.ok) throw new Error(`${method}: ${envelope.error}`);
-  return envelope.data;
-}
+import { loadKernel } from "./wasm-client.mjs";
+const call = await loadKernel(wasmPath);
 
 function expect(condition, label) {
   if (!condition) throw new Error(`assertion failed: ${label}`);

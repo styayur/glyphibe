@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 — Spectrum
+
+- Follow named imports, aliases and re-exports to unique definitions in indexed Python, Rust, JavaScript, TypeScript and TSX. Ambiguous paths, shadowing and dynamic calls can leave gaps. Reanalyze existing indexes to refresh the resolver.
+- Start with a local file outline or a few nearby modules. After expanding the repository, inspect a cited operation, a possible call path and upstream users. Each report discloses its scope and unknowns.
+- Paste a unified diff to check added lines against an indexed post-image. Follow suggested caller checks and inspect a bounded JSON handoff before copying it to an external agent.
+- Read two complementary examples when callers use a result in different places. Graph rendering starts on demand and the panel retains a smaller selection.
+- Query the same graph with the new CLI command `spectrum`, read-only MCP tool `spectrum` or WASM method `graph/spectrum`. See the [guide](docs/user-guide/spectrum.md) and [compatibility and acceptance record](docs/development/v1.4.0-acceptance.md).
+
 ## 1.3.4 — Lucidity
 
 - Select a word or line on GitHub to see what the code does. A new installation starts with Meaning. Existing depth choices carry over.

@@ -3,6 +3,8 @@
 // A single worker call runs to completion; cancellation is implemented by the
 // panel terminating this worker, which also releases all retained source data.
 
+import { panelRange, type RangeAnalysis } from "../shared/learning";
+
 interface KernelRequest {
   id: number;
   method: string;
@@ -87,7 +89,8 @@ self.onmessage = async (event: MessageEvent<KernelRequest>) => {
     });
   try {
     await load();
-    respond({ ok: true, data: call(method, payload) });
+    const data = call(method, payload);
+    respond({ ok: true, data: method === "learning/range" ? panelRange(data as RangeAnalysis) : data });
   } catch (error) {
     respond({ ok: false, error: error instanceof Error ? error.message : String(error) });
   }

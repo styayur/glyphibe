@@ -34,7 +34,7 @@ pub use tree_sitter::Node as SyntaxNode;
 use tree_sitter::{Language, Node as Syntax, ParseOptions, Parser, Tree};
 
 /// Bumped when extraction changes; part of range-cache identities.
-pub const PARSER_VERSION: &str = "parser-12";
+pub const PARSER_VERSION: &str = "parser-14";
 #[cfg(feature = "fs")]
 const CACHE_VERSION: &str = PARSER_VERSION;
 const TREE_CACHE_ENTRIES: usize = 4;
@@ -97,10 +97,17 @@ struct Import {
     span: SourceSpan,
 }
 #[derive(Clone, Serialize, Deserialize)]
+struct Forward {
+    public: String,
+    local: String,
+    module: Option<String>,
+}
+#[derive(Clone, Serialize, Deserialize)]
 struct Call {
     owner: String,
     scope: String,
     spelling: String,
+    usage: String,
     span: SourceSpan,
 }
 #[derive(Clone, Serialize, Deserialize)]
@@ -125,6 +132,7 @@ struct ParsedFile {
     language: String,
     facts: Vec<Fact>,
     imports: Vec<Import>,
+    forwards: Vec<Forward>,
     calls: Vec<Call>,
     references: Vec<Reference>,
     type_relations: Vec<TypeRelation>,
@@ -806,6 +814,7 @@ fn parse_source(path: &str, source: &str, options: &AnalyzeOptions) -> Result<Pa
         language: lang.into(),
         facts: vec![],
         imports: vec![],
+        forwards: vec![],
         calls: vec![],
         references: vec![],
         type_relations: vec![],
@@ -870,7 +879,102 @@ fn parse_source(path: &str, source: &str, options: &AnalyzeOptions) -> Result<Pa
             kind,
             "import_statement" | "import_from_statement" | "use_declaration" | "mod_item"
         ) {
+            let start = out.imports.len();
             extract_imports(node, source, path, &scope, lang, &mut out.imports);
+            if matches!(lang, "typescript" | "tsx")
+                && kind == "import_statement"
+                && node.child(1).is_some_and(|n| n.kind() == "type")
+            {
+                for import in &out.imports[start..] {
+                    for (local, _) in &import.bindings {
+                        out.shadows
+                            .entry(scope.clone())
+                            .or_default()
+                            .insert(local.clone());
+                    }
+                }
+            }
+            if lang == "python"
+                && kind == "import_from_statement"
+                && named_children(node)
+                    .iter()
+                    .any(|c| c.kind() == "wildcard_import")
+            {
+                out.diagnostics.push(Diagnostic {
+                    code: "unresolved_import".into(),
+                    message: "Wildcard import may replace existing names".into(),
+                    path: Some(path.into()),
+                });
+                out.shadows
+                    .entry(scope.clone())
+                    .or_default()
+                    .insert("*".into());
+            }
+            if scope.is_empty()
+                && kind == "use_declaration"
+                && named_children(node)
+                    .iter()
+                    .any(|n| n.kind() == "visibility_modifier")
+            {
+                for import in &out.imports[start..] {
+                    for (local, _) in &import.bindings {
+                        out.forwards.push(Forward {
+                            public: local.clone(),
+                            local: local.clone(),
+                            module: None,
+                        });
+                    }
+                }
+            }
+        }
+        if kind == "export_statement" && scope.is_empty() {
+            let module = node
+                .child_by_field_name("source")
+                .map(|n| clean_string(text(n, source)));
+            if let Some(module) = &module {
+                out.imports.push(Import {
+                    module: module.clone(),
+                    bindings: vec![],
+                    scope: String::new(),
+                    span: span(node, path),
+                });
+            }
+            for child in named_children(node) {
+                if child.kind() == "export_clause" {
+                    for spec in named_children(child) {
+                        if let Some(name) = spec.child_by_field_name("name") {
+                            out.forwards.push(Forward {
+                                public: text(
+                                    spec.child_by_field_name("alias").unwrap_or(name),
+                                    source,
+                                )
+                                .into(),
+                                local: text(name, source).into(),
+                                module: module.clone(),
+                            });
+                        }
+                    }
+                } else if child.kind() == "identifier"
+                    && node.child_by_field_name("value") == Some(child)
+                {
+                    out.forwards.push(Forward {
+                        public: "default".into(),
+                        local: text(child, source).into(),
+                        module: None,
+                    });
+                }
+            }
+            if module.is_some()
+                && !named_children(node)
+                    .iter()
+                    .any(|n| n.kind() == "export_clause")
+            {
+                out.diagnostics.push(Diagnostic {
+                    code: "unresolved_export".into(),
+                    message: "Wildcard or namespace re-export has no unique named binding".into(),
+                    path: Some(path.into()),
+                });
+            }
         }
         let declaration = match kind {
             "function_definition"
@@ -1137,6 +1241,7 @@ fn parse_source(path: &str, source: &str, options: &AnalyzeOptions) -> Result<Pa
                 owner: owner.clone(),
                 scope: scope.clone(),
                 spelling: text(function, source).to_owned(),
+                usage: call_usage(node, source),
                 span: span(node, path),
             });
         }
@@ -1171,7 +1276,11 @@ fn parse_source(path: &str, source: &str, options: &AnalyzeOptions) -> Result<Pa
         }
         if matches!(
             kind,
-            "assignment" | "let_declaration" | "variable_declarator"
+            "assignment"
+                | "let_declaration"
+                | "variable_declarator"
+                | "assignment_expression"
+                | "augmented_assignment_expression"
         ) {
             let left = node
                 .child_by_field_name("left")
@@ -1193,16 +1302,47 @@ fn parse_source(path: &str, source: &str, options: &AnalyzeOptions) -> Result<Pa
                     .insert(text(left, source).into());
             }
         }
-        if params && matches!(kind, "identifier" | "shorthand_property_identifier_pattern") {
+        if (params
+            || node.parent().is_some_and(|p| {
+                p.kind() == "arrow_function" && p.child_by_field_name("parameter") == Some(node)
+            }))
+            && matches!(kind, "identifier" | "shorthand_property_identifier_pattern")
+        {
             // A parameter shadows any same-named global declaration/import.
             out.shadows
                 .entry(scope.clone())
                 .or_default()
                 .insert(text(node, source).into());
         }
-        if matches!(kind, "identifier" | "type_identifier") && !owner.is_empty() && !params {
+        if matches!(
+            kind,
+            "member_expression" | "attribute" | "scoped_identifier"
+        ) && !owner.is_empty()
+            && !params
+        {
+            out.references.push(Reference {
+                owner: owner.clone(),
+                scope: scope.clone(),
+                name: text(node, source).into(),
+                span: span(node, path),
+            });
+        }
+        let module_value = owner.is_empty()
+            && node.parent().is_some_and(|p| {
+                matches!(
+                    p.kind(),
+                    "assignment" | "variable_declarator" | "let_declaration"
+                ) && (p.child_by_field_name("right") == Some(node)
+                    || p.child_by_field_name("value") == Some(node))
+            });
+        if matches!(kind, "identifier" | "type_identifier")
+            && (!owner.is_empty() || module_value)
+            && !params
+        {
             let is_member_name = node.parent().is_some_and(|p| {
-                (p.kind() == "attribute" && p.child_by_field_name("attribute") == Some(node))
+                (p.kind() == "scoped_identifier"
+                    || (p.kind() == "attribute"
+                        && p.child_by_field_name("attribute") == Some(node)))
                     || (p.kind() == "keyword_argument"
                         && p.child_by_field_name("name") == Some(node))
             });
@@ -1229,6 +1369,61 @@ fn parse_source(path: &str, source: &str, options: &AnalyzeOptions) -> Result<Pa
         }
     }
     Ok(out)
+}
+
+// Keep structural hints, never argument values or source snippets.
+fn call_usage(node: Syntax<'_>, source: &str) -> String {
+    let Some(parent) = node.parent() else {
+        return String::new();
+    };
+    match parent.kind() {
+        "return_statement" | "return_expression" => "returned".into(),
+        "arguments" | "argument_list" => "argument".into(),
+        "assignment" | "assignment_expression" | "variable_declarator" | "let_declaration"
+            if parent.child_by_field_name("left") != Some(node) =>
+        {
+            "assigned".into()
+        }
+        "binary_expression" | "binary_operator"
+            if parent
+                .child_by_field_name("operator")
+                .is_some_and(|op| op.kind() == "*") =>
+        {
+            // Describe the syntax of the sibling operand, never its runtime identity.
+            let opposite = if parent.child_by_field_name("left") == Some(node) {
+                "right"
+            } else {
+                "left"
+            };
+            if let Some(other) = parent.child_by_field_name(opposite)
+                && matches!(other.kind(), "call" | "call_expression")
+                && let Some(callee) = other.child_by_field_name("function")
+                && callee.end_byte() - callee.start_byte() <= 64
+            {
+                let label = text(callee, source);
+                if label
+                    .split('.')
+                    .all(|s| !s.is_empty() && s.chars().all(|c| c.is_alphanumeric() || c == '_'))
+                {
+                    return format!("product:{label}");
+                }
+            }
+            "factor".into()
+        }
+        "attribute" | "member_expression" | "field_expression" => {
+            if let Some(field) = ["attribute", "property", "field"]
+                .into_iter()
+                .find_map(|k| parent.child_by_field_name(k))
+            {
+                let name = text(field, source);
+                if name.len() <= 64 && name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                    return format!("field:{name}");
+                }
+            }
+            String::new()
+        }
+        _ => String::new(),
+    }
 }
 
 fn named_children(node: Syntax<'_>) -> Vec<Syntax<'_>> {
@@ -1384,6 +1579,9 @@ fn extract_imports(
         while let Some(child) = todo.pop() {
             match child.kind() {
                 "import_specifier" => {
+                    if child.child(0).is_some_and(|n| n.kind() == "type") {
+                        continue;
+                    }
                     if let Some(name) = child.child_by_field_name("name") {
                         let original = text(name, source).to_owned();
                         let alias = child
@@ -1443,8 +1641,9 @@ fn rust_use(
             }
         }
         _ => {
-            let raw = node
-                .child_by_field_name("path")
+            let raw = (node.kind() == "use_as_clause")
+                .then(|| node.child_by_field_name("path"))
+                .flatten()
                 .map(|n| text(n, source))
                 .unwrap_or_else(|| text(node, source));
             let full = if prefix.is_empty() {
@@ -1489,6 +1688,9 @@ fn resolve_module(
     module: &str,
     paths: &BTreeSet<String>,
 ) -> Option<String> {
+    if module.is_empty() || module.contains('\\') || (module.contains(':') && language != "rust") {
+        return None;
+    }
     let base = Path::new(path).parent().unwrap_or(Path::new(""));
     let candidate = if language == "python" {
         let dots = module.chars().take_while(|c| *c == '.').count();
@@ -1528,7 +1730,9 @@ fn resolve_module(
             match part {
                 "crate" | "self" | "" => {}
                 "super" => {
-                    parent.pop();
+                    if !parent.pop() {
+                        return None;
+                    }
                 }
                 p => parent.push(p),
             }
@@ -1541,40 +1745,49 @@ fn resolve_module(
         base.join(module)
     };
     let key = normalized(&candidate)?;
-    let extensions: &[&str] = if language == "python" {
-        &["py"]
-    } else if language == "rust" {
-        &["rs"]
-    } else {
-        &["ts", "tsx", "js", "jsx", "mjs", "cjs"]
-    };
-    if paths.contains(&key) {
-        return Some(key);
-    }
-    let stem = if language != "python" && language != "rust" {
-        Path::new(&key)
-            .with_extension("")
-            .to_string_lossy()
-            .to_string()
-    } else {
-        key.clone()
-    };
-    let mut matches = BTreeSet::new();
-    for ext in extensions {
-        for candidate in [
-            format!("{stem}.{ext}"),
-            format!("{key}/index.{ext}"),
-            if language == "python" {
-                format!("{key}/__init__.py")
-            } else {
-                format!("{key}/mod.{ext}")
-            },
-        ] {
-            if paths.contains(&candidate) {
-                matches.insert(candidate);
-            }
+    if language == "rust" && (module == "crate" || module == "super" || module == "self") {
+        let prefix = if key.is_empty() {
+            String::new()
+        } else {
+            format!("{key}/")
+        };
+        let mut roots = ["lib.rs", "main.rs"]
+            .into_iter()
+            .map(|name| format!("{prefix}{name}"))
+            .filter(|p| paths.contains(p));
+        if let Some(root) = roots.next() {
+            return roots.next().is_none().then_some(root);
         }
     }
+    let mut candidates = match language {
+        "python" => vec![format!("{key}.py"), format!("{key}/__init__.py")],
+        "rust" => vec![format!("{key}.rs"), format!("{key}/mod.rs")],
+        _ => {
+            let mut paths = vec![];
+            let exts = ["ts", "tsx", "js", "jsx", "mts", "cts", "mjs", "cjs"];
+            if let Some((stem, ext)) = key.rsplit_once('.')
+                && exts.contains(&ext)
+            {
+                paths.push(key.clone());
+                for alt in match ext {
+                    "js" => &["ts", "tsx"][..],
+                    "jsx" => &["tsx"],
+                    "mjs" => &["mts"],
+                    "cjs" => &["cts"],
+                    _ => &[],
+                } {
+                    paths.push(format!("{stem}.{alt}"));
+                }
+            } else {
+                for ext in exts {
+                    paths.extend([format!("{key}.{ext}"), format!("{key}/index.{ext}")]);
+                }
+            }
+            paths
+        }
+    };
+    candidates.retain(|candidate| paths.contains(candidate));
+    let matches: BTreeSet<_> = candidates.into_iter().collect();
     if matches.len() == 1 {
         matches.into_iter().next()
     } else {
@@ -1606,6 +1819,8 @@ struct ResolutionMasks {
 
 #[derive(Clone, Default)]
 struct ResolutionFile {
+    uncertain: bool,
+    forwards: BTreeMap<String, Vec<Forward>>,
     language: String,
     crate_root: Option<String>,
     masks: ResolutionMasks,
@@ -1637,6 +1852,21 @@ impl SymbolResolver {
             resolver.files.insert(
                 file.path.clone(),
                 ResolutionFile {
+                    uncertain: file.diagnostics.iter().any(|d| {
+                        matches!(
+                            d.code.as_str(),
+                            "syntax_error" | "ast_limit" | "depth_limit"
+                        )
+                    }),
+                    forwards: file.forwards.iter().fold(
+                        BTreeMap::<String, Vec<Forward>>::new(),
+                        |mut map, item| {
+                            map.entry(item.public.clone())
+                                .or_default()
+                                .push(item.clone());
+                            map
+                        },
+                    ),
                     language: file.language.clone(),
                     crate_root: file.crate_root.clone(),
                     masks: ResolutionMasks {
@@ -1762,6 +1992,79 @@ impl SymbolResolver {
         }
     }
 
+    // One named binding per hop. Never search other files by basename.
+    fn exported_symbol(&self, mut path: String, name: &str) -> Option<SymbolRef> {
+        let mut name = name.to_owned();
+        let mut visited = BTreeSet::new();
+        for _ in 0..16 {
+            if !visited.insert((path.clone(), name.clone())) {
+                return None;
+            }
+            let file = self.files.get(&path)?;
+            if file.uncertain {
+                return None;
+            }
+            let mut explicit = false;
+            if let Some(exports) = file.forwards.get(&name) {
+                let [forward] = exports.as_slice() else {
+                    return None;
+                };
+                if self.declaration(&path, "", &name, true).is_some() {
+                    return None;
+                }
+                name.clone_from(&forward.local);
+                if let Some(module) = &forward.module {
+                    path = resolve_module(
+                        &file.language,
+                        &path,
+                        file.crate_root.as_deref(),
+                        module,
+                        &self.paths,
+                    )?;
+                    continue;
+                }
+                explicit = true;
+            }
+            if file
+                .masks
+                .shadows
+                .get("")
+                .is_some_and(|s| s.contains(&name) || s.contains("*"))
+            {
+                return None;
+            }
+            let key = (path.clone(), String::new(), name.clone());
+            if let Some(bindings) = self.imports.get(&key) {
+                if (!explicit && file.language != "python") || self.declarations.contains_key(&key)
+                {
+                    return None;
+                }
+                let [binding] = bindings.as_slice() else {
+                    return None;
+                };
+                path = resolve_module(
+                    &file.language,
+                    &path,
+                    file.crate_root.as_deref(),
+                    &binding.module,
+                    &self.paths,
+                )?;
+                name.clone_from(&binding.imported);
+                continue;
+            }
+            let declaration =
+                self.declaration(&path, "", &name, !explicit && file.language != "python")?;
+            if !explicit
+                && name != "default"
+                && declaration.tags.iter().any(|t| t == "export-default")
+            {
+                return None;
+            }
+            return Some(self.symbol_ref(&path, declaration));
+        }
+        None
+    }
+
     fn resolve_in(
         &self,
         file: &ResolutionFile,
@@ -1858,7 +2161,7 @@ impl SymbolResolver {
                     .masks
                     .shadows
                     .get(&current)
-                    .is_some_and(|s| s.contains(first))
+                    .is_some_and(|s| s.contains(first) || s.contains("*"))
                 {
                     return None;
                 }
@@ -1867,7 +2170,13 @@ impl SymbolResolver {
                         self.declarations
                             .get(&(path.to_owned(), current.clone(), first.to_owned()))
                 {
-                    if declarations.len() != 1 {
+                    if declarations.len() != 1
+                        || self.imports.contains_key(&(
+                            path.to_owned(),
+                            current.clone(),
+                            first.to_owned(),
+                        ))
+                    {
                         return None;
                     }
                     return Some(self.symbol_ref(path, &declarations[0]));
@@ -1880,6 +2189,50 @@ impl SymbolResolver {
                         return None;
                     }
                     let binding = &bindings[0];
+                    if file.language == "rust"
+                        && parts.len() == 2
+                        && binding.imported != "*"
+                        && !binding.module.is_empty()
+                    {
+                        let module = format!("{}::{}", binding.module, binding.imported);
+                        let target = resolve_module(
+                            "rust",
+                            path,
+                            file.crate_root.as_deref(),
+                            &module,
+                            &self.paths,
+                        )?;
+                        let parent = resolve_module(
+                            "rust",
+                            path,
+                            file.crate_root.as_deref(),
+                            &binding.module,
+                            &self.paths,
+                        )?;
+                        if self.declarations.contains_key(&(
+                            parent.clone(),
+                            String::new(),
+                            binding.imported.clone(),
+                        )) {
+                            return None;
+                        }
+                        let declarations =
+                            self.imports
+                                .get(&(parent, String::new(), binding.imported.clone()))?;
+                        if !matches!(declarations.as_slice(),[item] if item.imported=="*") {
+                            return None;
+                        }
+                        return self.exported_symbol(target, parts[1]);
+                    }
+                    if file.language == "python"
+                        && binding.imported != "*"
+                        && parts.len() == 2
+                        && binding.module.chars().all(|c| c == '.')
+                    {
+                        let module = format!("{}{}", binding.module, binding.imported);
+                        let target = resolve_module("python", path, None, &module, &self.paths)?;
+                        return self.exported_symbol(target, parts[1]);
+                    }
                     let target = resolve_module(
                         &file.language,
                         path,
@@ -1888,23 +2241,27 @@ impl SymbolResolver {
                         &self.paths,
                     )?;
                     let requested = if binding.imported == "*" {
-                        if parts.len() != 2 {
+                        if file.language == "python"
+                            && name
+                                .rsplit_once('.')
+                                .is_some_and(|(module, _)| module == binding.module)
+                        {
+                            *parts.last()?
+                        } else if parts.len() == 2
+                            && (file.language != "python"
+                                || !binding.module.starts_with(&format!("{first}.")))
+                        {
+                            parts[1]
+                        } else {
                             return None;
                         }
-                        parts[1]
                     } else {
                         if parts.len() != 1 {
                             return None;
                         }
                         binding.imported.as_str()
                     };
-                    let declaration = self.declaration(
-                        &target,
-                        "",
-                        requested,
-                        !matches!(file.language.as_str(), "python" | "rust"),
-                    )?;
-                    return Some(self.symbol_ref(&target, declaration));
+                    return self.exported_symbol(target, requested);
                 }
             }
             if current.is_empty() {
@@ -1927,8 +2284,7 @@ impl SymbolResolver {
                 &module,
                 &self.paths,
             )?;
-            let declaration = self.declaration(&target, "", parts.last()?, false)?;
-            return Some(self.symbol_ref(&target, declaration));
+            return self.exported_symbol(target, parts.last()?);
         }
         None
     }
@@ -2030,6 +2386,7 @@ fn build_graph(
                 });
             }
         }
+        let mut hint_counts = BTreeMap::new();
         for call in &file.calls {
             if cancelled(options) {
                 bail!("analysis cancelled");
@@ -2046,15 +2403,18 @@ fn build_graph(
                 .and_then(|symbol| symbol.key.map(|key| (symbol.path, key)))
                 .and_then(|key| ids.get(&key))
             {
-                graph.add_edge(
-                    caller,
-                    target,
-                    Relation::Calls,
-                    Evidence::inferred(
-                        "lexical/import binding; static target, runtime dispatch not guaranteed",
-                        vec![call.span.clone()],
-                    ),
+                let mut evidence = Evidence::inferred(
+                    "lexical/import binding; static target, runtime dispatch not guaranteed",
+                    vec![call.span.clone()],
                 );
+                // Graph merges sites of the same pair. Bind each hint to its site.
+                let count = hint_counts.entry((caller, target)).or_insert(0usize);
+                if *count < 32 && call.spelling.len() <= 128 {
+                    *count += 1;
+                    evidence.note =
+                        format!("{} {} {}", call.span.start_byte, call.spelling, call.usage);
+                }
+                graph.add_edge(caller, target, Relation::Calls, evidence);
             } else {
                 graph.diagnostics.push(Diagnostic {
                     code: "unresolved_call".into(),
@@ -2071,15 +2431,18 @@ fn build_graph(
             if cancelled(options) {
                 bail!("analysis cancelled");
             }
-            if let Some(target) = resolver
-                .resolve(&file.path, &reference.scope, &reference.name)
-                .and_then(|symbol| {
-                    symbol
-                        .key
-                        .map(|key| (symbol.path, key))
-                        .and_then(|key| ids.get(&key))
-                })
-                && let Some(owner) = ids.get(&(file.path.clone(), reference.owner.clone()))
+            if !file.diagnostics.iter().any(|d| d.code == "syntax_error")
+                && let Some(target) = resolver
+                    .resolve(&file.path, &reference.scope, &reference.name)
+                    .and_then(|symbol| {
+                        symbol
+                            .key
+                            .map(|key| (symbol.path, key))
+                            .and_then(|key| ids.get(&key))
+                    })
+                && let Some(owner) = ids
+                    .get(&(file.path.clone(), reference.owner.clone()))
+                    .or_else(|| reference.owner.is_empty().then_some(file_id))
                 && owner != target
             {
                 graph.add_edge(

@@ -282,3 +282,18 @@ dt { color: var(--muted); margin-top: .25rem; }
 @media (forced-colors: active) {
   .depth.active, .part[aria-current] { outline: 1px solid SelectedItem; }
 }
+
+.spectrum { border-top: 1px solid var(--line); padding-top: .7rem; overflow-wrap: anywhere; }
+.spectrum ul { list-style: none; padding: 0; margin: 0; }
+.spectrum .link { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.spectrum textarea {
+  display: block;
+  width: 100%;
+  min-height: 7rem;
+  background: var(--subtle);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  padding: .5rem;
+  font: .8125rem/1.5 var(--mono);
+}
