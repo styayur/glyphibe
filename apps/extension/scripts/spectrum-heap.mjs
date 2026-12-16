@@ -52,4 +52,3 @@ async function profile(directory) {
 }
 if (process.argv.length !== 4) throw Error("Pass unpacked Lucidity and Spectrum directories");
 console.log(JSON.stringify({ lucidity: await profile(process.argv[2]), spectrum: await profile(process.argv[3]) }, null, 2));
-

@@ -128,4 +128,3 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
     </details>
   </section>;
 }
-

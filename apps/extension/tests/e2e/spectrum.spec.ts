@@ -47,12 +47,23 @@ test("follows an alias through a barrel, reviews a diff and exports only the cit
   await expect(view).toContainText("Suggested check for entry");
   await expect(view).toContainText("entry → leaf");
   await view.getByText("Context for an external AI").click();
+  await expect(view.locator("textarea[readonly]")).toHaveValue(/^\{/);
   const exported = await view.locator("textarea[readonly]").inputValue();
   expect(exported).not.toContain("never_export_input");
   expect(JSON.parse(exported).retrieval.complete).toBe(false);
   expect(JSON.parse(exported).routes[0].sites[0].start_line).toBe(2);
+  // Exercise the explicit handoff without accessing the OS clipboard.
+  const writes: string[] = [];
+  await panel.exposeFunction("captureHandoff", (value: string) => { writes.push(value); });
+  await panel.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, "writeText", {
+      value: (window as Window & { captureHandoff?: (value: string) => Promise<void> }).captureHandoff,
+    });
+  });
+  await view.getByRole("button", { name: "Copy JSON" }).click();
+  await expect(view.getByRole("status")).toHaveText("Copied");
+  expect(writes).toEqual([exported]);
   const next = context.waitForEvent("page");
   await view.getByRole("button", { name: "leaf", exact: true }).first().click();
   await expect(await next).toHaveURL(url + "src/leaf.ts#L1-L1");
 });
-
