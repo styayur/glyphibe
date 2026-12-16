@@ -2,15 +2,15 @@
   "schema_version": 1,
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "cc7e7e097453b0579df992bea8d3271e45d1a2f234bed5752d8a72a131d3249f",
-    "apps/desktop/package-lock.json": "51f464b6e918ffa58756b5a83778025065cbbb86555ca937bf28266882665fcd"
+    "Cargo.lock": "785ac648d89a31cc6ce288a3111932c92dd29da40d6d4d71d6e439978302e948",
+    "apps/desktop/package-lock.json": "ffd7790a74cd9c02829cd34896c97bbb95a82e3ef0b95ffe6923d7cf7436242d"
   },
   "input_sha256": {
-    "Cargo.toml": "f2f5a5b09581eba07578366e4727bee61f4ff128e4976ed203f5f7d7906b18d4",
-    "Cargo.lock": "cc7e7e097453b0579df992bea8d3271e45d1a2f234bed5752d8a72a131d3249f",
-    "apps/desktop/src-tauri/Cargo.toml": "797a884266937535df3a981e65ed1639b1b1df0e3cfd5877137d42d03b1349cf",
-    "apps/desktop/package.json": "361ef52d18ebac9110f9fb2c1f0928a41010a329a0d7c7a0e79de7c7d11f1171",
-    "apps/desktop/package-lock.json": "51f464b6e918ffa58756b5a83778025065cbbb86555ca937bf28266882665fcd",
+    "Cargo.toml": "8dfdb0549c28802c90ffb89adc0bb2930807e5179769fd15414dfaecb817d6f1",
+    "Cargo.lock": "785ac648d89a31cc6ce288a3111932c92dd29da40d6d4d71d6e439978302e948",
+    "apps/desktop/src-tauri/Cargo.toml": "e89d1490cacac523944bcd09784c310ed6358c5f013ec0b89358f202ea9afe24",
+    "apps/desktop/package.json": "9aaf87e9bdcd826fa1dd7a0cf0505c2f1979df499e9ca44dca443a76607559d6",
+    "apps/desktop/package-lock.json": "ffd7790a74cd9c02829cd34896c97bbb95a82e3ef0b95ffe6923d7cf7436242d",
     "crates/glyphibe-analysis/Cargo.toml": "73b3f25b34acdb017eb42d9a712eaf71e6ca154917acfce91e80cc0655afabee",
     "crates/glyphibe-browser/Cargo.toml": "3287e6dbf6b54b70ce8f3e150d487b9843466f4f99ff365a43120bab9e043d66",
     "crates/glyphibe-cli/Cargo.toml": "6c09215d609c85609516358874d1578268408c5bf33a5bad9209fe82feb932a4",
@@ -21609,12 +21609,12 @@
       "id": "npm:@typescript/typescript-linux-x64@7.0.2",
       "notices": [
         {
-          "source_file": "package/LICENSE",
+          "source_file": "LICENSE",
           "file": "third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt",
           "sha256": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47"
         },
         {
-          "source_file": "package/NOTICE.txt",
+          "source_file": "NOTICE.txt",
           "file": "third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt",
           "sha256": "f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b"
         }
@@ -21854,12 +21854,12 @@
       "id": "npm:@typescript/typescript-win32-x64@7.0.2",
       "notices": [
         {
-          "source_file": "LICENSE",
+          "source_file": "package/LICENSE",
           "file": "third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt",
           "sha256": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47"
         },
         {
-          "source_file": "NOTICE.txt",
+          "source_file": "package/NOTICE.txt",
           "file": "third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt",
           "sha256": "f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b"
         }
@@ -24249,7 +24249,7 @@
       "id": "npm:lightningcss-linux-x64-gnu@1.33.0",
       "notices": [
         {
-          "source_file": "package/LICENSE",
+          "source_file": "LICENSE",
           "file": "third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt",
           "sha256": "5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e"
         }
@@ -24339,7 +24339,7 @@
       "id": "npm:lightningcss-win32-x64-msvc@1.33.0",
       "notices": [
         {
-          "source_file": "LICENSE",
+          "source_file": "package/LICENSE",
           "file": "third-party/licenses/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt",
           "sha256": "5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e"
         }
@@ -24603,7 +24603,7 @@
       "id": "npm:napi-windows-process-start-time@0.1.0",
       "notices": [
         {
-          "source_file": "LICENSE",
+          "source_file": "package/LICENSE",
           "file": "third-party/licenses/a5fe7fa0c6e92903feb544166a42404b617dc468301df3c9d722b56ed52bd143.txt",
           "sha256": "a5fe7fa0c6e92903feb544166a42404b617dc468301df3c9d722b56ed52bd143"
         }

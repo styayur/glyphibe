@@ -1,8 +1,8 @@
 {
   "database": {
-    "advisory-count": 1641,
-    "last-commit": "9af89d8dc6de67777f9d58b78106c8add835ea2b",
-    "last-updated": "2026-12-11T09:57:40+01:00"
+    "advisory-count": 1651,
+    "last-commit": "6ec1da012ca7d3ca50dbd106194d42cbf6d84f3b",
+    "last-updated": "2026-12-16T11:38:03+01:00"
   },
   "lockfile": {
     "dependency-count": 538
