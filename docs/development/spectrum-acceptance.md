@@ -45,6 +45,19 @@ no repository-wide precision or recall estimate.
 | Where does the database setting come from? | [database.py L59](https://github.com/styayur/calligra/blob/d32f93fc96e710c6f4b7dcf4924dc49239dd26d6/apps/api/app/database.py#L59) accesses database_url on the return from [get_settings L57](https://github.com/styayur/calligra/blob/d32f93fc96e710c6f4b7dcf4924dc49239dd26d6/apps/api/app/config.py#L57). The same function is called at cli.py L31, L133 and L154. | The field access explains a concrete use. The actual URL, environment, successful connection and deployment effects are unknown. Root is apps/api. |
 | Does the engine invoke its parser? | [builtin.rs L43](https://github.com/styayur/codeforge-engine/blob/9c04c556fea242d70f41719d7bcf816c181525c9/crates/codeforge-engines/src/builtin.rs#L43) calls [language.rs L51](https://github.com/styayur/codeforge-engine/blob/9c04c556fea242d70f41719d7bcf816c181525c9/crates/codeforge-engines/src/language.rs#L51). Example path transformations_from_source → analyze_source → parse. | Correct for the engines source root. In a separate two-crate slice without manifests, CLI calls at L569, L1390 and L1535 cannot be attributed to diagnostics_to_sarif in protocol. A local protocol test route is present. The external target and FleetOperation alias remain unverified. |
 
+### Does the answer survive more context?
+
+The [wider-directory probe](../benchmarks/spectrum-selected.json) independently
+repeated the three target queries with 5, 47 and 180 code files respectively.
+The expected caller sites remained visible. The CodeForge example still
+points to parse. With more imports available, Calligra's file-level
+example becomes create_schema calling migrate. Selecting L59 recovers
+the database_url access. In Skimmer the first bounded path now starts at
+perception. Selecting L59 correctly reports shapeAxis calling clamp.
+This is a limit of the example selection. A reader seeking a particular
+feature should use its location. Neither the first path nor the first
+operation establishes which one matters most.
+
 ## Native Chrome review
 
 Windows x64 Chrome 159.0.8154.58, isolated unsigned development installation
@@ -123,14 +136,15 @@ node scripts/mcp-smoke.mjs
 node scripts/mcp-smoke.mjs --source-only
 node scripts/spectrum-check.mjs
 node scripts/spectrum-budget.mjs
+node scripts/spectrum-roots.mjs
 ```
 
 Set GLYPHIBE_BIN and GLYPHIBE_PARITY_CLI to the built CLI. The cross-project
 script reads the three public sibling clones at their pins using Git outside
 the analyzer. Use `--generic` without clones. The [budget check](../benchmarks/spectrum-budget.json)
 verifies truncation at 64 upstream edges, eight paths and 300 admitted files.
-The workspace passed with
-five opt-in cases ignored, one network import and four manual timings.
+The workspace passed with five opt-in cases ignored. The [four manual timings](../benchmarks/spectrum-kernel.txt)
+subsequently ran in release mode. The opt-in knowledge import remains unexecuted.
 Desktop checks used GLYPHIBE_TEST_GRAPH exported from tests/fixtures as
 in [CI](../../.github/workflows/ci.yml). A first search clicked a level-six
 expression containing add. Selecting the exact function, kind and source

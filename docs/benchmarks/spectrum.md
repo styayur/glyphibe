@@ -42,6 +42,20 @@ explanation. Session open p95 was 83.7 ms, cold range worker 43.1 ms and
 warm range 3.1 ms. Page navigation separately took 5147 ms. This small
 fixture cannot close the inherited large-file cold-start issue.
 
+## Native kernel
+
+The four opt-in [GNU Windows release measurements](spectrum-kernel.txt)
+ran serially via `cargo test --release -p glyphibe-learning --test focus_comparison --test focus_performance --test performance -- --ignored --nocapture --test-threads=1`.
+The log retains the test output with local build paths removed. In the
+30-sample focus test, p95 cold reads of a 20-line range took 1.405,
+3.509, 25.859 and 112.893 ms for generated files of 100, 1,000, 5,000
+and 20,000 lines. At 20,000 lines the separately measured syntax parse
+cost 104.852 ms at p95, extraction cost 1.681 ms and a cache hit cost
+0.107 ms. Full-file work after parsing took 1,404.812 ms at p95.
+These measurements support deferring full-file work. The browser also
+pays for page access, worker startup, serialization and painting. Native
+timings cannot establish browser latency.
+
 ## Allocation investigation
 
 The [stage probe](../../apps/extension/scripts/spectrum-heap.mjs) measures
@@ -89,6 +103,29 @@ eight paths. Both limits were disclosed. At 301 files coverage recorded
 one omission. Six invalid requests per case left the next valid response
 unchanged. The module was reused across cases. These inputs exercise
 the file-count limit without approaching the byte or graph limits.
+
+## Wider public source directories
+
+`node scripts/spectrum-roots.mjs` reads regular supported code blobs from
+the same public pins. Each directory gets a fresh release WASM instance
+in Node, with 32-file batches, one finish and 30 identical line queries.
+Timings exclude Git reads, module instantiation, network, incremental
+checkpoints and UI. The [first run](spectrum-roots.json) and [repeat with
+an extra focused operation check](spectrum-selected.json) are retained.
+All times below are milliseconds.
+
+| Directory | Files | Source bytes | Graph first / repeat | Query p95 first / repeat |
+| --- | ---: | ---: | ---: | ---: |
+| CodeForge crates/codeforge-engines/src | 5 | 73,968 | 204 / 219 | 2.22 / 1.54 |
+| Calligra apps/api/app | 47 | 213,148 | 1,977 / 1,866 | 7.02 / 7.47 |
+| Skimmer-Scraper src | 180 | 1,129,247 | 18,601 / 18,919 | 29.56 / 30.22 |
+
+All selected code files were admitted. All three runs per comparison
+reported unresolved calls and imports and hit the path example limit.
+Skimmer additionally reported five syntax diagnostics. Coverage of files
+does not imply completeness of relations. These timings reinforce keeping
+repository expansion explicit. They cannot predict an end-to-end network
+deadline.
 
 To repeat, set GLYPHIBE_LUCIDITY and GLYPHIBE_SPECTRUM to the two unpacked
 directories and GLYPHIBE_CALLIGRA to the pinned .codeforge.toml. Run
