@@ -865,3 +865,123 @@ fn forwarding_cycles_and_private_bindings_never_invent_calls() {
             >= 3
     );
 }
+
+#[test]
+fn spectrum_preserves_call_direction_sites_and_limits() {
+    let files = [
+        (
+            "entry.py",
+            "from middle import step as run\ndef start(): return run()\n",
+        ),
+        (
+            "middle.py",
+            "from leaf import read\ndef step(): return read().setting\n",
+        ),
+        (
+            "leaf.py",
+            "def read():\n    return 1\ndef unrelated(): return 2\n",
+        ),
+        ("dynamic.py", "def unknown(obj): return obj.read()\n"),
+    ];
+    let graph = spectrum_graph(&files);
+    let query = |h| graph.spectrum(Some("leaf.py"), Some(2), None, h).unwrap();
+    let first = query(1);
+    assert!(
+        first["coverage"]["limits"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!("hop_limit"))
+    );
+    assert_eq!(first["upstream"][0]["from"]["name"], "step");
+    assert_eq!(first["upstream"][0]["sites"][0]["use"], "field:setting");
+    let full = query(3);
+    assert_eq!(full, query(3));
+    assert_eq!(full["routes"][0]["chain"][0]["name"], "start");
+    assert_eq!(full["routes"][0]["chain"][2]["name"], "read");
+    assert_eq!(full["routes"][0]["sites"][0]["start_line"], 2);
+    assert_eq!(full["coverage"]["reasons"]["unresolved_call"], 1);
+    let patch = "--- a/leaf.py\n+++ b/leaf.py\n@@ -2,2 +2,2 @@\n-private_payload\n+    return 1\n def unrelated(): return 2\n";
+    let review = graph.spectrum(None, None, Some(patch), 3).unwrap();
+    assert_eq!(
+        review["summaries"][0]["definitions"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(review["suggestions"][0]["kind"], "proposed");
+    assert!(!review.to_string().contains("private_payload"));
+    assert!(!review.to_string().contains("dynamic.py\",\"start_line"));
+    assert!(
+        spectrum_graph(&files[..2])
+            .spectrum(Some("leaf.py"), None, None, 3)
+            .is_err()
+    );
+    let cycle = spectrum_graph(&[
+        ("a.py", "from b import b\ndef a(): return b()\n"),
+        ("b.py", "from a import a\ndef b(): return a()\n"),
+    ]);
+    assert!(
+        cycle.spectrum(Some("a.py"), Some(2), None, 6).unwrap()["upstream"]
+            .as_array()
+            .unwrap()
+            .len()
+            <= 4
+    );
+}
+
+#[test]
+fn spectrum_missing_files_do_not_turn_into_guesses() {
+    let files = [
+        SourceFile {
+            path: "a.py".into(),
+            source: "from b import run\ndef first(): return run()\n".into(),
+            crate_root: None,
+        },
+        SourceFile {
+            path: "b.py".into(),
+            source: "def run(): return 2\n".into(),
+            crate_root: None,
+        },
+    ];
+    let g = analyze_sources(
+        "budget",
+        "fixed",
+        &files,
+        &AnalyzeOptions {
+            max_total_bytes: files[0].source.len() as u64,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let r = g.spectrum(Some("a.py"), None, None, 2).unwrap();
+    assert_eq!(r["coverage"]["admitted"], 1);
+    assert_eq!(r["coverage"]["omitted"], 1);
+    assert_eq!(r["coverage"]["reasons"]["coverage_limit"], 1);
+    assert_eq!(r["coverage"]["reasons"]["unresolved_import"], 1);
+    assert!(r["relations"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn module_callbacks_type_only_imports_and_wildcards() {
+    let g = spectrum_graph(&[
+        ("api.ts", "export function run(){return 1}"),
+        (
+            "cb.ts",
+            "import { run as cb } from './api'; const callback = cb; const f = cb => cb();",
+        ),
+        (
+            "only.ts",
+            "import type { run } from './api'; function f(){return run()}",
+        ),
+        ("api.py", "def run(): return 1\n"),
+        (
+            "script.py",
+            "from api import run\nfrom plugin import *\ndef caller(): return run()\n",
+        ),
+    ]);
+    assert!(pairs(&g).is_empty());
+    assert!(g.edges.iter().any(|e| e.relation == Relation::References
+        && g.nodes[&e.source].label == "cb.ts"
+        && g.nodes[&e.target].label == "run"));
+}
