@@ -187,6 +187,23 @@ export interface RangeAnalysis {
   limitations: string[];
 }
 
+// Private worker projection. Keep range navigation, coverage and diagnostics.
+// The complete RangeAnalysis remains available over the WASM API.
+export type PanelRange = Omit<RangeAnalysis, "statements" | "blocks" | "tokens" | "anchors"> & {
+  tokens: Pick<LearningToken, "id" | "span" | "syntax_kind" | "parent_kind">[];
+  anchors: Pick<LearningAnchor, "scale">[];
+};
+
+export function panelRange(value: RangeAnalysis): PanelRange {
+  const { schema_version, snapshot, document_kind, language, scope, profile,
+    cache_hit, requested, effective, coverage, limitations } = value;
+  return { schema_version, snapshot, document_kind, language, scope, profile,
+    cache_hit, requested, effective, coverage, limitations,
+    tokens: value.tokens.map(({ id, span, syntax_kind, parent_kind }) => ({ id, span, syntax_kind, parent_kind })),
+    anchors: value.anchors.some(a => a.scale === "token") ? [{ scale: "token" }] : [],
+  };
+}
+
 export type RelatedRelation =
   | "contains"
   | "contained_by"

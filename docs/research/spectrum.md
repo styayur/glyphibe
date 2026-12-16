@@ -21,7 +21,7 @@ for the match, and a way to see missing context.
    Traverse incoming edges breadth first in source order. A path example
    follows calls only. A reference to a callback does not prove invocation.
    An edge can have several sites. Collapse references that only repeat calls.
-4. For each queried file show three definitions and an example operation,
+4. For each queried file show three definitions and up to two operations from distinct callers,
    preferring a cross-file call where available. An immediate return, assignment,
    argument or field access can explain how a result is used. This does not
    establish data flow through arbitrary statements. A possible route starts
@@ -57,7 +57,7 @@ The new CLI subcommand, read-only indexed MCP tool and WASM dispatch method
 are additive. No changed graph schema, anchor construction, public Rust data
 fields, permissions, cache visibility policy or dependency versions. The new
 Rust method is Graph::spectrum. Parser cache identity moves from parser-12
-to parser-13. Old graph JSON can still be read. Reanalyze for new resolution
+to parser-14. Old graph JSON can still be read. Reanalyze for new resolution
 and call-use hints. Existing import edges still carry observed syntax and
 call edges carry inference. Call evidence notes may include a byte offset,
 static spelling and usage hint. Do not parse those notes as an API.
@@ -70,6 +70,6 @@ results. They do not establish a constant memory cost for a large index.
 The repository acquisition policy and 60-second worker budget remain in
 force. See the [measurement record](../benchmarks/spectrum.md).
 
-No new global symbol identity or version allocation is proposed here. Public
-contract approval, hosted checks, independent artifact review, real accounts
-and a participant study remain separate from these engineering observations.
+The maintainer approved the four additive interfaces and v1.4.0 on 2026-12-16.
+No new global symbol identity is introduced. Hosted checks, independent
+artifact review, real accounts and participant studies have separate evidence.

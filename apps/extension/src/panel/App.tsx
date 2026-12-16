@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AuthStatus,
   BackgroundEvent,
@@ -22,7 +22,7 @@ import type {
   LearningAnchor,
   LearningExplanation,
   LearningTarget,
-  RangeAnalysis,
+  PanelRange,
   RelatedObject,
   Scale,
 } from "../shared/learning";
@@ -37,8 +37,10 @@ import { StructureView } from "./StructureView";
 import { Spectrum } from "./Spectrum";
 import { TraceView } from "./TraceView";
 import { LearnView } from "./LearnView";
-import { GraphView } from "./GraphView";
 import { Settings } from "./Settings";
+
+// Keep graphology and the WebGL renderer uninitialized until the user opens the graph.
+const GraphView = lazy(() => import("./GraphView").then(({ GraphView }) => ({ default: GraphView })));
 
 interface AnalysisState {
   status: "idle" | "loading" | "ready" | "error";
@@ -131,7 +133,7 @@ export function App() {
   const [rangeScope, setRangeScope] = useState<AnalysisScopeKind>("selection");
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
-  const [range, setRange] = useState<RangeAnalysis | null>(null);
+  const [range, setRange] = useState<PanelRange | null>(null);
   const [rangeStatus, setRangeStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [rangeError, setRangeError] = useState<string | null>(null);
   const [rangeElapsedMs, setRangeElapsedMs] = useState<number | null>(null);
@@ -208,14 +210,6 @@ export function App() {
           if (sequence !== learnSequence.current) return;
         }
         anchorRef.current = anchor;
-        setLearning({
-          status: "loading",
-          anchor,
-          explanation: null,
-          capabilities: null,
-          error: null,
-          notice: null,
-        });
         await explainAnchor(anchor, level, nextLanguage);
       } catch (error) {
         if (sequence !== learnSequence.current) return;
@@ -323,7 +317,7 @@ export function App() {
           readTarget({ path: current.path, scale: "file", line: 1 });
           return;
         }
-        const result = await kernel.call<RangeAnalysis>("learning/range", analysisRequest);
+        const result = await kernel.call<PanelRange>("learning/range", analysisRequest);
         if (sequence !== rangeSequence.current) return;
         setRange(result);
         setRangeStatus("ready");
@@ -1028,8 +1022,10 @@ export function App() {
                 </select>
               </label>
               {graphMode === "cluster" && <p className="note">{t.clusterNote}</p>}
-              <GraphView summary={analysis.graph.summary} focusId={graphMode === "cluster" ? null : graphFocusId ?? null}
-                mode={graphMode} language={language} onSelect={selectNode} />
+              <Suspense fallback={<Spinner label={t.analyzing} />}>
+                <GraphView summary={analysis.graph.summary} focusId={graphMode === "cluster" ? null : graphFocusId ?? null}
+                  mode={graphMode} language={language} onSelect={selectNode} />
+              </Suspense>
             </section>}
           {context.privateView && !auth?.tokenSession && <p className="warning">{t.authNeeded}</p>}
           {notice && <button type="button" className="toast" onClick={() => setNotice(null)}>

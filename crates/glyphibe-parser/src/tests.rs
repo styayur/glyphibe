@@ -931,6 +931,36 @@ fn spectrum_preserves_call_direction_sites_and_limits() {
 }
 
 #[test]
+fn spectrum_explains_distinct_operations_and_prefers_the_selected_site() {
+    let graph = spectrum_graph(&[
+        (
+            "main.ts",
+            "import { convert } from './lib';\nfunction write(x) { let out; out = convert(x); }\nfunction compute(x) {\n  const first = convert(x);\n  return Math.sign(x) * convert(first);\n}",
+        ),
+        ("lib.ts", "export function convert(x){return x}"),
+    ]);
+    let report = |line| graph.spectrum(Some("main.ts"), line, None, 2).unwrap();
+    let summary = &report(None)["summaries"][0];
+    assert_eq!(
+        summary["operation"]["en"],
+        "compute multiplies the result of convert by the result of Math.sign."
+    );
+    assert_eq!(summary["operation"]["site"]["start_line"], 5);
+    assert_eq!(
+        summary["anotherOperation"]["en"],
+        "write stores the result of convert."
+    );
+    assert_eq!(summary["anotherOperation"]["definition"]["path"], "lib.ts");
+    let specific = &report(Some(4))["summaries"][0];
+    assert_eq!(specific["operation"]["site"]["start_line"], 4);
+    assert_eq!(
+        specific["operation"]["en"],
+        "compute stores the result of convert."
+    );
+    assert!(specific.get("anotherOperation").is_none());
+}
+
+#[test]
 fn spectrum_missing_files_do_not_turn_into_guesses() {
     let files = [
         SourceFile {

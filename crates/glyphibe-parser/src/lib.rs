@@ -34,7 +34,7 @@ pub use tree_sitter::Node as SyntaxNode;
 use tree_sitter::{Language, Node as Syntax, ParseOptions, Parser, Tree};
 
 /// Bumped when extraction changes; part of range-cache identities.
-pub const PARSER_VERSION: &str = "parser-13";
+pub const PARSER_VERSION: &str = "parser-14";
 #[cfg(feature = "fs")]
 const CACHE_VERSION: &str = PARSER_VERSION;
 const TREE_CACHE_ENTRIES: usize = 4;
@@ -1379,7 +1379,37 @@ fn call_usage(node: Syntax<'_>, source: &str) -> String {
     match parent.kind() {
         "return_statement" | "return_expression" => "returned".into(),
         "arguments" | "argument_list" => "argument".into(),
-        "assignment" | "variable_declarator" | "let_declaration" => "assigned".into(),
+        "assignment" | "assignment_expression" | "variable_declarator" | "let_declaration"
+            if parent.child_by_field_name("left") != Some(node) =>
+        {
+            "assigned".into()
+        }
+        "binary_expression" | "binary_operator"
+            if parent
+                .child_by_field_name("operator")
+                .is_some_and(|op| op.kind() == "*") =>
+        {
+            // Describe the syntax of the sibling operand, never its runtime identity.
+            let opposite = if parent.child_by_field_name("left") == Some(node) {
+                "right"
+            } else {
+                "left"
+            };
+            if let Some(other) = parent.child_by_field_name(opposite)
+                && matches!(other.kind(), "call" | "call_expression")
+                && let Some(callee) = other.child_by_field_name("function")
+                && callee.end_byte() - callee.start_byte() <= 64
+            {
+                let label = text(callee, source);
+                if label
+                    .split('.')
+                    .all(|s| !s.is_empty() && s.chars().all(|c| c.is_alphanumeric() || c == '_'))
+                {
+                    return format!("product:{label}");
+                }
+            }
+            "factor".into()
+        }
         "attribute" | "member_expression" | "field_expression" => {
             if let Some(field) = ["attribute", "property", "field"]
                 .into_iter()

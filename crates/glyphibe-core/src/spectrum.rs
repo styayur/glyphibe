@@ -29,6 +29,20 @@ fn point(n: &Node) -> Value {
     json!({"name":name(n),"kind":n.kind,"span":location(n)})
 }
 
+fn hint<'a>(e: &'a Edge, span: &SourceSpan) -> (&'a str, &'a str) {
+    e.evidence
+        .note
+        .lines()
+        .take(32)
+        .find_map(|line| {
+            let (offset, rest) = line.split_once(' ')?;
+            (offset.parse::<usize>().ok()? == span.start_byte)
+                .then(|| rest.split_once(' '))
+                .flatten()
+        })
+        .unwrap_or_default()
+}
+
 fn link(g: &Graph, e: &Edge, depth: usize) -> Value {
     let from = &g.nodes[&e.source];
     let to = &g.nodes[&e.target];
@@ -37,13 +51,7 @@ fn link(g: &Graph, e: &Edge, depth: usize) -> Value {
         .iter()
         .take(MAX_SITES)
         .map(|span| {
-            let hint = e.evidence.note.lines().take(32).find_map(|line| {
-                let (offset, rest) = line.split_once(' ')?;
-                (offset.parse::<usize>().ok()? == span.start_byte)
-                    .then(|| rest.split_once(' '))
-                    .flatten()
-            });
-            let (spelling, role) = hint.unwrap_or_default();
+            let (spelling, role) = hint(e, span);
             json!({"span":span,"spelling":spelling,"use":role})
         })
         .collect::<Vec<_>>();
@@ -54,20 +62,28 @@ fn link(g: &Graph, e: &Edge, depth: usize) -> Value {
 
 // Describe only an operation we can point to. Avoid assigning a business
 // purpose based on a file name or cluster.
-fn describe(g: &Graph, e: &Edge) -> Value {
+fn describe(g: &Graph, e: &Edge, site: &SourceSpan) -> Value {
     let a = name(&g.nodes[&e.source]);
     let b = name(&g.nodes[&e.target]);
     let (en, zh) = match e.relation {
         Relation::Calls => {
-            let usage = link(g, e, 1);
-            let role = usage["sites"][0]["use"].as_str().unwrap_or_default();
+            let (_, role) = hint(e, site);
             if let Some(field) = role.strip_prefix("field:") {
                 (
                     format!("{a} calls {b} and accesses {field} on the result."),
                     format!("{a} 调用 {b}，再访问返回值的 {field}。"),
                 )
+            } else if let Some(other) = role.strip_prefix("product:") {
+                (
+                    format!("{a} multiplies the result of {b} by the result of {other}."),
+                    format!("{a} 把 {b} 的返回值与 {other} 的结果相乘。"),
+                )
             } else {
                 match role {
+                    "factor" => (
+                        format!("{a} uses the result of {b} as a factor in a multiplication."),
+                        format!("{a} 把 {b} 的结果用于乘法运算。"),
+                    ),
                     "returned" => (
                         format!("{a} returns the result of {b}."),
                         format!("{a} 把 {b} 的调用结果返回给上层。"),
@@ -91,7 +107,7 @@ fn describe(g: &Graph, e: &Edge) -> Value {
         ),
         _ => (format!("{a} refers to {b}."), format!("{a} 引用了 {b}。")),
     };
-    json!({"en":en,"zh":zh,"confidence":"inferred","site":e.evidence.sources[0],"definition":location(&g.nodes[&e.target])})
+    json!({"en":en,"zh":zh,"confidence":"inferred","site":site,"definition":location(&g.nodes[&e.target])})
 }
 
 fn ordering<'a>(
@@ -283,18 +299,48 @@ impl Graph {
         if local.len() > MAX_LINKS {
             limited.insert("relation_limit");
         }
-        let mut responsibilities = BTreeMap::new();
+        // Prefer evidence of how a result is used. Keep different callers
+        // separate so adjacent examples never imply a data-flow sequence.
+        let mut responsibilities = BTreeMap::<&str, Vec<_>>::new();
         for &e in &local {
-            responsibilities
-                .entry(location(&self.nodes[&e.source]).path.as_str())
-                .or_insert(e);
+            let source = location(&self.nodes[&e.source]).path.as_str();
+            let cross = source != location(&self.nodes[&e.target]).path;
+            for site in e.evidence.sources.iter().take(MAX_SITES) {
+                let on_line = line.is_some_and(|l| site.start_line <= l && l <= site.end_line);
+                let rank = if e.relation == Relation::Calls {
+                    match hint(e, site).1 {
+                        k if k.starts_with("field:") || k.starts_with("product:") => 0,
+                        "" => 2,
+                        _ => 1,
+                    }
+                } else {
+                    3
+                };
+                responsibilities.entry(source).or_default().push((
+                    (!on_line, rank == 3, !cross, rank),
+                    e,
+                    site,
+                ));
+            }
         }
         for item in &mut summaries {
-            if let Some(e) = item["file"]["span"]["path"]
+            if let Some(choices) = item["file"]["span"]["path"]
                 .as_str()
                 .and_then(|p| responsibilities.get(p))
+                && let Some(&(_, first, site)) = choices.iter().min_by_key(|c| c.0)
             {
-                item["operation"] = describe(self, e);
+                item["operation"] = describe(self, first, site);
+                if line.is_none()
+                    && first.relation == Relation::Calls
+                    && let Some(&(_, other, span)) = choices
+                        .iter()
+                        .filter(|(_, e, _)| {
+                            e.relation == Relation::Calls && e.source != first.source
+                        })
+                        .min_by_key(|c| c.0)
+                {
+                    item["anotherOperation"] = describe(self, other, span);
+                }
             }
         }
         let relations = local

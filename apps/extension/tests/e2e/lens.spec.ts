@@ -314,5 +314,5 @@ test("exhausted anonymous quota surfaces the rate-limit error", async ({ context
 test("settings expose the packaged version", async ({ context, extensionId }) => {
   const panel = await openPanel(context, extensionId);
   await information(panel);
-  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.3.4");
+  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.4.0");
 });

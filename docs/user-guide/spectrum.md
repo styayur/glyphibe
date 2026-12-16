@@ -1,6 +1,6 @@
 # Spectrum · 跨文件阅读与改动检查
 
-这是开发分支功能。已发布的 v1.3.4 不包含这些入口。
+适用于 v1.4.0。v1.3.4 Lucidity 不包含这些入口。
 
 ## 我正在读的代码有什么用？
 
@@ -12,7 +12,7 @@
 
 例如，示例里的 numeric 在 controlSettings.ts 第 39 行调用了 math.ts 第 13 行定义的 clamp。shapeAxis 也调用了它。修改 clamp 时应该分别检查这两个使用点。别名是同一名称在当前文件里的另一种写法。重导出让使用者通过中间模块访问原声明。上游包括调用这里、引用这里或导入这里的代码。引用一个函数不一定会运行它。
 
-文件摘要只举一个有证据的操作。若想追踪具体功能，选中有关的行再看。例如在 Calligra 的 apps/api 目录建立索引后，app/database.py 的文件示例涉及迁移。选中第 59 行则能看到它从 get_settings 的结果中读取 database_url。索引范围变化后，最先展示的示例也可能变化。
+文件摘要最多展示两个不同调用者的操作。若想追踪具体功能，选中有关的行再看。例如在 Calligra 的 apps/api 目录建立索引后，选中 app/database.py 第 59 行能看到它从 get_settings 的结果中读取 database_url。索引范围变化后，最先展示的示例也可能变化。
 
 ## 这次改动会影响哪里？
 
@@ -33,7 +33,7 @@
 
 ## CLI and MCP
 
-Build the development CLI and index the directory that contains the relevant modules. Use a fresh index after changing source. A file query starts from the admitted declarations. A line query chooses enclosing definitions. Multiple enclosing definitions are disclosed.
+Use the v1.4.0 CLI and index the directory that contains the relevant modules. Use a fresh index after changing source. A file query starts from the admitted declarations. A line query chooses enclosing definitions. Multiple enclosing definitions are disclosed.
 
 ```sh
 glyphibe --repo tests/fixtures/python analyze
@@ -47,7 +47,7 @@ The last input redirection uses a POSIX shell. In PowerShell, pipe UTF-8 patch t
 
 Invoke the read-only MCP tool `spectrum` on an indexed server with `{"path":"main.py","line":23,"hops":3}` or `{"diff":"--- a/main.py\n+++ b/main.py\n@@ -23 +23 @@\n-    base = 0\n+    base = calculate(value)\n"}`. The source-only server refuses index queries. The WASM method `graph/spectrum` takes the same arguments after a graph checkpoint or finish.
 
-Keep the whole report when sharing context. Version 1 includes revision, coverage, file hashes, declaration spans, possible operations, relation sites, upstream links, example routes, changed ranges, proposed checks and unknowns. An operation and its inferred target must be checked at both citations. A site's spelling can differ from its target name. Line numbers are one-based. A revision alone does not identify uncommitted edits.
+Keep the whole report when sharing context. Version 1 includes revision, coverage, file hashes, declaration spans, possible operations, relation sites, upstream links, example routes, changed ranges, proposed checks and unknowns. The optional anotherOperation gives a second example from a different caller. Each operation and its inferred target must be checked at both citations. A site's spelling can differ from its target name. Line numbers are one-based. A revision alone does not identify uncommitted edits.
 
 The default depth is three, allowed range 1–6. Each direction returns at most 64 edges, with eight sites per edge, eight call routes and five suggestions. A report over 1 MiB is refused. A unified patch may use up to 256 KiB, 32 file entries, 256 hunks and 512 added ranges. Binary, combined, quoted-path and unsafe path inputs are unsupported. Full Cargo dependency resolution, wildcard exports, custom module loaders, path aliases and runtime configuration are outside the static proof.
 

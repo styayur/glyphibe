@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { SourceSpan } from "../shared/graph";
-import type { LearningAnchor, LearningExplanation, RangeAnalysis, RelatedObject, Scale, SemanticPart } from "../shared/learning";
+import type { LearningAnchor, LearningExplanation, PanelRange, RelatedObject, Scale, SemanticPart } from "../shared/learning";
 import { SCALE_ORDER } from "../shared/learning";
 import type { Language } from "../shared/i18n";
 import { messages } from "../shared/i18n";
@@ -13,7 +13,7 @@ import type { Direction, Intent } from "./reader";
 export interface LearningViewProps {
   anchor: LearningAnchor | null;
   explanation: LearningExplanation | null;
-  range: RangeAnalysis | null;
+  range: PanelRange | null;
   depth: number;
   language: Language;
   loading: boolean;

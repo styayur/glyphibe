@@ -11,8 +11,9 @@ interface Link {
   from: Point; to: Point; distance: number;
   sites: { span: SourceSpan; spelling: string; use: string }[];
 }
+interface Operation { en: string; zh: string; site: SourceSpan; definition: SourceSpan }
 interface Report {
-  summaries: { file: Point; definitions: Point[]; operation?: { en: string; zh: string; site: SourceSpan; definition: SourceSpan } }[];
+  summaries: { file: Point; definitions: Point[]; operation?: Operation; anotherOperation?: Operation }[];
   upstream: Link[];
   relations: Link[];
   routes: { chain: Point[]; sites: SourceSpan[] }[];
@@ -60,8 +61,10 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
   const submit = () => { if (draft) { setDiff(draft); setDraft(""); } };
   const summary = report?.summaries[0];
   const route = report?.routes[0];
+  const examples = [summary?.operation, summary?.anotherOperation].filter((op): op is Operation => !!op);
   const uses = report?.relations.filter((edge) => edge.relation !== "references" &&
-    edge.sites[0].span.start_byte !== summary?.operation?.site.start_byte).slice(0, 2) ?? [];
+    !examples.some(op => edge.sites.some(({ span }) => span.path === op.site.path &&
+      span.start_byte === op.site.start_byte))).slice(0, 3 - examples.length) ?? [];
   const handoff = () => JSON.stringify({ ...report, retrieval: {
     complete: coverage.complete, requested: coverage.requestedFiles, skipped: coverage.skippedFiles,
     truncatedTree: coverage.truncatedTree, limits: [...new Set(coverage.diagnostics.map((d) => d.code))],
@@ -78,8 +81,8 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
         <p className="note">{zh ? "按修改后的行号推断，未核对补丁内容。删除行无法定位到新定义。" :
           "Based on new line numbers. Patch contents are unverified. Deleted lines have no new definition."}</p>
       </>}
-      {summary?.operation && <p>{zh ? "从源码看，" : "From the source, "}{summary.operation[language]}{" "}
-        {citation(summary.operation.site)} → {citation(summary.operation.definition)}</p>}
+      {examples.map((op, i) => <p key={i}>{zh && !i && "从源码看，"}{op[language]}{" "}
+        {citation(op.site)} → {citation(op.definition)}</p>)}
       {!summary?.operation && !!summary?.definitions.length && <p>{zh ? "这里定义了 " : "This file defines "}
         {summary.definitions.map((d, i) => <span key={i}>{i > 0 && " · "}{citation(d.span, d.name)}</span>)}</p>}
       {!!uses.length && <ul>{uses.map(relation)}</ul>}
