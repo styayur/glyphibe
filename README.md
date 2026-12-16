@@ -2,6 +2,8 @@
 
 **Understand what AI builds. From a single token to an entire system.**
 
+**Spectrum development branch** · [Follow a call across files, review a Git diff and export cited context](docs/user-guide/spectrum.md). See the [native Chrome screenshots and open gates](docs/development/spectrum-acceptance.md). The published Lucidity download below remains v1.3.4.
+
 Select unfamiliar code on GitHub. Glyphibe opens a plain-language explanation in Chrome's side panel. Follow a definition, check who calls a function or see what a change could affect. Every step keeps the source within reach.
 
 Try [line 23 of the Python example](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23). It passes `value` to `calculate` and assigns the result to `base`. Select `calculate`, follow its definition and choose **Block** to see the possible return values.

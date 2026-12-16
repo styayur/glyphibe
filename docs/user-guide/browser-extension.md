@@ -1,5 +1,7 @@
 # Browser extension
 
+On the development branch, see [Spectrum](spectrum.md) for repository expansion, patch review and local context export. The following download information applies to Lucidity.
+
 Select a name, an operator or several lines in a GitHub file. The side panel explains the selection locally. It can tell you what a statement reads, where a name is defined or what may depend on a function. No account or model key is needed for public source.
 
 Source version **1.3.4**, manifest version 3, minimum Chrome 116. The package name is `Glyphibe-1.3.4-chrome-extension.zip`; the zip has `manifest.json` at
