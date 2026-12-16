@@ -1,8 +1,8 @@
 # Release gates
 
-## Spectrum development branch
+## v1.4.0 Spectrum
 
-The [Spectrum matrix](spectrum-acceptance.md) tracks cross-file accuracy, explanation quality, Chrome, performance and release evidence separately. See the [pre-implementation plan](spectrum-plan.md) for the source readings. Candidate designation is pending.
+The [Spectrum matrix](spectrum-acceptance.md) tracks cross-file accuracy, explanation quality, Chrome, performance and release evidence separately. See the [pre-implementation plan](spectrum-plan.md) for the source readings. See the [v1.4.0 verification ledger](v1.4.0-acceptance.md) for follow-up results and the publication boundary.
 
 ## v1.3.4 Lucidity
 

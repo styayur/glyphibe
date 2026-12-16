@@ -185,6 +185,8 @@ async function sample(app: Awaited<ReturnType<typeof launch>>, python: string, t
   return { ...initial, selectionMs, lineMs, blockMs, scaleMs: lineMs + blockMs, depthMs, wasmBytes, heapBytes,
     retainedHeapBytes, graphMs, graphPaintMs, ...configSample,
     lineResponseMs: probe.lineResponseMs, lineWorkerMs: probe.lineWorkerMs, lineAfterResponseMs: probe.lineAfterResponseMs,
+    sessionStartMs: probe.events.find((e) => e.method === "learning/session/open")?.start,
+    sessionWorkerMs: probe.events.find((e) => e.method === "learning/session/open")?.wasmMs,
     sessionReadyMs: probe.events.find((e) => e.method === "learning/session/open")?.end,
     firstExplainMs: probe.events.find((e) => e.method === "learning/explain")?.end,
     rangeWorkerMs: probe.events.find((e) => e.method === "learning/range")?.wasmMs };
@@ -204,14 +206,15 @@ test("interleaves matched Focus and Lucidity reading tasks", async ({}, info) =>
     const pairs = [];
     const meta = [focus, lucidity].map(({ context, version, wasmSHA256 }) => ({ version, wasmSHA256, browser: context.browser()?.version() }));
     console.log(meta);
+    const lucidityFirst = process.env.GLYPHIBE_LUCIDITY_FIRST === "1";
     for (let i = 0; i < 30; i++) {
       const results: Record<string, unknown> = {};
-      for (const app of (i % 2 ? [lucidity, focus] : [focus, lucidity])) {
+      for (const app of ((i + Number(lucidityFirst)) % 2 ? [lucidity, focus] : [focus, lucidity])) {
         results[spectrum && app === focus ? "spectrum" : app.version] = await sample(app, python, toml);
       }
       console.log(i + 1, JSON.stringify(results));
       pairs.push(results);
-      await writeFile(info.outputPath("pairs.json"), JSON.stringify({ pythonUrl, tomlUrl, meta, pairs }, null, 2) + "\n");
+      await writeFile(info.outputPath("pairs.json"), JSON.stringify({ pythonUrl, tomlUrl, meta, lucidityFirst, pairs }, null, 2) + "\n");
     }
     if (spectrum) {
       expect(lucidity.version).toBe("1.3.4");

@@ -8,9 +8,9 @@
 
 选择“架构”里的“在本地分析整个仓库”，或从“继续探索”展开仓库。扩展会按预算从 GitHub 读取源码，在本地建立索引。完成后查看“它怎样与其他代码协作？”。左边的链接指向使用位置，右边指向定义。不同文件会在新的 GitHub 标签页打开。优先使用固定提交，分支名可能移动。
 
-![原生侧栏中的局部关系](../images/spectrum/spectrum.png)
+![原生侧栏中的局部关系](../images/spectrum/1.4.0/spectrum.png)
 
-例如，示例里的 numeric 在 controlSettings.ts 第 39 行调用了 math.ts 第 13 行定义的 clamp。shapeAxis 也调用了它。修改 clamp 时应该分别检查这两个使用点。别名是同一名称在当前文件里的另一种写法。重导出让使用者通过中间模块访问原声明。上游包括调用这里、引用这里或导入这里的代码。引用一个函数不一定会运行它。
+例如，第 59 行的 shapeAxis 把 clamp 的返回值和 Math.sign 的结果相乘。第 39 行的 numeric 保存了 clamp 的返回值。两处调用都指向 math.ts 第 13 行的同一个定义。修改 clamp 时应该分别检查这两个使用点。别名是同一名称在当前文件里的另一种写法。重导出让使用者通过中间模块访问原声明。上游包括调用这里、引用这里或导入这里的代码。引用一个函数不一定会运行它。
 
 文件摘要最多展示两个不同调用者的操作。若想追踪具体功能，选中有关的行再看。例如在 Calligra 的 apps/api 目录建立索引后，选中 app/database.py 第 59 行能看到它从 get_settings 的结果中读取 database_url。索引范围变化后，最先展示的示例也可能变化。
 
@@ -21,7 +21,7 @@
 3. 将建议当作待验证的问题。比如分别用正常值和边界值检查 numeric 与 shapeAxis 如何处理 clamp 的返回值。工具不会运行测试，也不知道线上用户会遇到什么。
 4. 点击“返回文件”结束检查。工作区或版本变化后重新建立索引。
 
-![补丁映射和建议](../images/spectrum/review.png)
+![补丁映射和建议](../images/spectrum/1.4.0/review.png)
 
 只有新增行可以直接对应新版本的声明。纯删除、重命名、缺失文件、动态调用、反射和未解析的依赖都会留下空白。扩展不会将补丁应用到仓库，也不会逐字核对新旧版本。配置字段读取能说明访问了哪个字段，无法证明部署时的值。TOML 按数据阅读。没有找到调用者，也不能据此判断修改安全。
 
@@ -51,4 +51,4 @@ Keep the whole report when sharing context. Version 1 includes revision, coverag
 
 The default depth is three, allowed range 1–6. Each direction returns at most 64 edges, with eight sites per edge, eight call routes and five suggestions. A report over 1 MiB is refused. A unified patch may use up to 256 KiB, 32 file entries, 256 hunks and 512 added ranges. Binary, combined, quoted-path and unsafe path inputs are unsupported. Full Cargo dependency resolution, wildcard exports, custom module loaders, path aliases and runtime configuration are outside the static proof.
 
-[Engineering evidence and open gates](../development/spectrum-acceptance.md)
+[Engineering evidence and open gates](../development/v1.4.0-acceptance.md)

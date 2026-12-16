@@ -43,7 +43,9 @@ for (const [repo, revision, base, folder, path, line, target, origin, expected] 
     .flatMap(e => e.sites.map(s => s.span.start_line)).sort((a, b) => a - b);
   const observation = { repo, revision, directory: base + folder, files: files.length, bytes, graphMs, queryMs,
     path, line, target, origin, expected, sites, coverage: report.coverage,
-    operation: file.summaries[0]?.operation?.en, selectedOperation: selected.summaries[0]?.operation?.en,
+    operation: file.summaries[0]?.operation?.en, anotherOperation: file.summaries[0]?.anotherOperation?.en,
+    selectedOperation: selected.summaries[0]?.operation?.en,
+    selectedSite: selected.summaries[0]?.operation?.site.start_line,
     route: report.routes[0]?.chain.map(p => p.name) };
   results.push(observation);
   console.error(JSON.stringify({ repo, files: files.length, graphMs, expected, sites, limits: report.coverage.limits }));
@@ -53,5 +55,13 @@ console.log(JSON.stringify(results, null, 2));
 for (const result of results) {
   equal(result.coverage.admitted, result.files);
   deepStrictEqual(result.sites, result.expected);
-  if (result.target === "get_settings") equal(result.selectedOperation?.includes("database_url"), true);
+  equal(result.selectedSite, result.expected.at(-1));
+  if (result.target === "get_settings") {
+    equal(result.operation?.includes("database_url"), true);
+    equal(result.selectedOperation?.includes("database_url"), true);
+  }
+  if (result.target === "clamp") {
+    equal(result.selectedOperation, "shapeAxis multiplies the result of clamp by the result of Math.sign.");
+    equal(result.anotherOperation, "numeric stores the result of clamp.");
+  }
 }

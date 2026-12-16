@@ -1,0 +1,79 @@
+{
+  "token": {
+    "page": "https://github.com/styayur/glyphibe/blob/a1b29906eb982469aece24e00ffbfce087b1758b/tests/fixtures/python/main.py",
+    "width": 360,
+    "height": 855,
+    "contentWidth": 360,
+    "contentHeight": 855,
+    "controls": 18,
+    "aboveFold": 18,
+    "scrollY": 0,
+    "leadTop": 166.234375
+  },
+  "line": {
+    "page": "https://github.com/styayur/glyphibe/blob/a1b29906eb982469aece24e00ffbfce087b1758b/tests/fixtures/python/main.py",
+    "width": 360,
+    "height": 855,
+    "contentWidth": 360,
+    "contentHeight": 855,
+    "controls": 17,
+    "aboveFold": 17,
+    "scrollY": 0,
+    "leadTop": 166.234375
+  },
+  "block": {
+    "page": "https://github.com/styayur/glyphibe/blob/a1b29906eb982469aece24e00ffbfce087b1758b/tests/fixtures/python/main.py",
+    "width": 360,
+    "height": 855,
+    "contentWidth": 345,
+    "contentHeight": 1004,
+    "controls": 26,
+    "aboveFold": 23,
+    "scrollY": 0,
+    "leadTop": 166.234375
+  },
+  "file": {
+    "page": "https://github.com/styayur/glyphibe/blob/a1b29906eb982469aece24e00ffbfce087b1758b/tests/fixtures/python/main.py",
+    "width": 360,
+    "height": 855,
+    "contentWidth": 345,
+    "contentHeight": 1010,
+    "controls": 25,
+    "aboveFold": 22,
+    "scrollY": 0,
+    "leadTop": 166.234375
+  },
+  "architecture": {
+    "page": "https://github.com/styayur/glyphibe/blob/a1b29906eb982469aece24e00ffbfce087b1758b/tests/fixtures/python/main.py",
+    "width": 360,
+    "height": 855,
+    "contentWidth": 360,
+    "contentHeight": 855,
+    "controls": 19,
+    "aboveFold": 19,
+    "scrollY": 0,
+    "leadTop": 166.234375
+  },
+  "spectrum": {
+    "page": "https://github.com/styayur/Skimmer-Scraper/blob/93b95ed48bebedaa9684007ce58ba66b24b283a5/src/flight/controlSettings.ts#L59",
+    "width": 360,
+    "height": 855,
+    "contentWidth": 345,
+    "contentHeight": 1197,
+    "controls": 28,
+    "aboveFold": 21,
+    "scrollY": 0,
+    "leadTop": 201.140625
+  },
+  "review": {
+    "page": "https://github.com/styayur/Skimmer-Scraper/blob/93b95ed48bebedaa9684007ce58ba66b24b283a5/src/flight/controlSettings.ts#L59",
+    "width": 360,
+    "height": 855,
+    "contentWidth": 345,
+    "contentHeight": 1344,
+    "controls": 32,
+    "aboveFold": 19,
+    "scrollY": 417,
+    "leadTop": -215.859375
+  }
+}

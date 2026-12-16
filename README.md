@@ -2,13 +2,13 @@
 
 **Understand what AI builds. From a single token to an entire system.**
 
-**Spectrum** · [Follow a call across files, review a Git diff and export cited context](docs/user-guide/spectrum.md). See the [native Chrome screenshots and open gates](docs/development/spectrum-acceptance.md). Check the release page for published versions.
+**Spectrum** · [Follow a call across files, review a Git diff and export cited context](docs/user-guide/spectrum.md). See the [native Chrome screenshots and open gates](docs/development/v1.4.0-acceptance.md). Check the release page for published versions.
 
 Select unfamiliar code on GitHub. Glyphibe opens a plain-language explanation in Chrome's side panel. Follow a definition, check who calls a function or see what a change could affect. Every step keeps the source within reach.
 
 Try [line 23 of the Python example](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23). It passes `value` to `calculate` and assigns the result to `base`. Select `calculate`, follow its definition and choose **Block** to see the possible return values.
 
-**1.4.0 “Spectrum”** · [Install](docs/user-guide/browser-extension.md) · [Acceptance record](docs/development/spectrum-acceptance.md) · [Approved downloads](https://github.com/styayur/glyphibe/releases) · [中文说明](README.zh-CN.md)
+**1.4.0 “Spectrum”** · [Install](docs/user-guide/browser-extension.md) · [Acceptance record](docs/development/v1.4.0-acceptance.md) · [Approved downloads](https://github.com/styayur/glyphibe/releases) · [中文说明](README.zh-CN.md)
 
 ![GitHub and the native Chrome side panel](docs/images/lucidity/window.png)
 

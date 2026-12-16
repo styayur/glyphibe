@@ -1,6 +1,6 @@
 # Spectrum acceptance · 2026-12-16
 
-**Development build. Candidate designation withheld.** Start from the
+**Initial development build.** The [v1.4.0 verification ledger](v1.4.0-acceptance.md) records subsequent fixes, reruns and release gates. This document preserves the first run and its failures. Start from the
 [Lucidity closeout](v1.3.4-lucidity-closeout.md) and [handover](spectrum-handover.md).
 Release v1.3.4 is 2e4ab2a24eae6a79a1d0c1eb84e3dea235f79df3. Branch base
 d2e818a adds the closeout. [Questions and source key](spectrum-plan.md)

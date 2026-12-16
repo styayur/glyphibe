@@ -1,0 +1,98 @@
+{
+  "lucidity": {
+    "browser": "159.0.8154.6",
+    "wasmSHA256": "3d57efa9a0cd5093c3fba43a3becf261691a27ab4092b35c9086041909eae23a",
+    "samples": [
+      {
+        "first": 4804824,
+        "block": 5275292,
+        "file": 4474784,
+        "architecture": 4805768,
+        "retained": 3635064
+      },
+      {
+        "first": 7052360,
+        "block": 7488604,
+        "file": 7818548,
+        "architecture": 8148032,
+        "retained": 3636664
+      },
+      {
+        "first": 7125364,
+        "block": 7561476,
+        "file": 7891084,
+        "architecture": 8220156,
+        "retained": 3636272
+      },
+      {
+        "first": 7124880,
+        "block": 7561324,
+        "file": 7890844,
+        "architecture": 8220020,
+        "retained": 3636308
+      },
+      {
+        "first": 7162360,
+        "block": 7597140,
+        "file": 7925428,
+        "architecture": 8254672,
+        "retained": 3636552
+      },
+      {
+        "first": 7149936,
+        "block": 7584340,
+        "file": 7914476,
+        "architecture": 8240680,
+        "retained": 3634108
+      }
+    ]
+  },
+  "spectrum": {
+    "browser": "159.0.8154.6",
+    "wasmSHA256": "43f575c72ab5afc2b5815e90695e5683826ac0c67c638fb5f1625b90547deac9",
+    "samples": [
+      {
+        "first": 3332924,
+        "block": 3470992,
+        "file": 3815500,
+        "architecture": 4142224,
+        "retained": 3214028
+      },
+      {
+        "first": 5816244,
+        "block": 6254420,
+        "file": 6289968,
+        "architecture": 6619964,
+        "retained": 3216296
+      },
+      {
+        "first": 5911388,
+        "block": 6346764,
+        "file": 6331392,
+        "architecture": 6660876,
+        "retained": 3216240
+      },
+      {
+        "first": 5874104,
+        "block": 6310660,
+        "file": 6338168,
+        "architecture": 6676992,
+        "retained": 3217612
+      },
+      {
+        "first": 5915472,
+        "block": 6350784,
+        "file": 6334524,
+        "architecture": 6664176,
+        "retained": 3216108
+      },
+      {
+        "first": 5873984,
+        "block": 6310516,
+        "file": 6325384,
+        "architecture": 6655412,
+        "retained": 3215744
+      }
+    ]
+  }
+}

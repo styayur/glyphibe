@@ -2,13 +2,13 @@
 
 **理解 AI 为你构建的代码，从一个词到整个系统。**
 
-**Spectrum** · [跨文件追踪、阅读 Git Diff 和导出带源码位置的上下文](docs/user-guide/spectrum.md)。[原生 Chrome 截图与验收结果](docs/development/spectrum-acceptance.md)记录了已验证的能力和待确认事项。正式发布版本以 GitHub Releases 为准。
+**Spectrum** · [跨文件追踪、阅读 Git Diff 和导出带源码位置的上下文](docs/user-guide/spectrum.md)。[原生 Chrome 截图与验收结果](docs/development/v1.4.0-acceptance.md)记录了已验证的能力和待确认事项。正式发布版本以 GitHub Releases 为准。
 
 在 GitHub 上读到一行陌生代码，双击一个词，Glyphibe 就在 Chrome 侧栏中解释它在这里做了什么。想改动一段代码时，可以先找到定义、检查调用方，再决定还需要读哪些文件。
 
 试试 [Python 示例的第 23 行](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23)。这里把 `value` 交给 `calculate`，用返回值给 `base` 赋值。选中 `calculate`，跳到定义，再切换到「代码块」，就能看到不同条件下可能返回的结果。
 
-**1.4.0「Spectrum」** · [扩展安装](docs/user-guide/browser-extension.md) · [验收记录](docs/development/spectrum-acceptance.md) · [正式下载](https://github.com/styayur/glyphibe/releases) · [English](README.md)
+**1.4.0「Spectrum」** · [扩展安装](docs/user-guide/browser-extension.md) · [验收记录](docs/development/v1.4.0-acceptance.md) · [正式下载](https://github.com/styayur/glyphibe/releases) · [English](README.md)
 
 ![Chrome 原生侧栏与 GitHub 源码](docs/images/lucidity/window.png)
 

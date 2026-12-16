@@ -152,6 +152,9 @@ try {
       [{ path: "src/core/math.ts", line: 13 }, { path: ts }, { diff: creation }], ([r, module, change]) => {
         deepStrictEqual(sites(r, "clamp", ts), [39, 59]);
         deepStrictEqual(module.summaries[0].operation.definition.start_line, 13);
+        deepStrictEqual(module.summaries[0].operation.site.start_line, 59);
+        deepStrictEqual(module.summaries[0].anotherOperation.site.start_line, 39);
+        ok(module.summaries[0].operation.zh.includes("相乘"));
         ok(r.routes.some(({ chain }) => chain.map((n) => n.name).join("/") === "loadControls/normalizeControls/numeric/clamp"));
         deepStrictEqual(change.changes[0].added, 42);
         deepStrictEqual(change.changes[0].old, null);
