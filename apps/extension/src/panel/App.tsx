@@ -34,6 +34,7 @@ import { Empty, Section, Spinner } from "./bits";
 import { LearningView } from "./LearningView";
 import { RangeView } from "./RangeView";
 import { StructureView } from "./StructureView";
+import { Spectrum } from "./Spectrum";
 import { TraceView } from "./TraceView";
 import { LearnView } from "./LearnView";
 import { GraphView } from "./GraphView";
@@ -893,7 +894,7 @@ export function App() {
             {/* Keep the pointer target before the changing progress count. */}
             {graphLoading && <button type="button" className="link" onClick={cancel}>{t.cancel}</button>}
             {graphLoading && <Spinner label={repositoryIndexStatus === "indexing" ? t.indexing : t.analyzing} />}
-            {analysis.coverage && <span>{analysis.coverage.analyzedFiles} / {analysis.coverage.requestedFiles} {t.structureFiles}</span>}
+            {analysis.coverage && (graphLoading || !reader) && <span>{analysis.coverage.analyzedFiles} / {analysis.coverage.requestedFiles} {t.structureFiles}</span>}
             {graphLimited && <p role="status" className="warning">
               {analysis.error && hasGraph ? readableError(analysis.error, language) : graphBudget ? t.budget : t.incomplete}
             </p>}
@@ -918,12 +919,19 @@ export function App() {
               onScale={chooseScale} onOpen={openSpan} onReveal={reveal} onIntent={openIntent} onConcept={openConcept}
               onReferences={(anchor) => selectedKernel.current.call<RelatedObject[]>("learning/related", { anchor, references: true })}
               onImport={importedPaths.length ? expandImport : undefined}>
-              {selected?.scale === "architecture" && hasGraph && analysis.graph && (
-                <TraceView mode="map" kernel={graphKernel} summary={analysis.graph.summary}
-                  node={graphFocusId ? analysis.graph.summary.nodes[graphFocusId] : null}
-                  impact={null} loading={false} direction="both" hops={1} language={language}
-                  onDirection={setDirection} onHops={setHops} onSelect={selectNode} />
-              )}
+              {selected && !isConfig && scope === "repo" && hasGraph && !graphLoading && analysis.coverage &&
+                <Spectrum key={selected.id} kernel={graphKernel} path={selected.primary.path}
+                  line={["file", "architecture"].includes(selected.scale) ? undefined : selected.primary.start_line}
+                  coverage={analysis.coverage} language={language} reveal={reveal} />}
+              {selected?.scale === "architecture" && !isConfig && scope !== "repo" &&
+                <button className="link" onClick={expandRepository}>{t.expandRepo}</button>}
+              {selected?.scale === "architecture" && hasGraph && analysis.graph &&
+                <details><summary>{t.traceRelations}</summary>
+                  <TraceView mode="map" kernel={graphKernel} summary={analysis.graph.summary}
+                    node={graphFocusId ? analysis.graph.summary.nodes[graphFocusId] : null}
+                    impact={null} loading={false} direction="both" hops={1} language={language}
+                    onDirection={setDirection} onHops={setHops} onSelect={selectNode} />
+                </details>}
             </LearningView>
             {isConfig && !learning.explanation?.presentation && <p className="note">{t.configNotice}</p>}
             {sourceStatus === "ready" && (

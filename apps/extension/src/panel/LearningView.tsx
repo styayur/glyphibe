@@ -159,8 +159,10 @@ function ScaleReading(props: Reading) {
       return <div className="outline">{group(config ? t.configDocument : t.contents, parts)}</div>;
     case "architecture":
       return <div className="map">
-        {group(t.nearby, parts)}
-        {!config && <span className="note">{t.exploreRepository}</span>}
+        {group(t.nearby, parts.slice(0, 3))}
+        {parts.length > 3 && <details><summary>{t.more}</summary>
+          <Parts {...props} parts={parts.slice(3)} />
+        </details>}
       </div>;
   }
 }
@@ -311,8 +313,8 @@ export function LearningView(props: LearningViewProps) {
         </aside>}
         {explanation && <>
           <Actions key={"actions" + anchor.id} {...props} explanation={explanation} />
-          <ScaleReading key={anchor.id} {...{ language, explanation, onOpen, onReveal, range }} />
           {children}
+          <ScaleReading key={anchor.id} {...{ language, explanation, onOpen, onReveal, range }} />
           <Terms key={"terms" + anchor.id} {...{ explanation, language, onConcept }} />
           <SourceEvidence key={"source" + anchor.id} {...{ explanation, language, onOpen, onReveal, range, source }} />
         </>}

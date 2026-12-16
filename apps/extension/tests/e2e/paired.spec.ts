@@ -192,12 +192,13 @@ async function sample(app: Awaited<ReturnType<typeof launch>>, python: string, t
 
 test("interleaves matched Focus and Lucidity reading tasks", async ({}, info) => {
   const { GLYPHIBE_FOCUS, GLYPHIBE_LUCIDITY, GLYPHIBE_CALLIGRA } = process.env;
-  test.skip(!GLYPHIBE_FOCUS || !GLYPHIBE_LUCIDITY || !GLYPHIBE_CALLIGRA, "Requires both archives and the pinned Calligra file");
+  const spectrum = process.env.GLYPHIBE_SPECTRUM;
+  test.skip((!GLYPHIBE_FOCUS && !spectrum) || !GLYPHIBE_LUCIDITY || !GLYPHIBE_CALLIGRA, "Requires both archives and the pinned Calligra file");
   test.setTimeout(900_000);
   const python = await readFile("../../tests/fixtures/python/main.py", "utf8");
   const toml = await readFile(GLYPHIBE_CALLIGRA!, "utf8");
   expect(createHash("sha256").update(toml).digest("hex")).toBe("2d566a31582a1e166c676ac8808696a91b5eed5ebf9379ceaeb971e2e8175d4a");
-  const focus = await launch(GLYPHIBE_FOCUS!);
+  const focus = await launch(spectrum ?? GLYPHIBE_FOCUS!);
   const lucidity = await launch(GLYPHIBE_LUCIDITY!);
   try {
     const pairs = [];
@@ -206,13 +207,18 @@ test("interleaves matched Focus and Lucidity reading tasks", async ({}, info) =>
     for (let i = 0; i < 30; i++) {
       const results: Record<string, unknown> = {};
       for (const app of (i % 2 ? [lucidity, focus] : [focus, lucidity])) {
-        results[app.version] = await sample(app, python, toml);
+        results[spectrum && app === focus ? "spectrum" : app.version] = await sample(app, python, toml);
       }
       console.log(i + 1, JSON.stringify(results));
       pairs.push(results);
       await writeFile(info.outputPath("pairs.json"), JSON.stringify({ pythonUrl, tomlUrl, meta, pairs }, null, 2) + "\n");
     }
-    expect([focus.version, lucidity.version]).toEqual(["1.3.3", "1.3.4"]);
+    if (spectrum) {
+      expect(lucidity.version).toBe("1.3.4");
+      expect(focus.wasmSHA256).not.toBe(lucidity.wasmSHA256);
+    } else {
+      expect([focus.version, lucidity.version]).toEqual(["1.3.3", "1.3.4"]);
+    }
   } finally {
     await focus.context.close();
     await lucidity.context.close();
