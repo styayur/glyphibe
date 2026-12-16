@@ -69,6 +69,7 @@ async function evaluate(name, files, requests, check) {
   timings.sort((a, b) => a - b);
   for (const [i, request] of requests.entries()) {
     const cli = run(["spectrum", ...(request.path ? [request.path] : ["--diff"]),
+      ...(request.hops ? ["--hops", String(request.hops)] : []),
       ...(request.line ? ["--line", String(request.line)] : [])], request.diff);
     const wasm = call("graph/spectrum", request);
     deepStrictEqual(wasm, call("graph/spectrum", request));
@@ -99,14 +100,71 @@ try {
     deepStrictEqual(change.suggestions[0].caller.name, "entry");
     deepStrictEqual(change.suggestions[0].kind, "proposed");
   });
+  for (const [label, entry, bridge, target, duplicate] of [
+    ["python", ["main.py", "from pkg import api as run\ndef start(): return run()\n"],
+      ["pkg/__init__.py", "from .impl import leaf as api\n"],
+      ["pkg/impl.py", "def leaf(): return 1\n"], ["pkg.py", "def api(): return 0\n"]],
+    ["rust", ["lib.rs", "mod bridge; mod inner; use crate::bridge::api as run;\nfn start(){run()}"],
+      ["bridge.rs", "pub use crate::inner::leaf as api;"],
+      ["inner.rs", "pub fn leaf(){}"], ["bridge/mod.rs", "pub fn api(){}"]],
+    ...["js", "ts", "tsx"].map(ext => [ext,
+      ["main." + ext, "import { api as run } from './bridge';\nfunction start(){ return run() }"],
+      ["bridge.ts", "export { leaf as api } from './impl';"],
+      ["impl.ts", "export function leaf(){}"], ["bridge.js", "export function api(){}"]]),
+  ]) {
+    for (const ambiguous of [false, true]) {
+      const inputs = [entry, bridge, target];
+      if (ambiguous) inputs.push(duplicate);
+      await evaluate(label + (ambiguous ? "-ambiguous" : "-alias"),
+        inputs.map(([path, source]) => ({ path, source })), [{ path: target[0], line: 1 }], ([r]) => {
+          deepStrictEqual(sites(r, "leaf", entry[0]), ambiguous ? [] : [2]);
+          if (ambiguous) ok(r.coverage.reasons.unresolved_import > 0);
+          else deepStrictEqual(r.routes[0].chain.map(n => n.name), ["start", "leaf"]);
+        });
+    }
+  }
+  await evaluate("bounded", [
+    { path: "entry.py", source: "from mid import step as run\ndef start(): return run()\n" },
+    { path: "mid.py", source: "from config import read\ndef step(): return read().setting\n" },
+    { path: "config.py", source: "def read(): return None\n" },
+    { path: "dynamic.py", source: "def unknown(obj): return obj.read()\n" },
+  ], [{ path: "config.py", line: 1, hops: 1 }, { path: "config.py", line: 1, hops: 2 },
+    { path: "mid.py" }], ([one, two, module]) => {
+    ok(one.coverage.limits.includes("hop_limit"));
+    deepStrictEqual(one.routes[0].chain.map(n => n.name), ["step", "read"]);
+    deepStrictEqual(two.routes[0].chain.map(n => n.name), ["start", "step", "read"]);
+    deepStrictEqual(sites(two, "read", "dynamic.py"), []);
+    ok(two.coverage.reasons.unresolved_call > 0);
+    ok(module.summaries[0].operation.en.includes("setting"));
+  });
   if (!process.argv.includes("--generic")) {
     const skimmer = "93b95ed48bebedaa9684007ce58ba66b24b283a5";
     const ts = "src/flight/controlSettings.ts";
-    await evaluate("Skimmer-Scraper", blobs("Skimmer-Scraper", skimmer, "", [ts, "src/core/math.ts"]),
-      [{ path: "src/core/math.ts", line: 13 }, { path: ts }], ([r, module]) => {
+    // A real single-file creation patch. Both blobs match the later pinned snapshot.
+    const created = "a05b8f24cf75f668ab3f5bcc5d53cff20bbedd67";
+    const mathFiles = [ts, "src/core/math.ts"];
+    const pair = blobs("Skimmer-Scraper", skimmer, "", mathFiles);
+    deepStrictEqual(pair, blobs("Skimmer-Scraper", created, "", mathFiles));
+    const creation = execFileSync("git", ["-C", join(projects, "Skimmer-Scraper"),
+      "diff-tree", "--root", "--no-ext-diff", "--no-textconv", "--no-commit-id", "-p",
+      created, "--", "src/core/math.ts"], { encoding: "utf8" });
+    await evaluate("Skimmer-Scraper", pair,
+      [{ path: "src/core/math.ts", line: 13 }, { path: ts }, { diff: creation }], ([r, module, change]) => {
         deepStrictEqual(sites(r, "clamp", ts), [39, 59]);
         deepStrictEqual(module.summaries[0].operation.definition.start_line, 13);
         ok(r.routes.some(({ chain }) => chain.map((n) => n.name).join("/") === "loadControls/normalizeControls/numeric/clamp"));
+        deepStrictEqual(change.changes[0].added, 42);
+        deepStrictEqual(change.changes[0].old, null);
+        deepStrictEqual(sites(change, "clamp", ts), [39, 59]);
+        ok(change.affectedFiles.includes(ts));
+        ok(change.suggestions.some(s => s.callee.name === "clamp" && s.caller.name === "shapeAxis"));
+      });
+    const tests = "tests/unit/controls-shield.test.ts";
+    await evaluate("existing-checks", blobs("Skimmer-Scraper", skimmer, "", [...mathFiles, tests]),
+      [{ path: ts, line: 59 }, { diff: creation }], ([axis, change]) => {
+        deepStrictEqual(sites(axis, "shapeAxis", tests), [29, 30, 31]);
+        ok(change.affectedFiles.includes(tests));
+        ok(sites(change, "normalizeControls", tests).includes(32));
       });
     const py = "app/database.py";
     await evaluate("calligra", blobs("calligra", "d32f93fc96e710c6f4b7dcf4924dc49239dd26d6", "apps/api/", ["app/config.py", py, "app/cli.py"]),
