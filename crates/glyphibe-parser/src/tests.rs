@@ -762,3 +762,106 @@ fn javascript_global_self_and_rust_self_namespace_are_not_instance_receivers() {
                 && graph.nodes[&edge.target].summary.contains("{2}"))
     );
 }
+
+fn spectrum_graph(files: &[(&str, &str)]) -> Graph {
+    let sources = files
+        .iter()
+        .map(|(path, source)| SourceFile {
+            path: path.to_string(),
+            source: source.to_string(),
+            crate_root: None,
+        })
+        .collect::<Vec<_>>();
+    analyze_sources("spectrum", "fixed", &sources, &AnalyzeOptions::default()).unwrap()
+}
+
+#[test]
+fn named_forwarding_preserves_definition_and_rejects_ambiguity() {
+    for ext in ["js", "ts", "tsx"] {
+        let entry = format!("entry.{ext}");
+        let files = [
+            (
+                entry.as_str(),
+                "import { api as run } from './bridge'; function entry(){return run()} function callback(){return run} function hidden(run){return run()}",
+            ),
+            ("bridge.ts", "export {real as api} from './impl';"),
+            ("impl.ts", "export function real(){return 1}"),
+            ("decoy.ts", "export function real(){return 0}"),
+        ];
+        let graph = spectrum_graph(&files);
+        assert_eq!(
+            pairs(&graph),
+            BTreeSet::from([("entry".into(), "real".into())])
+        );
+        assert!(
+            graph
+                .edges
+                .iter()
+                .any(|e| e.relation == Relation::References
+                    && graph.nodes[&e.source].label == "callback"
+                    && graph.nodes[&e.target].source.as_ref().unwrap().path == "impl.ts")
+        );
+        let mut ambiguous = files.to_vec();
+        ambiguous.push(("bridge.js", "export function api(){}"));
+        let missing = spectrum_graph(&ambiguous);
+        assert!(pairs(&missing).is_empty());
+        assert!(
+            missing
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "unresolved_import")
+        );
+    }
+    for (entry, bridge, leaf, duplicate) in [
+        (
+            (
+                "main.py",
+                "from pkg import api as run\ndef entry(): return run()\n",
+            ),
+            ("pkg/__init__.py", "from .impl import real as api\n"),
+            ("pkg/impl.py", "def real(): return 1\n"),
+            ("pkg.py", "def api(): return 0\n"),
+        ),
+        (
+            (
+                "lib.rs",
+                "mod bridge; mod leaf; use crate::bridge::api as run; fn entry(){run()}",
+            ),
+            ("bridge.rs", "pub use crate::leaf::real as api;"),
+            ("leaf.rs", "pub fn real(){}"),
+            ("bridge/mod.rs", "pub fn api(){}"),
+        ),
+    ] {
+        assert_eq!(
+            pairs(&spectrum_graph(&[entry, bridge, leaf])),
+            BTreeSet::from([("entry".into(), "real".into())])
+        );
+        assert!(pairs(&spectrum_graph(&[entry, bridge, leaf, duplicate])).is_empty());
+    }
+}
+
+#[test]
+fn forwarding_cycles_and_private_bindings_never_invent_calls() {
+    let graph = spectrum_graph(&[
+        ("a.ts", "export {run} from './b';"),
+        ("b.ts", "export {run} from './a';"),
+        (
+            "main.ts",
+            "import * as m from './a'; function entry(k){m.run();m[k]()}",
+        ),
+        (
+            "lib.rs",
+            "mod util; use crate::util::run; fn entry(){run()}",
+        ),
+        ("util.rs", "fn run(){}"),
+    ]);
+    assert!(pairs(&graph).is_empty());
+    assert!(
+        graph
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == "unresolved_call")
+            .count()
+            >= 3
+    );
+}
