@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 import { test, expect, explore } from "./fixtures";
+import type { BrowserContext } from "@playwright/test";
 
-test("follows an alias through a barrel, reviews a diff and exports only the cited context", async ({ context, extensionId }) => {
+async function openExample(context: BrowserContext, extensionId: string, pauseFirstTree = false) {
   const revision = "b".repeat(40);
   const files = [
     { path: "src/main.ts", source: 'import { api as run } from "./bridge";\nexport function entry(){ return run() }' },
@@ -9,18 +10,29 @@ test("follows an alias through a barrel, reviews a diff and exports only the cit
     { path: "src/leaf.ts", source: "export function leaf(){ return 5 }" },
     { path: "src/decoy.ts", source: "export function leaf(){ return 7 }" },
   ];
-  await context.serviceWorkers()[0].evaluate(async (files) => {
+  await context.serviceWorkers()[0].evaluate(async ({ files, pauseFirstTree }) => {
     await chrome.storage.local.set({ language: "en" });
-    globalThis.fetch = async (input) => {
+    globalThis.fetch = async (input, init) => {
       const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
       if (url.pathname === "/repos/example/spectrum") return Response.json({ private: false, default_branch: "main" });
       if (url.pathname.includes("/git/trees/")) {
+        if (pauseFirstTree) {
+          pauseFirstTree = false;
+          await chrome.storage.session.set({ waitingForTree: true });
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(resolve, 10_000);
+            init?.signal?.addEventListener("abort", () => {
+              clearTimeout(timer);
+              reject(new DOMException("Cancelled", "AbortError"));
+            }, { once: true });
+          });
+        }
         return Response.json({ tree: files.map((f) => ({ path: f.path, type: "blob", size: f.source.length })), truncated: true });
       }
       const f = files.find((file) => url.pathname.endsWith("/" + file.path));
       return f ? new Response(f.source) : new Response(null, { status: 404 });
     };
-  }, files);
+  }, { files, pauseFirstTree });
   const page = await context.newPage();
   const url = "https://github.com/example/spectrum/blob/" + revision + "/";
   await context.route(url + "**", (route) => route.fulfill({ contentType: "text/html",
@@ -34,6 +46,24 @@ test("follows an alias through a barrel, reviews a diff and exports only the cit
   await panel.getByRole("radio", { name: "Architecture" }).click();
   await expect(panel.locator(".spectrum")).toHaveCount(0);
   await explore(panel, "repository");
+  return { panel, url, files };
+}
+
+test("retries a cancelled controlled tree request and recovers cross-file evidence", async ({ context, extensionId }) => {
+  const { panel } = await openExample(context, extensionId, true);
+  const worker = context.serviceWorkers()[0];
+  await expect.poll(() => worker.evaluate(async () =>
+    (await chrome.storage.session.get("waitingForTree")).waitingForTree)).toBe(true);
+  await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(panel.locator(".toast")).toContainText("cancelled");
+  await expect(panel.locator(".spectrum")).toHaveCount(0);
+  await panel.getByRole("button", { name: "Retry" }).click();
+  await expect(panel.locator(".spectrum")).toContainText("entry returns the result of leaf");
+  await expect(panel.locator(".spectrum")).toContainText("Tree truncated");
+});
+
+test("follows an alias through a barrel, reviews a diff and exports only the cited context", async ({ context, extensionId }) => {
+  const { panel, url, files } = await openExample(context, extensionId);
   const view = panel.locator(".spectrum");
   await expect(view).toContainText("entry returns the result of leaf");
   await expect(view).toContainText("Tree truncated");

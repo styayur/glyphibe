@@ -21,7 +21,7 @@ NOT_VERIFIED and NOT_EXECUTED do not satisfy a gate.
 | S3 · patch and proposed tests | PASS on supported subset | c567168 and caa1bad. Real single-file creation plus synthetic change, rename, deletion, unsafe names, malformed hunk and omitted files. [Patch parser](../../crates/glyphibe-core/src/spectrum/patch.rs) reads input only. Deleted declarations, stale post-images and multi-version matching remain unknown. |
 | S3 · context handoff | PASS for preview and intercepted copy | e5719aa and 88d99fe. [UI test](../../apps/extension/tests/e2e/spectrum.spec.ts) checks the citation destination, incomplete tree, omitted decoy, absence of a removed patch marker and equality of preview and clipboard argument. A first read raced the deferred preview. Waiting for its actual value fixed the test, followed by three successful runs. OS clipboard round-trip and external agent execution NOT_EXECUTED. |
 | S4 · native Chrome | PASS for the flows below | Installed Chrome, native toolbar and verified SIDE_PANEL. Five reading scales, source highlight and a controlled two-file repository. [Dimensions](../benchmarks/spectrum-native.json) and images below. |
-| S4 · public service | OPEN | See the online run history below. Separate exhausted-quota handling passed. |
+| S4 · public service | FAILED | Fresh public retrieval and live repository recovery hit the anonymous quota before and after reset. The separate exhausted-quota and controlled recovery checks passed. |
 | S4 · responsiveness and memory | OPEN | [Paired samples, stage probe and residency](../benchmarks/spectrum.md). Faster repeat Python first display. Slower TOML and line-to-block tails. Slightly higher retained heap. No attribution of the full Lucidity regression. |
 | Compatibility | PASS for tested clients | Existing range, presentation and MCP smoke checks, Rust workspace and desktop import tests passed. Public addition approval remains pending. |
 | Private repository and credentials | NOT_EXECUTED | No authorized test credential or private repository. Three account-dependent browser checks skipped. |
@@ -161,6 +161,21 @@ source measurement and the repository cancellation/resume test both hit
 the anonymous GitHub quota. An immediate retry still failed. The exhausted
 quota check passed separately and the paired comparisons ran separately.
 Three real-account checks remain unexecuted.
+
+At 13:23:50 UTC on 2026-12-16, after the reported 13:23:20 UTC reset,
+Chromium still observed zero remaining requests with the reset advanced to
+14:23:20 UTC. Re-ran both checks against the same unpacked bytes, without
+credentials. With GLYPHIBE_NETWORK_PERF=1, retrieval.spec.ts returned
+“GitHub API rate limit reached” and produced no fresh transfer measurement.
+With GLYPHIBE_REPO_E2E=1, the repository-wide analysis case in lens.spec.ts
+cancelled and retried, then displayed a rate-limit alert and Retry instead
+of the expected helpers.py row. No successful live recovery was observed.
+
+An additional [controlled case](../../apps/extension/tests/e2e/spectrum.spec.ts)
+paused the first tree request, confirmed cancellation with no stale report,
+retried, and recovered the alias-backed operation and truncated-tree warning.
+Both controlled cases passed on the packaged bytes. This isolates local UI
+recovery from the two failed network checks.
 
 ## Release decision
 
