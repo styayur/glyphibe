@@ -468,6 +468,11 @@ pre {
   color: var(--muted);
   font-size: 15px;
 }
+.file-range .statement-meaning {
+  color: var(--text);
+  margin: 8px 0;
+  line-height: 1.5;
+}
 .welcome .muted {
   font-size: 12px;
 }

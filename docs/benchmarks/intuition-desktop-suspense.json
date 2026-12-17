@@ -1,0 +1,287 @@
+{
+  "browser": "159.0.8154.6",
+  "graphSha256": "be737dc2d234ccefbd1b59a4a376b42bb70c4fe44440165c3fe62b6dba46f353",
+  "unit": "ms to DOM insertion",
+  "rows": [
+    {
+      "pair": 0,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 78.19999998807907,
+      "canvas": 219.30000001192093
+    },
+    {
+      "pair": 0,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 51.10000002384186,
+      "canvas": 387.39999997615814
+    },
+    {
+      "pair": 1,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 46.200000047683716,
+      "canvas": 392.39999997615814
+    },
+    {
+      "pair": 1,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 70.5,
+      "canvas": 117.89999997615814
+    },
+    {
+      "pair": 2,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 60.80000001192093,
+      "canvas": 118.39999997615814
+    },
+    {
+      "pair": 2,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 58.89999997615814,
+      "canvas": 408.60000002384186
+    },
+    {
+      "pair": 3,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 52.69999998807907,
+      "canvas": 404.19999998807907
+    },
+    {
+      "pair": 3,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 75.60000002384186,
+      "canvas": 127.09999996423721
+    },
+    {
+      "pair": 4,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 77.60000002384186,
+      "canvas": 106.89999997615814
+    },
+    {
+      "pair": 4,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 55,
+      "canvas": 403
+    },
+    {
+      "pair": 5,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 52.69999998807907,
+      "canvas": 398
+    },
+    {
+      "pair": 5,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 72.19999998807907,
+      "canvas": 107.30000001192093
+    },
+    {
+      "pair": 6,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 78,
+      "canvas": 112.60000002384186
+    },
+    {
+      "pair": 6,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 59.90000003576279,
+      "canvas": 401.9000000357628
+    },
+    {
+      "pair": 7,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 50.5,
+      "canvas": 383.39999997615814
+    },
+    {
+      "pair": 7,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 76.80000001192093,
+      "canvas": 109.69999998807907
+    },
+    {
+      "pair": 8,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 80,
+      "canvas": 114.69999998807907
+    },
+    {
+      "pair": 8,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 48.69999998807907,
+      "canvas": 384
+    },
+    {
+      "pair": 9,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 51.10000002384186,
+      "canvas": 396.69999998807907
+    },
+    {
+      "pair": 9,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 68.40000003576279,
+      "canvas": 110.5
+    },
+    {
+      "pair": 10,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 73.39999997615814,
+      "canvas": 100.5
+    },
+    {
+      "pair": 10,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 52,
+      "canvas": 404.69999998807907
+    },
+    {
+      "pair": 11,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 53,
+      "canvas": 387.89999997615814
+    },
+    {
+      "pair": 11,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 72.39999997615814,
+      "canvas": 95.09999996423721
+    },
+    {
+      "pair": 12,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 69.90000003576279,
+      "canvas": 102.80000001192093
+    },
+    {
+      "pair": 12,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 49.30000001192093,
+      "canvas": 385.10000002384186
+    },
+    {
+      "pair": 13,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 53.10000002384186,
+      "canvas": 388
+    },
+    {
+      "pair": 13,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 76.70000004768372,
+      "canvas": 98.5
+    },
+    {
+      "pair": 14,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 79.40000003576279,
+      "canvas": 96.5
+    },
+    {
+      "pair": 14,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 55.80000001192093,
+      "canvas": 398.2999999523163
+    },
+    {
+      "pair": 15,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 54.09999996423721,
+      "canvas": 411.5
+    },
+    {
+      "pair": 15,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 74.5,
+      "canvas": 99.90000003576279
+    },
+    {
+      "pair": 16,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 82.5,
+      "canvas": 114.30000001192093
+    },
+    {
+      "pair": 16,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 56.89999997615814,
+      "canvas": 393.60000002384186
+    },
+    {
+      "pair": 17,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 51.5,
+      "canvas": 391.39999997615814
+    },
+    {
+      "pair": 17,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 71.39999997615814,
+      "canvas": 114.19999998807907
+    },
+    {
+      "pair": 18,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 76,
+      "canvas": 100.19999998807907
+    },
+    {
+      "pair": 18,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 53.19999998807907,
+      "canvas": 387.5
+    },
+    {
+      "pair": 19,
+      "build": "after",
+      "jsBytes": 331430,
+      "welcome": 53,
+      "canvas": 395.39999997615814
+    },
+    {
+      "pair": 19,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 75.60000002384186,
+      "canvas": 111.19999998807907
+    }
+  ]
+}
