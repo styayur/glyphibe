@@ -17,7 +17,7 @@ function successfulRequest<T>(result: T) {
   return request;
 }
 
-it("restores a cold worker's session before applying an incoming credential change", async () => {
+async function coldWorker(pendingWrite?: { started: () => void; resume: Promise<void> }) {
   const readingSession = deferred();
   const releaseSession = deferred();
   const id = "fixture";
@@ -44,7 +44,11 @@ it("restores a cold worker's session before applying an incoming credential chan
           return { token: "fixture-restored" };
         },
         remove: async (key: string) => { expect(key).toBe("token"); events.push("cleared"); },
-        set: async () => { events.push("saved"); },
+        set: async () => {
+          pendingWrite?.started();
+          await pendingWrite?.resume;
+          events.push("saved");
+        },
       },
     },
   });
@@ -58,6 +62,11 @@ it("restores a cold worker's session before applying an incoming credential chan
 
   await import("../src/background/background");
   await readingSession.promise;
+  return { send, releaseSession, events };
+}
+
+it("restores a cold worker's session before applying an incoming credential change", async () => {
+  const { send, releaseSession, events } = await coldWorker();
   // The listener must already be registered while Chrome storage is pending.
   const initial = send({ type: "auth/status" });
   const change = send({ type: "auth/set", token: "fixture-new" });
@@ -69,4 +78,20 @@ it("restores a cold worker's session before applying an incoming credential chan
   const current = await send({ type: "auth/status" });
   expect(current.data.status.sourceGeneration).toBe(reply.data.status.sourceGeneration);
   expect(events).toEqual(["restore", "replace", "cleared", "saved"]);
+});
+
+it("forget supersedes a replacement already waiting for durable storage", async () => {
+  const writing = deferred();
+  const resume = deferred();
+  const { send, releaseSession } = await coldWorker({ started: writing.release, resume: resume.promise });
+  releaseSession.release();
+  const replacing = send({ type: "auth/set", token: "fixture-replacement" });
+  await writing.promise;
+  const clearing = send({ type: "auth/clear" });
+  // Wait for the listener to observe the newer intent while set() is pending.
+  await send({ type: "auth/status" });
+  resume.release();
+  expect(await replacing).toMatchObject({ ok: false });
+  expect(await clearing).toMatchObject({ ok: true, data: { status: { tokenSession: false } } });
+  expect(await send({ type: "auth/status" })).toMatchObject({ data: { status: { tokenSession: false } } });
 });
