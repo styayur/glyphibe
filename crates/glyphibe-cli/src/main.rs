@@ -93,6 +93,16 @@ enum Command {
         #[arg(long, default_value = "en")]
         language: String,
     },
+    /// Show bounded static evidence around a line, including possible local value origins.
+    Semantics {
+        path: String,
+        #[arg(long)]
+        line: usize,
+        #[arg(long)]
+        expected_hash: Option<String>,
+        #[arg(long)]
+        budget: Option<usize>,
+    },
     /// Understand a repository-relative source position at token, line, block, file or architecture scale.
     Learn {
         /// Repository-relative file path, for example src/lib.rs.
@@ -453,6 +463,33 @@ async fn run(cli: Cli) -> Result<()> {
                 json!({"repository":graph.repository,"revision":graph.revision,"nodes":graph.nodes.len(),
                 "edges":graph.edges.len(),"stats":graph.stats,"diagnostics":graph.diagnostics}),
             )
+        }
+        Command::Semantics {
+            path,
+            line,
+            expected_hash,
+            budget,
+        } => {
+            let root = root.canonicalize()?;
+            let (repository, revision) = glyphibe_parser::repository_identity(&root);
+            let source = glyphibe_parser::read_learning_source(&root, &path, 2_097_152)?;
+            let mut engine = LearningEngine::for_source(
+                repository,
+                revision,
+                RegisterSource {
+                    path: path.clone(),
+                    source,
+                    snapshot: None,
+                },
+            )?;
+            print_json(serde_json::to_value(engine.semantics(
+                glyphibe_learning::SemanticRequest {
+                    path,
+                    line,
+                    expected_hash,
+                    budget,
+                },
+            )?)?)
         }
         Command::Learn {
             path,

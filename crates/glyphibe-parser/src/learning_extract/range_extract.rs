@@ -149,6 +149,40 @@ impl LearningSyntax {
             })
     }
 
+    /// Locate the nearest enclosing callable for a local data-flow question.
+    /// Keep the original single-line range when no callable is proven.
+    pub fn callable_start(&self, line: usize) -> Result<usize> {
+        let index = line.checked_sub(1).context("lines start at one")?;
+        let start = *self.lines.get(index).context("line is absent")?;
+        let end = self.lines.get(line).copied().unwrap_or(self.source.len());
+        let Some(offset) = self.source[start..end].find(|c: char| !c.is_whitespace()) else {
+            return Ok(line);
+        };
+        let at = start + offset;
+        let mut node = self.root().descendant_for_byte_range(at, at + 1);
+        for _ in 0..super::super::MAX_AST_DEPTH {
+            let Some(current) = node else { break };
+            if matches!(
+                Extractor::block_kind(current.kind(), None),
+                Some(
+                    BlockKind::Function
+                        | BlockKind::Method
+                        | BlockKind::Closure
+                        | BlockKind::Lambda
+                )
+            ) && !current.has_error()
+                && self.observed(current)
+            {
+                if current.end_byte() - current.start_byte() > 128 * 1024 {
+                    bail!("function exceeds local flow budget");
+                }
+                return Ok(current.start_position().row + 1);
+            }
+            node = current.parent();
+        }
+        Ok(line)
+    }
+
     /// Generate the requested line objects. The optional block expansion is
     /// chosen from the complete tree before any semantic walk begins.
     pub fn extract(

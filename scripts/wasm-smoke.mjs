@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Exercised by CI and release verification: loads the built Graph API WASM
 // module outside a browser, drives one Python session and checks the envelope.
-import { deepStrictEqual } from "node:assert";
+import { deepStrictEqual, throws } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -27,6 +27,7 @@ const focused = { repository: "fixture", revision: "source-revision", file: {
 } };
 const opened = call("learning/session/open", focused);
 expect(opened.complete === false && opened.content_hash.length === 64, "learning opens a bound partial snapshot before graph creation");
+throws(() => call("learning/semantics", {path: "active.py", line: 2}), /complete matching source/);
 const rangeRequest = { path: "active.py", scope: "line_range", start_line: 2, end_line: 2 };
 const selected = call("learning/range", rangeRequest);
 expect(selected.coverage.complete === false && selected.tokens.some(token => token.text === "return"), "graph-free range preserves exact source and partial coverage");
@@ -100,6 +101,13 @@ if (process.env.GLYPHIBE_PARITY_CLI) {
     const native = JSON.parse(execFileSync(process.env.GLYPHIBE_PARITY_CLI, args, { encoding: "utf8" }));
     const { repository, revision } = native.range.snapshot;
     call("learning/session/open", { repository, revision, file: { path, source: await readFile(join(fixture, path), "utf8") } });
+    const line = path === "python/main.py" ? 24 : 2;
+    const slice = call("learning/semantics", {path, line, expected_hash: native.range.snapshot.content_hash});
+    const cli = execFileSync(process.env.GLYPHIBE_PARITY_CLI,
+      ["--repo", fixture, "semantics", path, "--line", String(line)], { encoding: "utf8" });
+    deepStrictEqual(slice, JSON.parse(cli));
+    expect(slice.schema_version === 1, "WASM and CLI semantic evidence match for " + path);
+    throws(() => call("learning/semantics", {path, line, expected_hash: "old"}), /complete matching source/);
     const result = call("learning/range", {
       path, scope: "line_range", start_line: 1, start_column: 0, end_line: 3, unit: "utf8_byte",
     });

@@ -203,6 +203,11 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
             engine.register_source(source)?;
             Ok(json!({"registered": true}))
         }),
+        "learning/semantics" => with_learning(|engine| {
+            let request =
+                serde_json::from_value(payload.clone()).context("invalid semantic query")?;
+            Ok(serde_json::to_value(engine.semantics(request)?)?)
+        }),
         "learning/inspect" => with_learning(|engine| {
             let request: TargetRequest =
                 serde_json::from_value(payload.clone()).context("invalid learning target")?;

@@ -7,6 +7,8 @@ mod explain;
 mod references;
 pub use references::LocalReference;
 mod scope;
+mod semantics;
+pub use semantics::*;
 
 use anyhow::{Context, Result, bail};
 use glyphibe_core::{

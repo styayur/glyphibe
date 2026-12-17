@@ -1047,8 +1047,6 @@ impl<'a> Extractor<'a> {
                         "assignment"
                             | "augmented_assignment"
                             | "return_statement"
-                            | "call"
-                            | "call_expression"
                             | "yield"
                             | "await"
                             | "raise_statement"

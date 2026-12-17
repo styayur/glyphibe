@@ -100,6 +100,15 @@ pub struct KnowledgeRequest {
 }
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub struct SemanticParams {
+    pub path: String,
+    pub line: usize,
+    pub expected_hash: Option<String>,
+    pub budget: Option<usize>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct LearningRangeRequest {
     pub path: String,
     /// One-based start and inclusive end lines.
@@ -600,6 +609,24 @@ impl GlyphibeServer {
             .map_err(|_| ErrorData::internal_error("cannot open proposal store", None))?;
         result(store.proposals().map_err(invalid)?)
     }
+    #[tool(
+        description = "Bounded static operations, possible local value origins and branches at a one-based line. Optional expected_hash checks the snapshot. Budget 1..64.",
+        annotations(read_only_hint = true, destructive_hint = false)
+    )]
+    fn semantics(
+        &self,
+        Parameters(p): Parameters<SemanticParams>,
+    ) -> std::result::Result<CallToolResult, ErrorData> {
+        result(self.with_learning(&p.path, |engine| {
+            engine.semantics(glyphibe_learning::SemanticRequest {
+                path: p.path.clone(),
+                line: p.line,
+                expected_hash: p.expected_hash,
+                budget: p.budget,
+            })
+        })?)
+    }
+
     #[tool(
         description = "Analyze one inclusive line range. Returns requested and effective ranges, context evidence and coverage.",
         annotations(read_only_hint = true, destructive_hint = false)

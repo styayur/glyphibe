@@ -104,6 +104,11 @@ try {
     expect(names.has("architecture") && names.has("search"), "tools/list exposes graph tools");
     expect(tools.tools.every((tool) => tool.inputSchema), "every tool publishes an input schema");
 
+    const question = {name: "semantics", arguments: {path: "main.py", line: 24}};
+    const slice = (await send("tools/call", question)).structuredContent;
+    expect(slice?.schema_version === 1 && slice.data_flow.some(link =>
+      link.origin.start_line === 23 && link.read.start_line === 24), "local value origin reaches the return statement");
+    question.arguments.expected_hash = slice.snapshot.content_hash;
     const scoped = await send("tools/call", { name: "learning_range", arguments: {
       path: "main.py", start_line: 4, end_line: 6,
     } });
@@ -147,6 +152,8 @@ try {
     expect(rejected !== null, "a forged snapshot anchor is rejected over MCP");
 
     await appendFile(join(work, "main.py"), "\n# edited by the fixture owner\n");
+    expect(await send("tools/call", question).then(() => false, () => true),
+      "semantic queries reject a stale content hash after an edit");
     const edited = await send("tools/call", { name: "learning_evidence", arguments: { anchor } }).then(() => false, () => true);
     expect(edited, "source edits invalidate prior anchors");
     console.log("mcp-stdio-smoke: PASS");
