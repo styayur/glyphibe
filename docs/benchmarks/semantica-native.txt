@@ -1,0 +1,90 @@
+test cold_scope_sample ... cold_scope_ms=44.919900
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+running 2 tests
+focus lines=17 cold_toml_file n=30 p50=0.246 p95=0.335 max=0.624 ms
+focus lines=17 first_toml_explanation n=30 p50=0.003 p95=0.004 max=0.339 ms
+test cold_config_structure ... ok
+focus lines=100 cold_syntax n=30 p50=0.199 p95=0.396 max=0.521 ms
+focus lines=100 cold_range_extraction n=30 p50=0.593 p95=0.953 max=0.992 ms
+focus lines=100 cold_first_20_lines n=30 p50=0.967 p95=1.398 max=1.432 ms
+focus lines=100 range_cache_hit n=30 p50=0.034 p95=0.062 max=0.062 ms
+focus lines=100 token_hot n=30 p50=0.003 p95=0.004 max=0.005 ms
+focus lines=100 line_hot n=30 p50=0.002 p95=0.003 max=0.005 ms
+focus lines=100 block_hot n=30 p50=0.002 p95=0.003 max=0.004 ms
+focus lines=100 switch_token_line_block n=30 p50=0.181 p95=0.196 max=0.199 ms
+focus lines=100 block_cfg_on_demand n=30 p50=0.139 p95=0.256 max=0.265 ms
+focus lines=100 full_file_after_syntax n=30 p50=2.936 p95=4.215 max=4.949 ms
+focus lines=1000 cold_syntax n=30 p50=2.076 p95=3.135 max=3.167 ms
+focus lines=1000 cold_range_extraction n=30 p50=0.592 p95=0.803 max=0.952 ms
+focus lines=1000 cold_first_20_lines n=30 p50=2.475 p95=3.934 max=4.170 ms
+focus lines=1000 range_cache_hit n=30 p50=0.029 p95=0.037 max=0.062 ms
+focus lines=1000 token_hot n=30 p50=0.003 p95=0.004 max=0.005 ms
+focus lines=1000 line_hot n=30 p50=0.002 p95=0.002 max=0.004 ms
+focus lines=1000 block_hot n=30 p50=0.002 p95=0.002 max=0.002 ms
+focus lines=1000 switch_token_line_block n=30 p50=0.179 p95=0.193 max=0.194 ms
+focus lines=1000 block_cfg_on_demand n=30 p50=0.144 p95=0.163 max=0.179 ms
+focus lines=1000 full_file_after_syntax n=30 p50=31.073 p95=37.175 max=38.917 ms
+focus lines=5000 cold_syntax n=30 p50=19.422 p95=28.772 max=28.957 ms
+focus lines=5000 cold_range_extraction n=30 p50=1.156 p95=1.602 max=1.836 ms
+focus lines=5000 cold_first_20_lines n=30 p50=22.878 p95=33.697 max=35.813 ms
+focus lines=5000 range_cache_hit n=30 p50=0.068 p95=0.123 max=0.313 ms
+focus lines=5000 token_hot n=30 p50=0.007 p95=0.010 max=0.031 ms
+focus lines=5000 line_hot n=30 p50=0.005 p95=0.007 max=0.007 ms
+focus lines=5000 block_hot n=30 p50=0.006 p95=0.008 max=0.008 ms
+focus lines=5000 switch_token_line_block n=30 p50=0.444 p95=0.782 max=0.988 ms
+focus lines=5000 block_cfg_on_demand n=30 p50=0.332 p95=0.540 max=0.652 ms
+focus lines=5000 full_file_after_syntax n=30 p50=342.884 p95=377.428 max=392.473 ms
+focus lines=20000 cold_syntax n=30 p50=99.913 p95=112.986 max=117.492 ms
+focus lines=20000 cold_range_extraction n=30 p50=1.490 p95=1.808 max=1.808 ms
+focus lines=20000 cold_first_20_lines n=30 p50=103.175 p95=114.095 max=127.497 ms
+focus lines=20000 range_cache_hit n=30 p50=0.075 p95=0.113 max=0.408 ms
+focus lines=20000 token_hot n=30 p50=0.007 p95=0.008 max=0.009 ms
+focus lines=20000 line_hot n=30 p50=0.005 p95=0.007 max=0.016 ms
+focus lines=20000 block_hot n=30 p50=0.006 p95=0.007 max=0.008 ms
+focus lines=20000 switch_token_line_block n=30 p50=0.427 p95=0.601 max=1.016 ms
+focus lines=20000 block_cfg_on_demand n=30 p50=0.325 p95=0.431 max=0.432 ms
+focus lines=20000 full_file_after_syntax n=30 p50=1433.937 p95=1484.568 max=1495.467 ms
+test focus_kernel ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 70.83s
+running 1 test
+file lines=100 actual=100 cold_analysis=4.94ms cold_learning=0.29ms
+  token: p50=0.03ms p95=0.06ms max=0.10ms samples=30
+  line: p50=0.04ms p95=0.11ms max=0.11ms samples=30
+  block: p50=0.10ms p95=0.19ms max=0.20ms samples=30
+range lines=100 actual=100 cold_20line=0.85ms
+  range20: p50=0.06ms p95=0.10ms max=0.19ms samples=50
+  range100: p50=0.33ms p95=0.71ms max=4.69ms samples=50
+  scale_switch: p50=0.01ms p95=0.03ms max=0.49ms samples=50
+  full_file_hot: p50=0.14ms p95=0.36ms max=3.76ms samples=50
+file lines=1000 actual=1000 cold_analysis=39.86ms cold_learning=0.18ms
+  token: p50=0.03ms p95=0.05ms max=0.05ms samples=30
+  line: p50=0.04ms p95=0.06ms max=0.07ms samples=30
+  block: p50=0.10ms p95=0.13ms max=0.13ms samples=30
+range lines=1000 actual=1000 cold_20line=1.72ms
+  range20: p50=0.66ms p95=0.95ms max=1.21ms samples=50
+  range100: p50=3.65ms p95=5.17ms max=6.20ms samples=50
+  scale_switch: p50=0.37ms p95=0.62ms max=0.92ms samples=50
+  full_file_hot: p50=11.45ms p95=16.84ms max=42.70ms samples=50
+file lines=5000 actual=5000 cold_analysis=219.73ms cold_learning=0.69ms
+  token: p50=0.03ms p95=0.05ms max=0.05ms samples=30
+  line: p50=0.04ms p95=0.06ms max=0.08ms samples=30
+  block: p50=0.10ms p95=0.14ms max=0.16ms samples=30
+range lines=5000 actual=5000 cold_20line=1.18ms
+  range20: p50=0.88ms p95=1.71ms max=2.34ms samples=50
+  range100: p50=5.30ms p95=8.55ms max=10.21ms samples=50
+  scale_switch: p50=0.80ms p95=1.49ms max=3.22ms samples=50
+  full_file_hot: p50=63.08ms p95=78.90ms max=238.96ms samples=50
+file lines=20000 actual=20000 cold_analysis=1746.44ms cold_learning=3.78ms
+  token: p50=0.09ms p95=0.17ms max=0.33ms samples=30
+  line: p50=0.11ms p95=0.18ms max=0.27ms samples=30
+  block: p50=0.29ms p95=0.52ms max=0.57ms samples=30
+range lines=20000 actual=20000 cold_20line=5.57ms
+  range20: p50=2.00ms p95=2.73ms max=2.87ms samples=50
+  range100: p50=10.05ms p95=13.20ms max=14.14ms samples=50
+  scale_switch: p50=1.51ms p95=2.39ms max=2.56ms samples=50
+  full_file_hot: p50=300.10ms p95=370.90ms max=1981.63ms samples=50
+toml lines=17 cold_range=0.60ms first_explain=0.04ms
+  toml_hot: p50=0.06ms p95=0.15ms max=0.33ms samples=30
+test performance_profile ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.86s
