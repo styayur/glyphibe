@@ -376,8 +376,29 @@ pre {
   padding: 5px 8px;
   margin: 3px;
 }
+#preferences {
+  color: var(--text);
+  margin: 0;
+  inset: 50px 12px auto auto;
+  width: min(320px, calc(100vw - 24px));
+  max-height: calc(100dvh - 65px);
+  overflow: auto;
+  padding: 8px 18px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.preferences-label {
+  margin-left: 5px;
+}
+@media (max-width: 950px) {
+  .preferences-label {
+    display: none;
+  }
+}
 .welcome {
   position: absolute;
+  max-height: calc(100dvh - 120px);
+  overflow: auto;
   left: 50%;
   top: 48%;
   transform: translate(-50%, -50%);
@@ -411,8 +432,29 @@ pre {
   color: var(--text);
   background: var(--field);
 }
+.file-range article {
+  background: var(--surface);
+  padding: 12px;
+  margin-bottom: 8px;
+  border-left: 3px solid var(--accent);
+}
+.file-range dl {
+  margin-bottom: 0;
+}
+.file-range dl div {
+  display: grid;
+  grid-template-columns: 8em 1fr;
+  line-height: 1.65;
+}
+.file-range dt {
+  color: var(--muted);
+}
+.file-range dd {
+  margin: 0;
+  font-family: monospace;
+}
 .file-range section {
-  max-height: 24vh;
+  max-height: 40vh;
   overflow: auto;
   overflow-wrap: anywhere;
 }

@@ -213,7 +213,7 @@ export const initialView: ViewState = {
   direction: "upstream",
   hops: 2,
   locale: "en",
-  theme: "dark",
+  theme: "light",
   focus: false,
   opaque: false,
   pinned: true,
