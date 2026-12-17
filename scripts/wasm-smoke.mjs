@@ -72,6 +72,13 @@ const parity = call("graph", { includeEvidence: true });
 expect(parity.edges.some((edge) => edge.relation === "calls"), "call edges preserved");
 expect(!JSON.stringify(summary).includes('"sources":[{"'), "summary strips evidence source text");
 
+for (const [path, peer] of [["main.py","helpers.py"],["helpers.py","main.py"]]) {
+  const anchor = call("learning/inspect", {path, scale:"architecture"});
+  const explanation = call("learning/explain", {anchor,depth:1,language:"en"});
+  const indexed = explanation.sections.find(s => s.id === "dependencies");
+  expect(indexed?.evidence.some(s=>s.path==="main.py" && [1,2].includes(s.start_line)) &&
+    explanation.summary.includes(peer) && explanation.sections[0].body === explanation.summary, "cited architecture direction for " + path);
+}
 const capabilities = call("learning/capabilities", { path: "main.py" });
 expect(capabilities.language === "python" && capabilities.line, "learning capabilities returned");
 const token = call("learning/inspect", {

@@ -360,3 +360,19 @@ fn long_unicode_identifiers_preserve_byte_evidence() {
             .any(|p| p.kind == Kind::Write && p.text == "中文")
     );
 }
+
+#[test]
+fn entry_hint_prioritizes_the_export_without_reordering_the_outline() {
+    let source = "function internal() {return 1;}\nexport function load() {return internal();}\n";
+    for (language, expected) in [
+        ("en", "Start with load on line 2"),
+        ("zh", "先看第 2 行的 load"),
+    ] {
+        let answer = read("store.ts", source, Scale::File, (1, 0, 1), 1, language);
+        assert!(answer.summary.contains(expected), "{}", answer.summary);
+        let parts = answer.presentation.unwrap().parts;
+        assert_eq!(parts[0].text, "internal");
+        assert_eq!(parts[1].text, "load");
+        assert_eq!(parts[1].kind, Kind::Export);
+    }
+}

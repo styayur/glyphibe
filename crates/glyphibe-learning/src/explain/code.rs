@@ -165,20 +165,22 @@ impl Reader<'_> {
                 _ => self.t("A change to an exported name may affect importers. Grouping files by links alone cannot establish business boundaries.", "更改导出的名称可能影响导入方。仅凭文件间的联系无法确定业务边界。").into(),
             }
         } else {
-            let entry = self
-                .doc
-                .parts
-                .iter()
-                .find(|p| matches!(p.kind, Part::Definition | Part::Export));
+            let exported = self.doc.parts.iter().filter(|p| p.kind == Part::Export);
+            let internal = self.doc.parts.iter().filter(|p| p.kind == Part::Definition);
+            let visible_exports = exported.clone().count();
+            let declarations = internal.clone().count();
+            let ordered = exported.chain(internal);
+            let entry = ordered.clone().next();
             match self.depth {
                 1 => if let Some(p) = entry {
                     let name = &p.text;
-                    let names=self.doc.parts.iter().filter(|part|matches!(part.kind,Part::Definition|Part::Export)).take(3).map(|p|p.text.as_str()).collect::<Vec<_>>().join(", ");
-                    say!(self, "This file declares or exports {names}. Open {name} to see how it works.", "这个文件声明或导出了 {names}。可以先看 {name} 的实现。")
+                    let names=ordered.take(3).map(|p|p.text.as_str()).collect::<Vec<_>>().join(", ");
+                    let line=p.span.start_line;
+                    say!(self, "This file declares or exports {names}. Start with {name} on line {line}.", "这个文件声明或导出了 {names}。先看第 {line} 行的 {name}。")
                 } else {
                     self.t("Select a line to see what it does. The visible outline has no named entry.", "当前目录中没有可确认的具名入口。选择一行查看它做了什么。").into()
                 },
-                2 => self.t("The outline lists top-level declarations and module references. Open a declaration to read its contents.", "目录按源码顺序列出顶层声明和模块引用。打开声明可以查看内部代码。").into(),
+                2 => say!(self,"The visible outline has {visible_exports} entries with explicit export or visibility syntax, {declarations} other declarations and {imports} module references.", "当前大纲中，{visible_exports} 项显式标注了导出或可见性，另有 {declarations} 项声明和 {imports} 处模块引用。"),
                 3 => say!(self, "Trace the names in these {imports} module references to their use inside the declarations.", "从这 {imports} 处模块引用出发，查看这些名称在各项声明中的使用位置。"),
                 _ => self.t("Before moving a declaration, check which names it exposes and which imports it needs. Visibility rules depend on the language.", "移动声明前，先核对它向外提供的名称和内部需要的导入。不同语言的可见性规则不同。").into(),
             }
