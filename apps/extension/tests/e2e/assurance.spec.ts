@@ -98,7 +98,13 @@ test("keyboard returns from bilingual settings at narrow width and enlarged text
     const root = document.documentElement;
     return root.scrollWidth - root.clientWidth;
   });
-  expect(await overflow()).toBe(0);
+  for (const width of [280, 265, 240, 220]) {
+    await panel.setViewportSize({ width, height: 620 });
+    expect(await overflow()).toBe(0);
+    await expect(panel.locator(".breadcrumb")).toBeVisible();
+    await expect(info).toBeInViewport({ ratio: 1 });
+  }
+  await panel.setViewportSize({ width: 280, height: 620 });
   // Confirm the check catches a one-pixel regression even with a classic scrollbar.
   await panel.evaluate(() => {
     document.body.style.minWidth = (document.documentElement.clientWidth + 1) + "px";
