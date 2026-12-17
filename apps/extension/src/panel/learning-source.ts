@@ -9,7 +9,9 @@ export async function loadSource(context: GitHubContext, signal: AbortSignal): P
   const cancel = () => { void request({ type: "source/cancel", requestId }).catch(() => {}); };
   signal.addEventListener("abort", cancel, { once: true });
   try {
-    const identity = context.source && context.owner && context.repo && context.path
+    // Visible private source never establishes API ownership or persists.
+    const visiblePrivate = context.source && context.privateView !== false;
+    const identity = !visiblePrivate && context.source && context.owner && context.repo && context.path
       ? await fileCacheIdentity(context.owner, context.repo, context.commit ?? context.ref ?? "", context.path, context.source) : null;
     signal.throwIfAborted();
     if (identity) {
@@ -21,6 +23,7 @@ export async function loadSource(context: GitHubContext, signal: AbortSignal): P
     const bundle = await request<SourceBundle>({ type: "source/fetch", context, scope: "file", requestId });
     signal.throwIfAborted();
     if (!bundle.files.length) throw new Error(bundle.coverage.diagnostics[0]?.message ?? "Source unavailable");
+    if (visiblePrivate && bundle.visibleOnly) return bundle;
     const key = identity ?? await bundleCacheIdentity(bundle, "file", context.path);
     signal.throwIfAborted();
     if (key) void request({ type: "cache/put", identity: key, value: { bundle }, visibility: bundle.private ? "private" : "public" }).catch(() => {});

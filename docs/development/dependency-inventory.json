@@ -2,15 +2,16 @@
   "schema_version": 1,
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "f78d2036b2585a099f25834bbf8a1aaab4f63165ce516fd6dc7c88e08b9fe00c",
-    "apps/desktop/package-lock.json": "ffd7790a74cd9c02829cd34896c97bbb95a82e3ef0b95ffe6923d7cf7436242d"
+    "Cargo.lock": "ab21422947b7bc5675edf8a4d7f1cd84b7f56c287b7c3867549dffae51f5c7f6",
+    "apps/desktop/package-lock.json": "4eec3b9bd2e07592df73f41db670f5770e58885b394a24ce0b649d1a09856950"
   },
   "input_sha256": {
-    "Cargo.toml": "8dfdb0549c28802c90ffb89adc0bb2930807e5179769fd15414dfaecb817d6f1",
-    "Cargo.lock": "f78d2036b2585a099f25834bbf8a1aaab4f63165ce516fd6dc7c88e08b9fe00c",
-    "apps/desktop/src-tauri/Cargo.toml": "e89d1490cacac523944bcd09784c310ed6358c5f013ec0b89358f202ea9afe24",
-    "apps/desktop/package.json": "9aaf87e9bdcd826fa1dd7a0cf0505c2f1979df499e9ca44dca443a76607559d6",
-    "apps/desktop/package-lock.json": "ffd7790a74cd9c02829cd34896c97bbb95a82e3ef0b95ffe6923d7cf7436242d",
+    "Cargo.toml": "f004df480acae67b708fe09bff13f361fef8e895f03905bd7c347acaf49e86d8",
+    "Cargo.lock": "ab21422947b7bc5675edf8a4d7f1cd84b7f56c287b7c3867549dffae51f5c7f6",
+    "apps/desktop/src-tauri/Cargo.toml": "ab834121a91a156343db10a73451d319571709b7498353964a0b1ddef352155c",
+    "apps/desktop/package.json": "986b92e9a5ba46758f5337efc2f8f497ca6aba636906a4c27e3300a8e6cc2bfb",
+    "apps/desktop/compiler/package.json": "86630e1681bf15a42c1cc071fb2b17294e39487eaa47f1c0d38818a705cb557a",
+    "apps/desktop/package-lock.json": "4eec3b9bd2e07592df73f41db670f5770e58885b394a24ce0b649d1a09856950",
     "crates/glyphibe-analysis/Cargo.toml": "73b3f25b34acdb017eb42d9a712eaf71e6ca154917acfce91e80cc0655afabee",
     "crates/glyphibe-browser/Cargo.toml": "3287e6dbf6b54b70ce8f3e150d487b9843466f4f99ff365a43120bab9e043d66",
     "crates/glyphibe-cli/Cargo.toml": "6c09215d609c85609516358874d1578268408c5bf33a5bad9209fe82feb932a4",
@@ -21862,32 +21863,6 @@
           "source_file": "package/NOTICE.txt",
           "file": "third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt",
           "sha256": "f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b"
-        }
-      ]
-    },
-    {
-      "ecosystem": "npm",
-      "name": "@typescript/typescript6",
-      "version": "6.0.2",
-      "license_declared": "Apache-2.0",
-      "source": "https://www.npmjs.com/package/@typescript/typescript6/v/6.0.2",
-      "download": "https://registry.npmjs.org/@typescript/typescript6/-/typescript6-6.0.2.tgz",
-      "integrity": "sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==",
-      "scopes": [
-        "dev"
-      ],
-      "origins": [
-        "apps/desktop/package-lock.json"
-      ],
-      "platform_conditions": [],
-      "license_selected": "Apache-2.0",
-      "license_normalization": "SPDX expression",
-      "id": "npm:@typescript/typescript6@6.0.2",
-      "notices": [
-        {
-          "source_file": "LICENSE.txt",
-          "file": "third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt",
-          "sha256": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47"
         }
       ]
     },

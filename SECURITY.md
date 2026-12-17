@@ -13,8 +13,11 @@ worker is the only component that talks to GitHub.
 
 A token entered in the panel is validated against `/user`, stored in
 `chrome.storage.session` with `TRUSTED_CONTEXTS` access and sent only as a
-bearer header to `api.github.com`. It never enters the page DOM, content script,
-panel DOM, logs, telemetry, sync storage or test reports. The panel shows only
+bearer header to `api.github.com`. The password input temporarily holds the value during entry and clears on
+submission. The extension never sends it to the GitHub page, content script,
+logs, telemetry, sync storage or test reports. API requests reject redirects
+and omit ambient credentials. Forget clears the local session. Revoke the
+credential separately on GitHub. The panel shows only
 a truncated SHA-256 fingerprint and account label. Tokens without Contents:Read
 are rejected by GitHub; private repository-wide analysis returns `auth_required`
 without authorization and is denied when authorization cannot be verified.
