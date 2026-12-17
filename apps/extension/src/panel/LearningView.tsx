@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import { Illustration } from "./Illustration";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { SourceSpan } from "../shared/graph";
@@ -143,8 +144,11 @@ function ScaleReading(props: Reading) {
           </details>}
         </>;
       }
-      return group(t.sourceSteps, parts.filter((part) =>
-        parts.length === 1 || part.kind !== "step" || part.detail !== explanation.summary));
+      return <>
+        {!doc.truncated && <Illustration parts={parts} language={language} />}
+        {group(t.sourceSteps, parts.filter((part) =>
+          parts.length === 1 || part.kind !== "step" || part.detail !== explanation.summary))}
+      </>;
     }
     case "block": {
       if (config) return group(t.contents, parts);

@@ -113,6 +113,7 @@ export interface CachedRepository {
 }
 
 export type PanelRequest =
+  | { type: "review/read"; url: string; generation: string }
   | { type: "context/subscribe" }
   | { type: "context/request" }
   | { type: "source/fetch"; context: GitHubContext; scope: "file" | "repo"; budgetFiles?: number; requestId?: string }

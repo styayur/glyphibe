@@ -13,6 +13,7 @@ interface Link {
 }
 interface Operation { en: string; zh: string; site: SourceSpan; definition: SourceSpan }
 interface Report {
+  revision: string;
   summaries: { file: Point; definitions: Point[]; operation?: Operation; anotherOperation?: Operation }[];
   upstream: Link[];
   relations: Link[];
@@ -22,14 +23,15 @@ interface Report {
   coverage: { admitted: number; omitted: number; reasons: Record<string, number>; limits: string[]; unmapped: string[] };
 }
 interface Props {
+  review?: { base: string; head: string; patch: string };
   kernel: KernelClient; path: string; line?: number; coverage: CoverageReport;
   language: Language; reveal: (span: SourceSpan) => void;
 }
 
-export function Spectrum({ kernel, path, line, coverage, language, reveal }: Props) {
+export function Spectrum({ review, kernel, path, line, coverage, language, reveal }: Props) {
   const zh = language === "zh";
   const [draft, setDraft] = useState("");
-  const [diff, setDiff] = useState("");
+  const [diff, setDiff] = useState(review?.patch ?? "");
   const [report, setReport] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -41,11 +43,15 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
     setPreview(false);
     setReport(null);
     void kernel.call<Report>("graph/spectrum", diff ? { diff } : { path, line }).then(
-      (value) => { if (!stale) setReport(value); },
+      (value) => {
+        if (stale) return;
+        if (review && value.revision !== review.head) setFailed(true);
+        else setReport(value);
+      },
       () => { if (!stale) setFailed(true); },
     );
     return () => { stale = true; };
-  }, [kernel, path, line, coverage, diff]);
+  }, [kernel, path, line, coverage, diff, review]);
   const citation = (span: SourceSpan, label?: string) =>
     <button className="link" title={span.path + " · L" + span.start_line} onClick={() => reveal(span)}>
       {label ?? span.path.split("/").pop() + " · L" + span.start_line}
@@ -55,8 +61,14 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
   const relation = (edge: Link, i: number) => {
     const site = edge.sites[0];
     return <li key={i}>
+      {edge.distance > 0 && <span className="note">{edge.distance === 1 ? (zh ? "直接" : "Direct")
+        : (zh ? "间接" : "Indirect") + " · " + edge.distance} · </span>}
       {citation(site.span, edge.from.name)}{verbs[edge.relation]}{citation(edge.to.span, edge.to.name)}
       {site.spelling && site.spelling !== edge.to.name && <span className="note"> ({site.spelling})</span>}
+      {edge.sites.length > 1 && <details>
+        <summary>{zh ? "所有位置" : "All sites"} ({edge.sites.length})</summary>
+        {edge.sites.map(({ span }, j) => <span key={j}>{citation(span)}</span>)}
+      </details>}
     </li>;
   };
   const submit = () => { if (draft) { setDiff(draft); setDraft(""); } };
@@ -66,7 +78,8 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
   const uses = report?.relations.filter((edge) => edge.relation !== "references" &&
     !examples.some(op => edge.sites.some(({ span }) => span.path === op.site.path &&
       span.start_byte === op.site.start_byte))).slice(0, 3 - examples.length) ?? [];
-  const handoff = () => JSON.stringify({ ...report, retrieval: {
+  const handoff = () => JSON.stringify({ ...report, comparison: review && { base: review.base, head: review.head,
+    scope: "Supplied hunk lines checked against pinned files. Omitted changes unknown." }, retrieval: {
     complete: coverage.complete, requested: coverage.requestedFiles, skipped: coverage.skippedFiles,
     truncatedTree: coverage.truncatedTree, limits: [...new Set(coverage.diagnostics.map((d) => d.code))],
   } }, null, 2);
@@ -76,21 +89,42 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
       : zh ? "索引中没有可用的对应位置。" : "This position is unavailable in the index."}</p>}
     {report && <>
       <h3>{diff ? zh ? "这次改动涉及哪里？" : "What changed?" : zh ? "它怎样与其他代码协作？" : "How does this fit together?"}</h3>
+      {review && <p className="note">{zh ? "已核对所列补丁行，其他改动未知。" :
+        "Supplied hunk lines checked. Other changes remain unknown."}</p>}
       {diff && <>
         {report.changes.map((c, i) => <p key={i}>{c.old && c.new && c.old !== c.new && c.old + " → "}
           {c.new ?? c.old} · +{c.added} −{c.removed}</p>)}
-        <p className="note">{zh ? "按修改后的行号推断，未核对补丁内容。删除行无法定位到新定义。" :
-          "Based on new line numbers. Patch contents are unverified. Deleted lines have no new definition."}</p>
+        {!review && <p className="note">{zh ? "按修改后的行号推断，未核对补丁内容。删除行无法定位到新定义。" :
+          "Based on new line numbers. Patch contents are unverified. Deleted lines have no new definition."}</p>}
       </>}
       {examples.map((op, i) => <p key={i}>{zh && !i && "从源码看，"}{op[language]}{" "}
         {citation(op.site)} → {citation(op.definition)}</p>)}
       {!summary?.operation && !!summary?.definitions.length && <p>{zh ? "这里定义了 " : "This file defines "}
         {summary.definitions.map((d, i) => <span key={i}>{i > 0 && " · "}{citation(d.span, d.name)}</span>)}</p>}
       {!!uses.length && <ul>{uses.map(relation)}</ul>}
+      {!!report.summaries.length && <details>
+        <summary>{zh ? "文件与定义" : "Files and definitions"} ({report.summaries.length})</summary>
+        {report.summaries.map((item, i) => <section key={i}>
+          <h4>{citation(item.file.span, item.file.span.path)}</h4>
+          {item.definitions.map((d, j) => <span key={j}>{citation(d.span, d.name)}</span>)}
+          {i > 0 && [item.operation, item.anotherOperation].map((op, j) =>
+            op && <p key={j}>{op[language]} {citation(op.site)} → {citation(op.definition)}</p>)}
+        </section>)}
+      </details>}
+      {report.relations.length > uses.length && <details>
+        <summary>{zh ? "所有已返回的关系" : "All reported relationships"} ({report.relations.length})</summary>
+        <ul>{report.relations.map(relation)}</ul>
+      </details>}
       {route && <div>
         <h3>{zh ? "一条可能的调用路径" : "One possible call path"}</h3>
         {route.chain.map((n, i) => <span key={i}>{i > 0 && " → "}{citation(route.sites[i] ?? n.span, n.name)}</span>)}
       </div>}
+      {report.routes.length > 1 && <details>
+        <summary>{zh ? "其他可能的路径" : "Other possible paths"} ({report.routes.length - 1})</summary>
+        {report.routes.slice(1).map((path, j) => <p key={j}>
+          {path.chain.map((n, i) => <span key={i}>{i > 0 && " → "}{citation(path.sites[i] ?? n.span, n.name)}</span>)}
+        </p>)}
+      </details>}
       <details>
         <summary>{zh ? "修改可能影响谁？" : "Who might be affected?"}</summary>
         <p className="note">{zh ? "上游指调用或引用这里的代码。越远的关系越需要核实。" :
@@ -98,10 +132,13 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
         <ul>{report.upstream.map(relation)}</ul>
         {!report.upstream.length && <p>{zh ? "尚未找到上游，仍可能有其他使用者。" : "No upstream link found. Other users may exist."}</p>}
       </details>
-      {report.suggestions.slice(0, 2).map((s, i) => <p key={i}>
+      {report.suggestions.map((s, i) => <p key={i}>
         {zh ? "建议测试 " : "Suggested check for "}{citation(s.site, s.caller.name)}
         {zh ? "：用常规值和边界值检查它如何处理 " : " — use normal and boundary inputs to check how it handles "}
         {citation(s.callee.span, s.callee.name)}{zh ? " 的返回值或失败。" : " results or failures."}</p>)}
+      {!!report.coverage.unmapped.length && <p className="warning">
+        {zh ? "无法映射的文件" : "Files outside this mapping"} · {report.coverage.unmapped.join(" · ")}
+      </p>}
       <p className="note">{zh ? "静态推断无法确认运行路径、业务目的或完整影响。" :
         "Static analysis cannot establish runtime paths, business purpose or full impact."}
         {" "}{report.coverage.admitted}{zh ? " 个文件已分析。" : " files indexed. "}
@@ -121,6 +158,7 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
         {copied !== null && <span role="status">{copied ? zh ? "已复制" : "Copied" : zh ? "请手动复制预览内容" : "Copy the preview manually"}</span>}
       </details>
     </>}
+    {!review && <>
     {diff && <button className="link" onClick={() => setDiff("")}>{zh ? "返回文件" : "Back to file"}</button>}
     <details key={diff ? "review" : "input"}>
       <summary>{zh ? "阅读 Git Diff" : "Read a Git diff"}</summary>
@@ -130,5 +168,6 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
       <button disabled={!draft || new TextEncoder().encode(draft).length > 262144} onClick={submit}>
         {zh ? "检查可能的影响" : "Check possible impact"}</button>
     </details>
+    </>}
   </section>;
 }

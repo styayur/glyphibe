@@ -13,7 +13,8 @@ import type {
   PanelRequest,
   SourceBundle,
 } from "../shared/protocol";
-import { bundleDigest, cacheKey } from "../shared/cache";
+import { comparison, pullLocation } from "../shared/review";
+import { bundleDigest, cacheKey, isCommitSha } from "../shared/cache";
 import { SourceAuthority } from "../shared/authority";
 import { manifestPaths, prioritizeSources } from "../shared/repository";
 import { isRateLimited } from "../shared/github-errors";
@@ -730,6 +731,27 @@ async function handle(request: PanelRequest): Promise<unknown> {
         .sendMessage(tabId, { type: "context/highlight", startLine: request.startLine, endLine: request.endLine, reveal: request.reveal, url: request.url })
         .catch(() => undefined);
       return { highlighted: true };
+    }
+    case "review/read": {
+      const pull = pullLocation(request.url);
+      if (!pull) throw new GitHubError(FAILURE("unsupported", "Open Files changed on GitHub"));
+      const root = "/repos/" + pull.owner + "/" + pull.repo;
+      const signal = AbortSignal.timeout(20000);
+      const read = async (path: string, maxBytes: number) => {
+        authority.require(request.generation);
+        const response = await github(root + path, { signal });
+        const { text } = await readUtf8Stream(response, { signal, maxBytes });
+        authority.require(request.generation);
+        try { return JSON.parse(text); }
+        catch { throw new Error("Invalid GitHub response"); }
+      };
+      const metadata = await read("/pulls/" + pull.number, 512 * 1024);
+      const base = metadata?.base?.sha, head = metadata?.head?.sha;
+      if (typeof base !== "string" || typeof head !== "string" || !isCommitSha(base) || !isCommitSha(head))
+        throw new Error("Missing pull request revisions");
+      // Pin both sides. The common ancestor can differ from the base branch tip.
+      const data = await read("/compare/" + base + "..." + head + "?per_page=1", 2 * 1024 * 1024);
+      return comparison(data, head, request.generation);
     }
     case "source/fetch": {
       const generation = authority.generation;

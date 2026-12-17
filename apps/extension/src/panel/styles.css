@@ -297,3 +297,32 @@ dt { color: var(--muted); margin-top: .25rem; }
   padding: .5rem;
   font: .8125rem/1.5 var(--mono);
 }
+
+.illustration {
+  margin-block: .65rem;
+  padding: .55rem .7rem;
+  background: var(--subtle);
+  border-radius: .45rem;
+}
+.illustration label, .illustration output { display: block; }
+.illustration input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: .6rem 0;
+  accent-color: var(--accent);
+}
+.illustration output {
+  padding: .45rem;
+  text-align: center;
+  font: 600 1rem/1.45 var(--mono);
+}
+.illustration .actions { justify-content: center; }
+.illustration [aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: .35rem;
+}
+.pull-review select { display: block; width: 100%; margin-block: .4rem; }
+.pull-review h4 { margin: .75rem 0 .25rem; }
+.pull-review h4 + p { margin-top: 0; }
+.pull-review .primary { margin-bottom: .7rem; }

@@ -35,6 +35,8 @@ import { LearningView } from "./LearningView";
 import { RangeView } from "./RangeView";
 import { StructureView } from "./StructureView";
 import { Spectrum } from "./Spectrum";
+import { PullReview } from "./PullReview";
+import { pullLocation } from "../shared/review";
 import { TraceView } from "./TraceView";
 import { LearnView } from "./LearnView";
 import { Settings } from "./Settings";
@@ -868,7 +870,9 @@ export function App() {
               onReveal={(item) => range && revealSpan(range.snapshot.path, item.start_line, item.end_line)} />
           )}
         </Settings>
-      ) : !context ? <Empty>{t.noContext}</Empty> : context.kind !== "file" && !scope ? (
+      ) : !context ? <Empty>{t.noContext}</Empty> : account && pullLocation(context.url) ? (
+        <PullReview key={context.url + account + language} context={context} language={language} generation={account} />
+      ) : context.kind !== "file" && !scope ? (
         <div className="landing">
           <Section title={`${context.owner}/${context.repo}`}>
             <p>{t.notCode}</p>
