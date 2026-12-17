@@ -33,6 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           AUTHOR_ID: ${{ github.event.pull_request.user.id }}
           AUTHOR_LOGIN: ${{ github.event.pull_request.user.login }}
@@ -88,6 +89,9 @@ jobs:
               reason = "fork_or_unknown_head"
           elif any(sensitive(path) for path in files):
               reason = "trust_root"
+          elif os.environ["HEAD_REF"].startswith(("codex/assurance-ii", "codex/intuition", "codex/semantica")):
+              # A synchronize event must never re-enable native auto-merge for this release sequence.
+              reason = "release_review_required"
           elif author_id == OWNER_ID and author_login == OWNER_LOGIN:
               enable = True
               reason = "owner"
