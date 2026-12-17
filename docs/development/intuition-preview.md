@@ -24,6 +24,16 @@ Open Files changed on a GitHub pull request. Choose Read changed files, select a
 
 The [pull request endpoint](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request) identifies the two commit tips. Private access may additionally require Pull requests read permission. The [comparison endpoint](https://docs.github.com/en/rest/commits/commits#compare-two-commits) selects the common ancestor and supplies up to 300 files. The extension reads only the first page and caps the comparison response at 2 MiB. It verifies supplied line text and hunk counts against the two pinned files before analysis. Newline-only differences, missing hunks, renames without edits and binary changes can remain unknown. A fork commit unavailable through the base repository fails closed. The snapshots are fixed until refresh. Navigating to another page, changing accounts or leaving the review discards the active view.
 
+## Desktop reading before graph import
+
+From the welcome screen, open **Read a file range**, enter the lines and use the native file picker. Only statements intersecting the selection appear first. Read, write, declaration, condition and call evidence comes from the existing Rust response. A declaration can introduce a binding without a separate write entry. Expand **Coverage and limits** for the contributing lines, token preview and limitations. Adjacent import lines share one label. The enclosing block and selection retain separate labels.
+
+Use the information button in the upper right to choose a language or theme without opening a repository. Light is the initial desktop theme. System follows live changes. The graph tools and keyboard shortcuts remain available after opening a project.
+
+![The desktop frontend with a CLI response for line 23](../images/intuition/desktop-line.png)
+
+The Chromium screenshot uses an injected picker response from the local CLI on the public fixture. Run the desktop Playwright suite with GLYPHIBE_TEST_GRAPH set to an export of tests/fixtures and optionally GLYPHIBE_TEST_RANGE pointing to the range field from `glyphibe --repo tests/fixtures/python learn main.py --line 23 --end-line 23`. The default test uses an equivalent synthetic response. Windows file dialog operation in this preview requires separate native verification.
+
 ## Human comprehension protocol
 
 Recruit consenting novice and experienced readers separately. Use public snippets and anonymous scores. Randomize the order of Spectrum and Intuition and balance two equivalent tasks across the two conditions. Give neither hints nor answers before the participant has recorded a prediction. Record completion time, answer, source lines and confidence, allowing an explicit unknown. Ask for the name binding, input and output, boundary case, enclosing exit, file responsibility, upstream user and a way to disprove the prediction. Follow with an unfamiliar transfer task.
@@ -31,6 +41,10 @@ Recruit consenting novice and experienced readers separately. Use public snippet
 Two reviewers should independently assign 0 (incorrect), 1 (partial) or 2 (fully supported) for each of factual correctness, citation precision, relevance, completeness, clarity, behavior and impact, and calibrated uncertainty. Resolve disagreements against pinned sources and prewritten expectations. Report missing answers, per-dimension distributions, order effects and failures separately. Keep participant data out of the repository. Automated regression tests cannot supply these scores.
 
 ## Verification on Windows
+
+- FAILED · The first desktop run passed nine scenarios. Adjacent import lines appeared as two single-line intervals instead of the expected 1–2.
+- PASS · After grouping adjacent import lines, all ten Chromium scenarios passed with the actual CLI range and graph. The additional assertion keeps lines 22 and 23 distinct. Typecheck, lint, 24 unit tests and production build passed.
+- PASS · Later extension rerun at 370d816 with 56 unit tests, 26 Chromium cases and ten conditional skips. Network, credential, performance and memory probes are gated separately.
 
 - PASS · Typecheck, lint, production build, 56 extension unit tests, 26 Playwright cases and nine skipped conditional cases. The PR scenario used synthetic API responses, mismatched patch rejection, two fixed Python files, indexed impact and an export preview. The first Windows live PR check failed with no file list during exhausted anonymous quota. The [manual hosted run](https://github.com/styayur/glyphibe/actions/runs/49976745573) passed the public #49 check for the pinned tips, a real changed Rust file and its first added line. Full repository impact on that PR was NOT_EXECUTED.
 - PASS · [CPython bisect.py](https://github.com/python/cpython/blob/0fb18b02c8ad56299d6a2910be0bab8ad601ef24/Lib/bisect.py#L41-L46) at five source lines in English and Chinese with both published 1.4.0 and candidate 1.4.1 kernels. Run [the source test](../../scripts/intuition-eval.mjs) with Node, the unmodified file and paths to both kernels. It checks independent operation and read/write expectations, exact line and UTF-8 byte citations. The first harness confused raw SHA-256 with Glyphibe's length-prefixed fingerprint. It now validates both independently. The two kernels agree on these checks. No overall quality improvement is inferred.

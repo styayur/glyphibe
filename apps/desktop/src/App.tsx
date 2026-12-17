@@ -117,13 +117,90 @@ function Island({
   );
 }
 
+type RangeName = { name: string };
 type FileRange = {
   snapshot: { path: string };
   requested: { start_line: number; end_line: number };
-  effective: { start_line: number; end_line: number }[];
+  effective: { start_line: number; end_line: number; reasons?: string[] }[];
   coverage: { complete: boolean; analyzed_statements: number; notes: string[] };
-  tokens: { text: string }[];
+  tokens: { text: string; is_declaration: boolean; statement_ids: string[] }[];
+  statements: {
+    id: string;
+    text: string;
+    span: { start_line: number; end_line: number };
+    reads: RangeName[];
+    writes: RangeName[];
+    calls: RangeName[];
+    condition: string | null;
+  }[];
+  limitations: string[];
 };
+
+// Combine adjacent imports only. Keep the selected range distinct from its enclosing scope.
+function describeCoverage(ranges: FileRange["effective"]) {
+  const groups: FileRange["effective"] = [];
+  const isImport = (range: FileRange["effective"][number]) =>
+    range.reasons?.length === 1 && range.reasons[0] === "import_context";
+  for (const range of ranges) {
+    const previous = groups.at(-1);
+    if (previous && previous.end_line + 1 === range.start_line && isImport(previous) && isImport(range)) {
+      previous.end_line = range.end_line;
+    } else {
+      groups.push({ ...range });
+    }
+  }
+  return groups.map(({ start_line, end_line }) =>
+    start_line === end_line ? String(start_line) : `${start_line}–${end_line}`).join(", ");
+}
+
+function RangeEvidence({ result, zh }: { result: FileRange; zh: boolean }) {
+  const [limit, setLimit] = useState(8);
+  const { start_line: start, end_line: end } = result.requested;
+  const selected = result.statements.filter(({ span }) =>
+    span.start_line <= end && span.end_line >= start);
+  const names = (uses: RangeName[]) => [...new Set(uses.map(use => use.name))].join(", ");
+  const declarations = new Map<string, RangeName[]>();
+  for (const token of result.tokens) {
+    if (!token.is_declaration) continue;
+    for (const id of token.statement_ids) {
+      const entries = declarations.get(id) ?? [];
+      entries.push({ name: token.text });
+      declarations.set(id, entries);
+    }
+  }
+  return (
+    <section aria-live="polite" tabIndex={0}>
+      <strong>{result.snapshot.path} · L{start}{start !== end && `–${end}`}</strong>
+      <p>{zh ? "仅根据源码分析，运行时的值和实际调用仍然未知。" : "Static reading only. Runtime values and actual calls remain unknown."}</p>
+      {!selected.length && <p>{zh ? "选区没有可说明的语句。" : "No statement evidence for this selection."}</p>}
+      {selected.slice(0, limit).map(statement => {
+        const rows = [
+          [zh ? "读取" : "Reads", names(statement.reads)],
+          [zh ? "调用表达式" : "Call syntax", names(statement.calls)],
+          [zh ? "声明" : "Declares", names(declarations.get(statement.id) ?? [])],
+          [zh ? "写入" : "Writes", names(statement.writes)],
+          [zh ? "条件" : "Condition", statement.condition],
+        ];
+        return <article key={statement.id}>
+          <code>L{statement.span.start_line} · {statement.text}</code>
+          <dl>{rows.map(([label, value]) => value &&
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        </article>;
+      })}
+      {selected.length > limit && <button onClick={() => setLimit(limit + 8)}>
+        {zh ? "更多语句" : "More statements"} ({selected.length - limit})
+      </button>}
+      <details>
+        <summary>{zh ? "分析范围与限制" : "Coverage and limits"}</summary>
+        <p>{zh ? "有效范围" : "Effective lines"} {describeCoverage(result.effective)}</p>
+        <p>{result.coverage.complete ? (zh ? "覆盖完整" : "Complete coverage") : (zh ? "部分覆盖" : "Partial coverage")} · {result.coverage.analyzed_statements} {zh ? "条语句" : "statements"}</p>
+        <code>{result.tokens.slice(0, 40).map(token => token.text).join(" ")}</code>
+        {result.tokens.length > 40 && <span> …</span>}
+        {[...new Set([...result.coverage.notes, ...result.limitations])].map(note => <p key={note}>{note}</p>)}
+      </details>
+    </section>
+  );
+}
 
 function OpenFileRange({ zh }: { zh: boolean }) {
   const [start, setStart] = useState(1);
@@ -152,13 +229,7 @@ function OpenFileRange({ zh }: { zh: boolean }) {
         <button disabled={pending}>{zh ? "选择源码文件" : "Choose source file"}</button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {result && <section aria-live="polite">
-        <strong>{result.snapshot.path} · L{result.requested.start_line}–{result.requested.end_line}</strong>
-        <p>{zh ? "有效范围" : "Effective lines"} {result.effective.map(span => `${span.start_line}–${span.end_line}`).join(", ")}</p>
-        <p>{result.coverage.complete ? (zh ? "覆盖完整" : "Complete coverage") : (zh ? "部分覆盖" : "Partial coverage")} · {result.coverage.analyzed_statements} {zh ? "条语句" : result.coverage.analyzed_statements === 1 ? "statement" : "statements"}</p>
-        <code>{result.tokens.slice(0, 40).map(token => token.text).join(" ")}</code>
-        {result.coverage.notes.map(note => <p key={note}>{note}</p>)}
-      </section>}
+      {result && <RangeEvidence result={result} zh={zh} />}
     </details>
   );
 }
@@ -170,6 +241,18 @@ export default function App() {
   const [graphGeneration, setGraphGeneration] = useState(0);
   const [nativeGraph, setNativeGraph] = useState(false);
   const [view, setView] = useState<ViewState>(initialView);
+  const [appearance, setAppearance] = useState<ViewState["theme"] | "system">("light");
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const theme = appearance === "system" ? (media.matches ? "dark" : "light") : appearance;
+      setView(current => current.theme === theme ? current : { ...current, theme });
+    };
+    apply();
+    if (appearance !== "system") return;
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [appearance]);
   const [automaticGalaxyCap, setAutomaticGalaxyCap] = useState(2000);
   const [graphicsReason, setGraphicsReason] = useState("");
   const rendererDescription = useRef("");
@@ -692,6 +775,76 @@ export default function App() {
           <button onClick={() => update("focus", true)} title="F">
             {text("Focus", "专注")}
           </button>
+          <button popoverTarget="preferences" aria-label={text("Appearance & language", "外观与语言")}>
+            <span aria-hidden="true">ⓘ</span>
+            <span className="preferences-label">{text("Appearance & language", "外观与语言")}</span>
+          </button>
+          <div id="preferences" className="glass" popover="auto">
+            <label>
+              {text("Theme", "主题")}
+              <select
+                aria-label="Theme"
+                value={appearance}
+                onChange={(e) =>
+                  setAppearance(e.target.value as typeof appearance)
+                }
+              >
+                <option value="system">{text("System", "跟随系统")}</option>
+                <option value="dark">{text("Dark", "深色")}</option>
+                <option value="light">{text("Light", "浅色")}</option>
+              </select>
+            </label>
+            <label>
+              {text("Language", "语言")}
+              <select
+                aria-label="Language"
+                value={view.locale}
+                onChange={(e) =>
+                  update("locale", e.target.value as ViewState["locale"])
+                }
+              >
+                <option value="en">English</option>
+                <option value="zh">中文</option>
+              </select>
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={view.opaque}
+                onChange={(e) => update("opaque", e.target.checked)}
+              />
+              {text("Opaque panels", "不透明面板")}
+            </label>
+            <label>
+              {text("Galaxy rendering detail", "三维绘制细节")}
+              <select
+                aria-label="Galaxy rendering detail"
+                value={view.graphicsPolicy}
+                onChange={(e) =>
+                  update(
+                    "graphicsPolicy",
+                    e.target.value as ViewState["graphicsPolicy"],
+                  )
+                }
+              >
+                <option value="auto">
+                  {text("Automatic device limit", "自动设备上限")}
+                </option>
+                <option value="full">
+                  {text(
+                    "Full detail (up to 2,000)",
+                    "完整细节（最多 2,000）",
+                  )}
+                </option>
+              </select>
+            </label>
+            <p className="muted">
+              {text(
+                "Rendering limits affect visible nodes only. All analysis facts remain available.",
+                "绘制上限只改变可见节点，全部分析事实仍可查询。",
+              )}
+            </p>
+          </div>
           {isTauri() && (
             <span className="window-actions">
               {(["minimize", "maximize", "close"] as const).map((action, i) => (
@@ -856,74 +1009,6 @@ export default function App() {
                       )
                     : `${results.length} ${text("entities", "个节点")}`}
                 </p>
-                <details>
-                  <summary>
-                    {text("Appearance & language", "外观与语言")}
-                  </summary>
-                  <label>
-                    {text("Theme", "主题")}
-                    <select
-                      aria-label="Theme"
-                      value={view.theme}
-                      onChange={(e) =>
-                        update("theme", e.target.value as ViewState["theme"])
-                      }
-                    >
-                      <option value="dark">{text("Dark", "深色")}</option>
-                      <option value="light">{text("Light", "浅色")}</option>
-                    </select>
-                  </label>
-                  <label>
-                    {text("Language", "语言")}
-                    <select
-                      aria-label="Language"
-                      value={view.locale}
-                      onChange={(e) =>
-                        update("locale", e.target.value as ViewState["locale"])
-                      }
-                    >
-                      <option value="en">English</option>
-                      <option value="zh">中文</option>
-                    </select>
-                  </label>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={view.opaque}
-                      onChange={(e) => update("opaque", e.target.checked)}
-                    />
-                    {text("Opaque panels", "不透明面板")}
-                  </label>
-                  <label>
-                    {text("Galaxy rendering detail", "三维绘制细节")}
-                    <select
-                      aria-label="Galaxy rendering detail"
-                      value={view.graphicsPolicy}
-                      onChange={(e) =>
-                        update(
-                          "graphicsPolicy",
-                          e.target.value as ViewState["graphicsPolicy"],
-                        )
-                      }
-                    >
-                      <option value="auto">
-                        {text("Automatic device limit", "自动设备上限")}
-                      </option>
-                      <option value="full">
-                        {text(
-                          "Full detail (up to 2,000)",
-                          "完整细节（最多 2,000）",
-                        )}
-                      </option>
-                    </select>
-                  </label>
-                  <p className="muted">
-                    {text(
-                      "Rendering limits change visible nodes only; all analysis facts remain available.",
-                      "绘制上限只改变可见节点，全部分析事实仍可查询。",
-                    )}
-                  </p>
-                </details>
               </>
             )}
           </aside>
