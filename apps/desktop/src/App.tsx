@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import GraphCanvas from "./GraphCanvas";
+import { statementReading } from "./statementReading";
 import {
   hierarchy,
   indexGraph,
@@ -127,6 +127,7 @@ type FileRange = {
   tokens: { text: string; is_declaration: boolean; statement_ids: string[] }[];
   statements: {
     id: string;
+    kind: string;
     text: string;
     span: { start_line: number; end_line: number };
     reads: RangeName[];
@@ -154,6 +155,32 @@ function describeCoverage(ranges: FileRange["effective"]) {
     start_line === end_line ? String(start_line) : `${start_line}–${end_line}`).join(", ");
 }
 
+function StatementMeaning({ reading, zh }: {
+  reading: ReturnType<typeof statementReading>; zh: boolean;
+}) {
+  if (!reading) return null;
+  if (reading.kind === "call") {
+    const { target, callee, input } = reading;
+    return <p className="statement-meaning">{zh
+      ? `把 ${input} 传给 ${callee}。如果调用正常返回，就把结果存入 ${target}。`
+      : `Pass ${input} to ${callee}. If the call returns normally, store its result in ${target}.`}</p>;
+  }
+  const { input, op, threshold, fallback, examples } = reading;
+  const test = `${input} ${op} ${threshold}`;
+  return <>
+    <p className="statement-meaning">{zh
+      ? `如果 ${test} 成立，返回 ${input} 本身。否则返回 ${fallback}。`
+      : `If ${test} is true, return ${input} itself. Otherwise return ${fallback}.`}</p>
+    <details>
+      <summary>{zh ? "看看临界值两边的整数示例" : "Compare integer examples around the boundary"}</summary>
+      <ul>{examples.map(({ value, matches, result }) =>
+        <li key={value}><code>{value} {op} {threshold}</code>{" · "}
+          {zh ? (matches ? "成立" : "不成立") : (matches ? "true" : "false")}
+          {zh ? " → 返回 " : " → return "}<code>{result}</code></li>)}</ul>
+    </details>
+  </>;
+}
+
 function RangeEvidence({ result, zh }: { result: FileRange; zh: boolean }) {
   const [limit, setLimit] = useState(8);
   const { start_line: start, end_line: end } = result.requested;
@@ -165,9 +192,12 @@ function RangeEvidence({ result, zh }: { result: FileRange; zh: boolean }) {
     span.start_line <= end && span.end_line >= start);
   const names = (uses: RangeName[]) => [...new Set(uses.map(use => use.name))].join(", ");
   const declarations = new Map<string, RangeName[]>();
+  const visible = selected.slice(0, limit);
+  const visibleIds = new Set(visible.map(s => s.id));
   for (const token of result.tokens) {
     if (!token.is_declaration) continue;
     for (const id of token.statement_ids) {
+      if (!visibleIds.has(id)) continue;
       const entries = declarations.get(id) ?? [];
       entries.push({ name: token.text });
       declarations.set(id, entries);
@@ -179,16 +209,22 @@ function RangeEvidence({ result, zh }: { result: FileRange; zh: boolean }) {
       {enclosing && <p>{zh ? "所在函数" : "Enclosing function"} <code>{enclosing.name}</code> · L{enclosing.span.start_line}</p>}
       <p>{zh ? "仅根据源码分析，运行时的值和实际调用仍然未知。" : "Static reading only. Runtime values and actual calls remain unknown."}</p>
       {!selected.length && <p>{zh ? "选区没有可说明的语句。" : "No statement evidence for this selection."}</p>}
-      {selected.slice(0, limit).map(statement => {
+      {!result.coverage.complete && <p role="status">{zh
+        ? "只分析了部分源码，可能遗漏影响结果的语句。"
+        : "Only part of the source was analyzed. Other statements may affect the result."}</p>}
+      {visible.map(statement => {
+        const declared = declarations.get(statement.id) ?? [];
         const rows = [
           [zh ? "读取" : "Reads", names(statement.reads)],
           [zh ? "调用表达式" : "Call syntax", names(statement.calls)],
-          [zh ? "声明" : "Declares", names(declarations.get(statement.id) ?? [])],
+          [zh ? "声明" : "Declares", names(declared)],
           [zh ? "写入" : "Writes", names(statement.writes)],
           [zh ? "条件" : "Condition", statement.condition],
         ];
         return <article key={statement.id}>
           <code>L{statement.span.start_line} · {statement.text}</code>
+          {result.coverage.complete && <StatementMeaning zh={zh}
+            reading={statementReading(result.snapshot.path, statement, declared)} />}
           <dl>{rows.map(([label, value]) => value &&
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         </article>;
@@ -199,7 +235,7 @@ function RangeEvidence({ result, zh }: { result: FileRange; zh: boolean }) {
       <details>
         <summary>{zh ? "分析范围与限制" : "Coverage and limits"}</summary>
         <p>{zh ? "有效范围" : "Effective lines"} {describeCoverage(result.effective)}</p>
-        <p>{result.coverage.complete ? (zh ? "覆盖完整" : "Complete coverage") : (zh ? "部分覆盖" : "Partial coverage")} · {result.coverage.analyzed_statements} {zh ? "条语句" : "statements"}</p>
+        <p>{result.coverage.complete ? (zh ? "覆盖完整" : "Complete coverage") : (zh ? "部分覆盖" : "Partial coverage")} · {result.coverage.analyzed_statements} {zh ? "条语句" : result.coverage.analyzed_statements === 1 ? "statement" : "statements"}</p>
         <code>{result.tokens.slice(0, 40).map(token => token.text).join(" ")}</code>
         {result.tokens.length > 40 && <span> …</span>}
         {[...new Set([...result.coverage.notes, ...result.limitations])].map(note => <p key={note}>{note}</p>)}
@@ -242,6 +278,13 @@ function OpenFileRange({ zh }: { zh: boolean }) {
 
 export default function App() {
   const [graph, setGraph] = useState<CodeGraph | null>(null);
+  // Load the renderer alongside a scan or file read. A startup repository
+  // arrives without a user gesture, so it needs the same preparation on load.
+  const [renderer, setRenderer] = useState<typeof import("./GraphCanvas") | "failed" | null>(null);
+  const prepareRenderer = useCallback(() => {
+    void import("./GraphCanvas").then(setRenderer, () => setRenderer("failed"));
+  }, []);
+  const GraphCanvas = renderer && renderer !== "failed" ? renderer.default : null;
   const snapshots = useRef(new SnapshotRequests());
   const operations = useRef(new LoadOperations());
   const [graphGeneration, setGraphGeneration] = useState(0);
@@ -387,8 +430,10 @@ export default function App() {
     let active = true;
     void promise
       .then((result) => {
-        if (active && operations.current.current(operation) && result)
+        if (active && operations.current.current(operation) && result) {
+          prepareRenderer();
           load(parseGraph(result), true);
+        }
       })
       .catch((e) => {
         if (active && operations.current.current(operation))
@@ -403,7 +448,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [load, invalidateQueries]);
+  }, [load, invalidateQueries, prepareRenderer]);
   const open = useCallback(async () => {
     if (operations.current.pending()) return;
     if (!isTauri()) {
@@ -412,6 +457,7 @@ export default function App() {
     }
     const operation = operations.current.begin("scan");
     if (!operation) return;
+    prepareRenderer();
     invalidateQueries();
     setBusy(true);
     setError("");
@@ -428,7 +474,7 @@ export default function App() {
         setProgress("");
       }
     }
-  }, [load, text, invalidateQueries]);
+  }, [load, text, invalidateQueries, prepareRenderer]);
   const chooseImport = useCallback(() => {
     if (!operations.current.pending()) input.current?.click();
   }, []);
@@ -721,6 +767,7 @@ export default function App() {
     }
     invalidateQueries();
     setBusy(true);
+    prepareRenderer();
     setProgress(text("Reading graph export…", "正在读取导出图谱…"));
     setError("");
     try {
@@ -751,7 +798,11 @@ export default function App() {
           void importFile(file);
         }}
       />
-      {graph && (
+      {graph && !renderer && <p className="canvas-note" role="status">{text("Loading graph…", "正在加载图谱…")}</p>}
+      {graph && renderer === "failed" && <p className="canvas-note" role="alert">
+        {text("The graph could not load. You can still browse the list.", "图谱加载失败。仍可通过列表浏览代码。")}
+      </p>}
+      {graph && GraphCanvas && (
         <GraphCanvas
           nodes={projection.nodes}
           edges={projection.edges}
@@ -789,7 +840,7 @@ export default function App() {
             <label>
               {text("Theme", "主题")}
               <select
-                aria-label="Theme"
+                aria-label={text("Theme", "主题")}
                 value={appearance}
                 onChange={(e) =>
                   setAppearance(e.target.value as typeof appearance)
@@ -803,7 +854,7 @@ export default function App() {
             <label>
               {text("Language", "语言")}
               <select
-                aria-label="Language"
+                aria-label={text("Language", "语言")}
                 value={view.locale}
                 onChange={(e) =>
                   update("locale", e.target.value as ViewState["locale"])

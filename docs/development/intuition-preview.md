@@ -34,6 +34,34 @@ Use the information button in the upper right to choose a language or theme with
 
 The Chromium screenshot uses an injected picker response from the local CLI on the public fixture. Run the desktop Playwright suite with GLYPHIBE_TEST_GRAPH set to an export of tests/fixtures and optionally GLYPHIBE_TEST_RANGE pointing to the range field from `glyphibe --repo tests/fixtures/python learn main.py --line 23 --end-line 23`. For the two-line regression, point GLYPHIBE_TEST_FUNCTION to the range from `glyphibe --repo tests/fixtures/python learn helpers.py --line 14 --end-line 15`. The default test uses equivalent synthetic responses.
 
+### What happens to the value?
+
+For `base = calculate(value)`, pass `value` into the call. A normal return supplies the new value of `base`. If the call raises an exception, the assignment does not complete. No example assumes a particular implementation of `calculate`.
+
+![Reading the argument and the result](../images/intuition/desktop-reading.png)
+
+For `return value if value > 0 else 0`, try the three ordinary integers around zero. At zero the condition is false even though both arms would give the same number. Changing `>` to `>=` would switch arms at that boundary. Check the condition as well as the returned number.
+
+![Three inputs and the branch each takes](../images/intuition/desktop-boundary.png)
+
+The new sentences require complete range coverage, a single Python line, the corresponding statement kind and matching parser evidence. The two supported forms are a single-argument direct call assignment and an ordered comparison returning the tested name or a small integer literal. Examples assume ordinary integers. A custom comparison or a different type may behave differently. Unsupported statements keep their source evidence. Partial coverage appears before the statements.
+
+### Desktop first view
+
+The reader defers the graph renderer until a repository or graph is requested. [20 alternating pairs](../benchmarks/intuition-desktop-startup.json) compare a rebuild of 8dbf6f5 and this preview on Windows in Chromium 159, with fresh contexts, the same local production server configuration and one fixture graph. Run `node apps/desktop/scripts/measure-startup.mjs OLD_DIST NEW_DIST GRAPH_JSON` to collect all samples. The welcome measurement ends when the primary button enters the DOM. The import measurement starts at file change and ends when the first Sigma canvas enters the DOM. Neither measures native startup or completed painting.
+
+| Observation | 8dbf6f5 | Preview |
+| --- | ---: | ---: |
+| Initial JavaScript bytes, decoded | 775448 | 331510 |
+| Welcome median / p95 in ms | 72.80 / 81.50 | 50.75 / 56.80 |
+| Graph import median / p95 in ms | 102.55 / 119.60 | 113.80 / 128.80 |
+
+FAILED · An [earlier lazy render](../benchmarks/intuition-desktop-suspense.json) raised the import median from 110.10 to 394.50 ms. Loading the renderer alongside the file read reduced that cost. The remaining 11.25 ms median increase above is a tradeoff. The 3D chunk still triggers the build size warning.
+
+FAILED · The first typecheck caught an incorrect locale field. The first browser run then timed out finding the Chinese language control because its accessible name remained English. Both language and theme now follow the selected locale.
+
+PASS · Typecheck, lint, production build, 30 unit checks and 10 Chromium cases passed after correction with the CLI fixture responses. The two screenshots above show the browser frontend. Native installation and the final release identity remain NOT_VERIFIED for this change.
+
 ## Human comprehension protocol
 
 Recruit consenting novice and experienced readers separately. Use public snippets and anonymous scores. Randomize the order of Spectrum and Intuition and balance two equivalent tasks across the two conditions. Give neither hints nor answers before the participant has recorded a prediction. Record completion time, answer, source lines and confidence, allowing an explicit unknown. Ask for the name binding, input and output, boundary case, enclosing exit, file responsibility, upstream user and a way to disprove the prediction. Follow with an unfamiliar transfer task.

@@ -21,7 +21,7 @@ test("inspect a local line before opening a graph and follow system appearance",
       ],
       statements: [
         { id: "context", span: { start_line: 1, end_line: 1 }, text: "import helpers", reads: [], writes: [], calls: [] },
-        { id: "chosen", span: { start_line: 23, end_line: 23 }, text: "base = calculate(value)",
+        { id: "chosen", kind: "assignment", span: { start_line: 23, end_line: 23 }, text: "base = calculate(value)",
           reads: [{ name: "calculate" }, { name: "value" }], calls: [{ name: "calculate" }], writes: [] },
       ],
       tokens: [{ text: "base", is_declaration: true, statement_ids: ["chosen"] }],
@@ -37,7 +37,7 @@ test("inspect a local line before opening a graph and follow system appearance",
       effective: [{ start_line: 14, end_line: 15 }],
       coverage: { complete: true, analyzed_statements: 1, notes: [] },
       blocks: [{ kind: "function", name: "floor", span: { start_line: 14, end_line: 15 } }],
-      statements: [{ id: "body", span: { start_line: 15, end_line: 15 },
+      statements: [{ id: "body", kind: "return", span: { start_line: 15, end_line: 15 },
         text: "return value if value > 0 else 0", reads: [{ name: "value" }], calls: [], writes: [] }],
       tokens: [], limitations: [],
     };
@@ -58,6 +58,10 @@ test("inspect a local line before opening a graph and follow system appearance",
     });
   }, { range, helpers });
   await page.emulateMedia({ colorScheme: "dark" });
+  const renderers: string[] = [];
+  page.on("request", request => {
+    if (/\/(GraphCanvas|GalaxyCanvas)-/.test(request.url())) renderers.push(request.url());
+  });
   await page.goto("/");
   const root = page.locator("html");
   await expect(root).toHaveAttribute("data-theme", "light");
@@ -77,6 +81,7 @@ test("inspect a local line before opening a graph and follow system appearance",
   await expect(statement).toHaveCount(1);
   await expect(page.getByText("所在函数 pipeline · L22")).toBeVisible();
   await expect(statement).toContainText("L23 · base = calculate(value)");
+  await expect(statement).toContainText("把 value 传给 calculate。如果调用正常返回，就把结果存入 base。");
   await expect(statement.locator("dd")).toHaveText(["calculate, value", "calculate", "base"]);
   await expect(page.getByText(/运行时的值/)).toBeVisible();
   await page.screenshot({ path: info.outputPath("desktop-line.png") });
@@ -90,6 +95,19 @@ test("inspect a local line before opening a graph and follow system appearance",
   await expect(page.getByText("所在函数 floor · L14")).toBeVisible();
   await expect(page.getByText("所在函数 pipeline · L22")).toHaveCount(0);
   await expect(statement).toContainText("L15 · return value if value > 0 else 0");
+  await expect(statement).toContainText("如果 value > 0 成立，返回 value 本身。否则返回 0。");
+  await statement.getByText("看看临界值两边的整数示例").click();
+  await expect(statement.getByRole("listitem")).toHaveText([
+    "-1 > 0 · 不成立 → 返回 0", "0 > 0 · 不成立 → 返回 0", "1 > 0 · 成立 → 返回 1",
+  ]);
+  await page.screenshot({ path: info.outputPath("desktop-boundary.png") });
   await expect(page.getByText(/有效范围/)).toBeHidden();
+  await page.getByRole("button", { name: "外观与语言" }).click();
+  await page.getByRole("combobox", { name: "语言", exact: true }).selectOption("en");
+  await page.keyboard.press("Escape");
+  await expect(statement).toContainText("If value > 0 is true, return value itself. Otherwise return 0.");
+  await page.getByText("Coverage and limits").click();
+  await expect(page.getByText("Complete coverage · 1 statement", { exact: true })).toBeVisible();
+  expect(renderers).toEqual([]);
   expect(errors).toEqual([]);
 });

@@ -1,0 +1,287 @@
+{
+  "browser": "159.0.8154.6",
+  "graphSha256": "be737dc2d234ccefbd1b59a4a376b42bb70c4fe44440165c3fe62b6dba46f353",
+  "unit": "ms to DOM insertion",
+  "rows": [
+    {
+      "pair": 0,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 78,
+      "canvas": 224.19999998807907
+    },
+    {
+      "pair": 0,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 48.5,
+      "canvas": 97.19999998807907
+    },
+    {
+      "pair": 1,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 43.80000001192093,
+      "canvas": 109.5
+    },
+    {
+      "pair": 1,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 70.80000001192093,
+      "canvas": 107.39999997615814
+    },
+    {
+      "pair": 2,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 60.59999996423721,
+      "canvas": 110
+    },
+    {
+      "pair": 2,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 46.59999996423721,
+      "canvas": 96
+    },
+    {
+      "pair": 3,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 43.19999998807907,
+      "canvas": 102
+    },
+    {
+      "pair": 3,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 70.70000004768372,
+      "canvas": 108.90000003576279
+    },
+    {
+      "pair": 4,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 78.5,
+      "canvas": 97.80000001192093
+    },
+    {
+      "pair": 4,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 52.5,
+      "canvas": 106.89999997615814
+    },
+    {
+      "pair": 5,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 51.19999998807907,
+      "canvas": 119
+    },
+    {
+      "pair": 5,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 77.19999998807907,
+      "canvas": 100.69999998807907
+    },
+    {
+      "pair": 6,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 80.39999997615814,
+      "canvas": 101.5
+    },
+    {
+      "pair": 6,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 54.89999997615814,
+      "canvas": 122.59999996423721
+    },
+    {
+      "pair": 7,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 52,
+      "canvas": 113.69999998807907
+    },
+    {
+      "pair": 7,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 74.40000003576279,
+      "canvas": 100.5
+    },
+    {
+      "pair": 8,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 81.5,
+      "canvas": 103.60000002384186
+    },
+    {
+      "pair": 8,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 50.69999998807907,
+      "canvas": 118.40000003576279
+    },
+    {
+      "pair": 9,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 50.10000002384186,
+      "canvas": 117.40000003576279
+    },
+    {
+      "pair": 9,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 72.30000001192093,
+      "canvas": 109.60000002384186
+    },
+    {
+      "pair": 10,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 69.09999996423721,
+      "canvas": 100.10000002384186
+    },
+    {
+      "pair": 10,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 48.10000002384186,
+      "canvas": 122.60000002384186
+    },
+    {
+      "pair": 11,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 50.80000001192093,
+      "canvas": 114
+    },
+    {
+      "pair": 11,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 72.10000002384186,
+      "canvas": 101.5
+    },
+    {
+      "pair": 12,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 86,
+      "canvas": 119.60000002384186
+    },
+    {
+      "pair": 12,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 51.5,
+      "canvas": 108.19999998807907
+    },
+    {
+      "pair": 13,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 52.5,
+      "canvas": 124
+    },
+    {
+      "pair": 13,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 80.90000003576279,
+      "canvas": 106.80000001192093
+    },
+    {
+      "pair": 14,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 73.20000004768372,
+      "canvas": 116.60000002384186
+    },
+    {
+      "pair": 14,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 52,
+      "canvas": 132.60000002384186
+    },
+    {
+      "pair": 15,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 49,
+      "canvas": 105.59999996423721
+    },
+    {
+      "pair": 15,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 72.59999996423721,
+      "canvas": 115.90000003576279
+    },
+    {
+      "pair": 16,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 71.19999998807907,
+      "canvas": 98
+    },
+    {
+      "pair": 16,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 46.69999998807907,
+      "canvas": 105.19999998807907
+    },
+    {
+      "pair": 17,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 50,
+      "canvas": 113.89999997615814
+    },
+    {
+      "pair": 17,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 73,
+      "canvas": 100.19999998807907
+    },
+    {
+      "pair": 18,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 70,
+      "canvas": 100.39999997615814
+    },
+    {
+      "pair": 18,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 58,
+      "canvas": 111.5
+    },
+    {
+      "pair": 19,
+      "build": "after",
+      "jsBytes": 331510,
+      "welcome": 56.80000001192093,
+      "canvas": 128.80000001192093
+    },
+    {
+      "pair": 19,
+      "build": "before",
+      "jsBytes": 775448,
+      "welcome": 70.69999998807907,
+      "canvas": 97.10000002384186
+    }
+  ]
+}
