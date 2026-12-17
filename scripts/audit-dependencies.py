@@ -417,7 +417,8 @@ def cargo_metadata(manifest: Path, offline: bool):
 
 def cargo_inventory(root: Path, offline: bool, fetch: bool = False, cache: Path | None = None):
     packages, relationships = {}, set()
-    manifests = [root / "Cargo.toml", root / "apps/desktop/src-tauri/Cargo.toml"]
+    manifests = [root / "Cargo.toml", root / "apps/desktop/src-tauri/Cargo.toml",
+                 root / "security/glib-regression/Cargo.toml"]
     for manifest in manifests:
         metadata = cargo_metadata(manifest, offline)
         lock = tomllib.loads((Path(metadata["workspace_root"]) / "Cargo.lock").read_text(encoding="utf-8"))
@@ -618,6 +619,7 @@ def input_hashes(root: Path) -> dict[str, str]:
     paths = [root / "Cargo.toml", root / "Cargo.lock", root / "apps/desktop/src-tauri/Cargo.toml",
              root / "apps/desktop/package.json", root / "apps/desktop/compiler/package.json",
              root / "apps/desktop/package-lock.json"]
+    paths += [root / "security/glib-regression/Cargo.toml", root / "security/glib-regression/Cargo.lock"]
     paths += sorted((root / "crates").glob("*/Cargo.toml"))
     paths += sorted((root / "security").glob("*-provenance.json"))
     paths += sorted((root / "security").glob("*-upstream-inventory.json"))
@@ -703,7 +705,7 @@ def main() -> int:
         inventory.append(record)
     lock_hashes = {str(path.relative_to(root)).replace("\\", "/"): source_hash(path)
                    for path in [root / "Cargo.lock", root / "apps/desktop/package-lock.json"]}
-    report = {"schema_version": 1, "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
+    report = {"schema_version": 1, "coverage": "Cargo default enabled features with no target filter; workspace, desktop and isolated GLib regression manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
               "lock_sha256": lock_hashes, "input_sha256": generation_inputs, "hash_normalization": "UTF-8 manifests/locks normalize CRLF to LF; original notice text hashes are exact bytes", "packages": inventory, "failures": failures,
               "limitations": ["Manifest policy and preserved notices are engineering checks, not a blanket legal compatibility opinion.", "All discovered source license and NOTICE files are retained; embedded copyrights outside those files need release review.", "Inventory includes inactive platform and build/dev packages, not a binary composition claim."]}
     (output / "dependency-inventory.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
