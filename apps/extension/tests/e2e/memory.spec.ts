@@ -41,7 +41,8 @@ test("samples retained learning state across 20,000-line range changes and cance
   const samples = [{ requests: 1, ...await read(), resident: await residentBytes() }];
   const start = panel.getByRole("spinbutton", { name: "Start line" });
   const end = panel.getByRole("spinbutton", { name: "End line" });
-  for (let i = 0; i < 128; i++) {
+  const changes = process.env.GLYPHIBE_MEMORY_EXTENDED === "1" ? 1024 : 128;
+  for (let i = 0; i < changes; i++) {
     const line = 1 + (i % 80) * 121;
     await openRange(panel);
     await start.fill(String(line)); await end.fill(String(line + 1));

@@ -3,12 +3,12 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Glyphibe locked dependency inventory",
-  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/e1478d9f5f1bff21445ee519026feaa4cd55bb03d50277ca8088c98804d190c3",
+  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/5b7af0c687c2241ac21e908136b6fa986e75ecff9d0f6c3073692da56dda45dd",
   "creationInfo": {
     "creators": [
       "Tool: glyphibe-audit-dependencies-1"
     ],
-    "created": "2026-12-16T13:41:20Z"
+    "created": "2026-12-17T03:49:00Z"
   },
   "packages": [
     {
@@ -15074,30 +15074,6 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-2a3d2daa7af5b58e604420c2",
-      "name": "@typescript/typescript6",
-      "versionInfo": "6.0.2",
-      "downloadLocation": "https://registry.npmjs.org/@typescript/typescript6/-/typescript6-6.0.2.tgz",
-      "filesAnalyzed": false,
-      "licenseDeclared": "Apache-2.0",
-      "licenseConcluded": "Apache-2.0",
-      "copyrightText": "NOASSERTION",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40typescript/typescript6@6.0.2"
-        }
-      ],
-      "comment": "Scope=dev; original notice text paths are in dependency-inventory.json",
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "99b09d75777e8e6ee17f1ef0d9853ae3f02fe3f36aa9e1b71a84598313dc8284f162386b71f251c3d50b721ef5492e06f90ddb39716146f3ea8e0b8dd07ca9e7"
-        }
-      ]
-    },
-    {
       "SPDXID": "SPDXRef-40619a6e4bd1eb1dca7401ea",
       "name": "@vitejs/plugin-react",
       "versionInfo": "6.3.0",
@@ -22102,11 +22078,6 @@
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
       "relatedSpdxElement": "SPDXRef-ee8228e1e7eb77b911f3e2a0"
-    },
-    {
-      "spdxElementId": "SPDXRef-DOCUMENT",
-      "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-2a3d2daa7af5b58e604420c2"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -31677,11 +31648,6 @@
       "spdxElementId": "SPDXRef-64c3b5f282783a3725d03066",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-bcb607886cc076b908f496aa"
-    },
-    {
-      "spdxElementId": "SPDXRef-2a3d2daa7af5b58e604420c2",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-79b1d3a30c4a468f5572127a"
     },
     {
       "spdxElementId": "SPDXRef-40619a6e4bd1eb1dca7401ea",

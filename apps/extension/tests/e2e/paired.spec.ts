@@ -78,7 +78,9 @@ async function open(context: BrowserContext, url: string, config = false) {
 async function action(panel: Page, kind: "line" | "block" | "depth" | "graph" | "selection", since = 0) {
   return panel.evaluate(async ({ kind, since }) => {
     const events = window.focusProbe.events;
-    const count = events.length;
+    // A selection originates in another renderer. Its response may already
+    // have reached the panel before Playwright enters this evaluation.
+    const count = kind === "selection" ? 0 : events.length;
     const selector = {
       line: ".scale-strip button:nth-child(2)", block: ".scale-strip button:nth-child(3)",
       depth: ".depth-picker button:nth-child(3)", graph: '[data-intent="graph"]', selection: "",
@@ -91,7 +93,7 @@ async function action(panel: Page, kind: "line" | "block" | "depth" | "graph" | 
     while (true) {
       if (performance.now() - start > 6000) throw Error(kind + " never settled: " + document.body.innerText.slice(0, 550));
       const ready = kind === "graph" ? document.querySelector(".graph-view canvas") :
-        events.slice(count).some((e) => e.method === "learning/explain") && document.querySelector(".lead") &&
+        events.slice(count).some((e) => e.method === "learning/explain" && e.start >= start) && document.querySelector(".lead") &&
         (kind !== "selection" || document.querySelector(".object-head h2")?.textContent === "factorial");
       if (ready) break;
       await frame();
@@ -194,7 +196,8 @@ async function sample(app: Awaited<ReturnType<typeof launch>>, python: string, t
 
 test("interleaves matched Focus and Lucidity reading tasks", async ({}, info) => {
   const { GLYPHIBE_FOCUS, GLYPHIBE_LUCIDITY, GLYPHIBE_CALLIGRA } = process.env;
-  const spectrum = process.env.GLYPHIBE_SPECTRUM;
+  const assurance = process.env.GLYPHIBE_ASSURANCE;
+  const spectrum = assurance ?? process.env.GLYPHIBE_SPECTRUM;
   test.skip((!GLYPHIBE_FOCUS && !spectrum) || !GLYPHIBE_LUCIDITY || !GLYPHIBE_CALLIGRA, "Requires both archives and the pinned Calligra file");
   test.setTimeout(900_000);
   const python = await readFile("../../tests/fixtures/python/main.py", "utf8");
@@ -210,13 +213,16 @@ test("interleaves matched Focus and Lucidity reading tasks", async ({}, info) =>
     for (let i = 0; i < 30; i++) {
       const results: Record<string, unknown> = {};
       for (const app of ((i + Number(lucidityFirst)) % 2 ? [lucidity, focus] : [focus, lucidity])) {
-        results[spectrum && app === focus ? "spectrum" : app.version] = await sample(app, python, toml);
+        results[!assurance && spectrum && app === focus ? "spectrum" : app.version] = await sample(app, python, toml);
       }
       console.log(i + 1, JSON.stringify(results));
       pairs.push(results);
       await writeFile(info.outputPath("pairs.json"), JSON.stringify({ pythonUrl, tomlUrl, meta, lucidityFirst, pairs }, null, 2) + "\n");
     }
-    if (spectrum) {
+    if (assurance) {
+      expect([focus.version, lucidity.version]).toEqual(["1.4.1", "1.4.0"]);
+      expect(focus.wasmSHA256).not.toBe(lucidity.wasmSHA256);
+    } else if (spectrum) {
       expect(lucidity.version).toBe("1.3.4");
       expect(focus.wasmSHA256).not.toBe(lucidity.wasmSHA256);
     } else {

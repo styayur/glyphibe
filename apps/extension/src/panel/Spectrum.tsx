@@ -38,6 +38,7 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
     let stale = false;
     setFailed(false);
     setCopied(null);
+    setPreview(false);
     setReport(null);
     void kernel.call<Report>("graph/spectrum", diff ? { diff } : { path, line }).then(
       (value) => { if (!stale) setReport(value); },
@@ -114,8 +115,8 @@ export function Spectrum({ kernel, path, line, coverage, language, reveal }: Pro
         <summary>{zh ? "给外部 AI 的上下文" : "Context for an external AI"}</summary>
         <p>{zh ? "含路径、符号和位置。请先检查隐私信息。仅复制，不会发送。" :
           "Includes paths, symbols and locations. Review for private details. Copying sends nothing."}</p>
-        <textarea readOnly aria-label={zh ? "上下文预览" : "Context preview"} value={preview ? handoff() : ""} />
-        <button onClick={() => void navigator.clipboard.writeText(handoff()).then(() => setCopied(true), () => setCopied(false))}>
+        <textarea readOnly spellCheck={false} aria-label={zh ? "上下文预览" : "Context preview"} value={preview ? handoff() : ""} />
+        <button disabled={!preview} onClick={() => void navigator.clipboard.writeText(handoff()).then(() => setCopied(true), () => setCopied(false))}>
           {zh ? "复制 JSON" : "Copy JSON"}</button>
         {copied !== null && <span role="status">{copied ? zh ? "已复制" : "Copied" : zh ? "请手动复制预览内容" : "Copy the preview manually"}</span>}
       </details>

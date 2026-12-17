@@ -45,10 +45,10 @@ export function Settings({
     <div className="settings">
       <Section title={t.language}>
         <div className="segmented">
-          <button type="button" className={language === "en" ? "active" : ""} onClick={() => onLanguage("en")}>
+          <button type="button" aria-pressed={language === "en"} className={language === "en" ? "active" : ""} onClick={() => onLanguage("en")}>
             English
           </button>
-          <button type="button" className={language === "zh" ? "active" : ""} onClick={() => onLanguage("zh")}>
+          <button type="button" aria-pressed={language === "zh"} className={language === "zh" ? "active" : ""} onClick={() => onLanguage("zh")}>
             中文
           </button>
         </div>

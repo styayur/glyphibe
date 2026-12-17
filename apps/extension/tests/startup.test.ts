@@ -43,6 +43,7 @@ it("restores a cold worker's session before applying an incoming credential chan
           await releaseSession.promise;
           return { token: "fixture-restored" };
         },
+        remove: async (key: string) => { expect(key).toBe("token"); events.push("cleared"); },
         set: async () => { events.push("saved"); },
       },
     },
@@ -67,5 +68,5 @@ it("restores a cold worker's session before applying an incoming credential chan
   expect(reply.data.status.sourceGeneration).not.toBe(restored.data.status.sourceGeneration);
   const current = await send({ type: "auth/status" });
   expect(current.data.status.sourceGeneration).toBe(reply.data.status.sourceGeneration);
-  expect(events).toEqual(["restore", "replace", "saved"]);
+  expect(events).toEqual(["restore", "replace", "cleared", "saved"]);
 });
