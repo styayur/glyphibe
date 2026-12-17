@@ -26,13 +26,13 @@ The [pull request endpoint](https://docs.github.com/en/rest/pulls/pulls#get-a-pu
 
 ## Desktop reading before graph import
 
-From the welcome screen, open **Read a file range**, enter the lines and use the native file picker. Only statements intersecting the selection appear first. Read, write, declaration, condition and call evidence comes from the existing Rust response. A declaration can introduce a binding without a separate write entry. Expand **Coverage and limits** for the contributing lines, token preview and limitations. Adjacent import lines share one label. The enclosing block and selection retain separate labels.
+From the welcome screen, open **Read a file range**, enter the lines and use the native file picker. The first result names the enclosing function or method when a single scope covers both endpoints. Only statements intersecting the selection appear first. Read, write, declaration, condition and call evidence comes from the existing Rust response. A declaration can introduce a binding without a separate write entry. Expand **Coverage and limits** for the contributing lines, token preview and limitations. Adjacent import lines share one label. The enclosing block and selection retain separate labels.
 
 Use the information button in the upper right to choose a language or theme without opening a repository. Light is the initial desktop theme. System follows live changes. The graph tools and keyboard shortcuts remain available after opening a project.
 
 ![The desktop frontend with a CLI response for line 23](../images/intuition/desktop-line.png)
 
-The Chromium screenshot uses an injected picker response from the local CLI on the public fixture. Run the desktop Playwright suite with GLYPHIBE_TEST_GRAPH set to an export of tests/fixtures and optionally GLYPHIBE_TEST_RANGE pointing to the range field from `glyphibe --repo tests/fixtures/python learn main.py --line 23 --end-line 23`. The default test uses an equivalent synthetic response. Windows file dialog operation in this preview requires separate native verification.
+The Chromium screenshot uses an injected picker response from the local CLI on the public fixture. Run the desktop Playwright suite with GLYPHIBE_TEST_GRAPH set to an export of tests/fixtures and optionally GLYPHIBE_TEST_RANGE pointing to the range field from `glyphibe --repo tests/fixtures/python learn main.py --line 23 --end-line 23`. For the two-line regression, point GLYPHIBE_TEST_FUNCTION to the range from `glyphibe --repo tests/fixtures/python learn helpers.py --line 14 --end-line 15`. The default test uses equivalent synthetic responses.
 
 ## Human comprehension protocol
 
@@ -42,6 +42,7 @@ Two reviewers should independently assign 0 (incorrect), 1 (partial) or 2 (fully
 
 ## Verification on Windows
 
+- FAILED · The first WebView2 check at b511c03 found the return on line 15, but the name of the function on line 14 was hidden under Coverage and limits. A separate check confirmed the name was present after expansion. The repair uses the narrowest enclosing named function or method supplied by the kernel. The two-line selection now has a first-view regression assertion.
 - FAILED · The first desktop run passed nine scenarios. Adjacent import lines appeared as two single-line intervals instead of the expected 1–2.
 - PASS · After grouping adjacent import lines, all ten Chromium scenarios passed with the actual CLI range and graph. The additional assertion keeps lines 22 and 23 distinct. Typecheck, lint, 24 unit tests and production build passed.
 - PASS · Later extension rerun at 370d816 with 56 unit tests, 26 Chromium cases and ten conditional skips. Network, credential, performance and memory probes are gated separately.
