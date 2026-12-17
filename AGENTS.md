@@ -47,3 +47,10 @@ Platform-specific, real-device, signing, paid-provider and Windows-native tests 
 - Do not force-push, bypass rulesets, overwrite existing releases/tags/signatures or delete audit evidence.
 - Major dependency and public-contract changes require compatibility evidence and an explicit maintainer decision.
 - Use the portfolio evidence gate for PR risk classification and exact-head verification.
+
+## Documentation
+
+Update the existing guide first. Keep commands, release limits and safety notes
+consistent across English and Chinese READMEs. Check examples against the code
+and published artifacts. Link to canonical architecture and release records.
+Keep work logs, agent handoffs and historical checklists out of the README.
