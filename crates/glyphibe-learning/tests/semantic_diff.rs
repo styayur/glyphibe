@@ -38,6 +38,22 @@ fn observes_header_call_return_branch_and_assignment_edits() {
 }
 
 #[test]
+fn compound_update_changes_are_reported_as_assignments() {
+    for (path, program) in [
+        ("f.rs", "fn f(mut v: i32) { v += 2; }"),
+        ("f.ts", "function f(v: number) { v += 2; }"),
+        ("f.js", "function f(v) { v++; }"),
+    ] {
+        let mut before = doc("a", program);
+        let mut after = doc("b", &program.replace('+', "-"));
+        before.snapshot.path = path.into();
+        after.snapshot.path = path.into();
+        let result = semantic_diff(DiffRequest { before, after }).unwrap();
+        assert_eq!(result.changes[0].changed, ["body", "assignments"], "{path}");
+    }
+}
+
+#[test]
 fn ambiguous_bodies_and_bad_snapshots_do_not_prove_identity() {
     let before = doc("a", "def a(): pass\ndef b(): pass\n");
     let after = doc("b", "def c(): pass\n");

@@ -194,6 +194,125 @@ fn explicit_types_and_nested_return_consumers_are_cited() {
 }
 
 #[test]
+fn direct_reassignment_stops_the_old_path_even_if_the_write_is_out_of_budget() {
+    for (path, program) in [
+        (
+            "test.rs",
+            "fn f(x: i32) -> i32 {\n let mut value = x;\n value = x+x+x+x+x+x;\n return value;\n}",
+        ),
+        (
+            "test.ts",
+            "function f(x: number) {\n let value = x;\n value = x+x+x+x+x+x;\n return value;\n}",
+        ),
+    ] {
+        let mut input = source(program);
+        input.path = path.into();
+        let mut engine = LearningEngine::for_source("test", "rev", input).unwrap();
+        let mut r = request(4);
+        r.path = path.into();
+        let result = engine.semantics(r).unwrap();
+        let origins = result
+            .data_flow
+            .iter()
+            .filter(|e| e.read.start_line == 4)
+            .map(|e| e.origin.start_line)
+            .collect::<Vec<_>>();
+        assert_eq!(origins, [3], "{path}");
+        assert!(
+            !result
+                .data_flow
+                .iter()
+                .any(|e| e.origin.start_line == 2 && e.read.start_line == 3)
+        );
+        let mut small = request(4);
+        small.path = path.into();
+        small.budget = Some(4);
+        let result = engine.semantics(small).unwrap();
+        assert!(result.truncated);
+        assert!(
+            !result
+                .data_flow
+                .iter()
+                .any(|e| e.origin.start_line == 2 && e.read.start_line == 4)
+        );
+    }
+}
+
+#[test]
+fn compound_updates_consume_the_initial_value_and_supply_the_next_read() {
+    for (path, program) in [
+        (
+            "test.rs",
+            "fn f(x: i32) -> i32 {\n let mut value = x;\n value += 1;\n return value;\n}",
+        ),
+        (
+            "test.js",
+            "function f(x) {\n let value = x;\n value++;\n return value;\n}",
+        ),
+        (
+            "test.ts",
+            "function f(x: number) {\n let value = x;\n value += 1;\n return value;\n}",
+        ),
+    ] {
+        let mut input = source(program);
+        input.path = path.into();
+        let mut engine = LearningEngine::for_source("test", "rev", input).unwrap();
+        let mut r = request(4);
+        r.path = path.into();
+        let result = engine.semantics(r).unwrap();
+        let mut links: Vec<_> = result
+            .data_flow
+            .iter()
+            .map(|e| (e.origin.start_line, e.read.start_line))
+            .collect();
+        links.sort();
+        assert_eq!(links, [(1, 2), (2, 3), (3, 4)], "{path}");
+    }
+}
+
+#[test]
+fn indexed_writes_do_not_rebind_the_container_or_index() {
+    for (path, program) in [
+        (
+            "test.py",
+            "def set_value(values, pos):\n    values[pos] = 2\n    return pos\n",
+        ),
+        (
+            "test.ts",
+            "function setValue(values: number[], pos: number) {\n values[pos] = 2;\n return pos;\n}",
+        ),
+        (
+            "test.rs",
+            "fn set_value(values: &mut [i32], pos: usize) -> usize {\n values[pos] = 2;\n return pos;\n}",
+        ),
+    ] {
+        let mut input = source(program);
+        input.path = path.into();
+        let mut engine = LearningEngine::for_source("test", "rev", input).unwrap();
+        let mut r = request(2);
+        r.path = path.into();
+        let result = engine.semantics(r).unwrap();
+        let accesses = &result
+            .operations
+            .iter()
+            .find(|op| op.span.start_line == 2)
+            .unwrap()
+            .accesses;
+        assert_eq!(
+            accesses.iter().filter(|a| a.kind == "read").count(),
+            2,
+            "{path}"
+        );
+        assert!(
+            accesses
+                .iter()
+                .all(|a| a.kind != "write" && a.kind != "declare"),
+            "{path}"
+        );
+    }
+}
+
+#[test]
 fn rust_return_has_one_read_even_with_a_semicolon() {
     let mut file = source("fn f(x: i32) -> i32 {\n    let y = x + 1;\n    return y;\n}\n");
     file.path = "test.rs".into();

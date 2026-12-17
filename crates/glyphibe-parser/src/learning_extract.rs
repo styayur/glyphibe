@@ -1173,17 +1173,28 @@ impl<'a> Extractor<'a> {
                 let span = syntax_span(current, self.path);
                 if !name.is_empty() {
                     let symbol = self.resolve_name(current, scope, name);
-                    if is_write_target(current, self.source) {
-                        if writes.len() < MAX_READS
-                            && seen_writes.insert((name.to_owned(), span.start_byte))
-                        {
-                            writes.push(NameUse {
-                                name: name.to_owned(),
-                                span,
-                                symbol,
-                            });
-                        }
-                    } else if reads.len() < MAX_READS
+                    let writes_here = is_write_target(current);
+                    let consumes_previous = current.parent().is_some_and(|parent| {
+                        matches!(
+                            parent.kind(),
+                            "compound_assignment_expr"
+                                | "augmented_assignment"
+                                | "augmented_assignment_expression"
+                                | "update_expression"
+                        )
+                    });
+                    if writes_here
+                        && writes.len() < MAX_READS
+                        && seen_writes.insert((name.to_owned(), span.start_byte))
+                    {
+                        writes.push(NameUse {
+                            name: name.to_owned(),
+                            span: span.clone(),
+                            symbol: symbol.clone(),
+                        });
+                    }
+                    if (!writes_here || consumes_previous)
+                        && reads.len() < MAX_READS
                         && seen_reads.insert((name.to_owned(), span.start_byte))
                     {
                         reads.push(NameUse {
@@ -2293,7 +2304,7 @@ fn contains_direct_kind(node: Syntax<'_>, kind: &str) -> bool {
         .any(|child| child.kind() == kind)
 }
 
-fn is_write_target(node: Syntax<'_>, source: &str) -> bool {
+fn is_write_target(node: Syntax<'_>) -> bool {
     let mut current = node;
     let mut depth = 0;
     while let Some(parent) = current.parent() {
@@ -2302,6 +2313,20 @@ fn is_write_target(node: Syntax<'_>, source: &str) -> bool {
             return false;
         }
         match parent.kind() {
+            // A receiver or index in a place expression is an input, not a new
+            // binding for the container. Model only the direct identifier.
+            "assignment_expression"
+            | "compound_assignment_expr"
+            | "augmented_assignment_expression" => {
+                return parent.child_by_field_name("left") == Some(node);
+            }
+            "update_expression" => return parent.child_by_field_name("argument") == Some(node),
+            "attribute"
+            | "subscript"
+            | "member_expression"
+            | "subscript_expression"
+            | "field_expression"
+            | "index_expression" => return false,
             "assignment" | "augmented_assignment" | "named_expression" => {
                 if let Some(left) = parent
                     .child_by_field_name("left")
@@ -2338,7 +2363,6 @@ fn is_write_target(node: Syntax<'_>, source: &str) -> bool {
             "expression_statement" | "block" | "statement_block" => return false,
             _ => {}
         }
-        let _ = source;
         current = parent;
     }
     false

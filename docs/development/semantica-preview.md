@@ -28,7 +28,7 @@ On Files changed, explicitly read the file list, select a path and expand **Whic
 1. Syntax comes from the cached complete source tree. A selected callable above 128 KiB is rejected. A partial source cannot support a flow query.
 2. Binding uses a resolved symbol and a declaration span. The Python resolver inspects both arms of a guard. A simple assignment to a different ASCII name can preserve the queried binding. Assignments to the same name, unpacking, assignment expressions, comprehensions, unsupported syntax and exhausted budgets can leave references unresolved.
 3. Operations carry statement kinds, source spans and reads, writes, declarations and calls. Supported explicit annotations are source observations. The engine does not type-check the program. A null symbol conveys uncertainty.
-4. For each modeled read, search predecessor nodes back to a matching write or parameter. Stop at omitted nodes and the first matching write on each path. Stop after 8,192 predecessor visits per flow graph. The evidence budget is 1–64, default 24, per collection and per statement for accesses. A truncated projection can omit paths.
+4. For each modeled read, search predecessor nodes back to a matching write or parameter. Stop at omitted or incompletely projected predecessor nodes and the first matching write on each path. Stop after 8,192 predecessor visits per flow graph. The evidence budget is 1–64, default 24, per collection and per statement for accesses. A truncated projection can omit paths.
 5. Branch, loop and exit edges describe structured control. Runtime dispatch, exceptions crossing calls, aliases and branch feasibility remain unknown. The result distinguishes a call used directly as an argument, assignment or return where syntax proves that use.
 6. Repository callers and dependencies still come from Spectrum. Local value links never jump from one function into another on name similarity. General interprocedural value propagation remains NOT_VERIFIED.
 7. Diff validates snapshot identity, size, syntax and fingerprint before comparing named functions with bodies. It limits each file to 128 KiB, 128 definitions, 50,000 visited nodes and 4 MiB of cumulative traversal spans. Unique kind and name are a matching heuristic. A unique unchanged body can suggest a rename. Ambiguous overloads can appear as unmatched. Header changes include formatting, location changes include line shifts and a missing difference cannot prove semantic equivalence.
@@ -60,6 +60,19 @@ The [reading comparison](../benchmarks/semantica-reading.json) runs eight questi
 The first [CPython probe](../benchmarks/semantica-bisect-before.json) returned the four expected control transfers but missed all three uses of the midpoint in [bisect_right](https://github.com/python/cpython/blob/0fb18b02c8ad56299d6a2910be0bab8ad601ef24/Lib/bisect.py#L41-L46). Assignments to other names in a branch blocked lookup. The [recheck](../benchmarks/semantica-bisect-after.json) connected line 42 to 43, 44 and 46. The CLI gave the same three possible uses. The two writes occur on alternative paths. A run cannot be inferred from the static edges. Bounds modified by the loop remain unresolved in this probe.
 
 Run [the source check](../../scripts/semantica-bisect.mjs) with an unmodified copy of Lib/bisect.py at 0fb18b02c8ad56299d6a2910be0bab8ad601ef24 and the preview WASM. The script verifies the SHA-256 and identifier byte spans, then checks both conditional exits, the loop body and exit, and the complete list of midpoint reads. A missing or additional read fails the check. No CPython code runs.
+
+### Historical changes in CPython
+
+The [history probe](../../scripts/semantica-history.mjs) compares four unchanged copies of Lib/bisect.py from [the key parameter change](https://github.com/python/cpython/commit/871934d4cf00687b3d1411c6e344af311646c1ae) and [the later docstring change](https://github.com/python/cpython/commit/1fd603fad20187496619930e5b74aa7690425926), each with its first parent. Save each file as its full commit ID with a .py extension in a separate directory. Run the script with the WASM path and that directory. It verifies SHA-256 before making any query. The [observations](../benchmarks/semantica-history.json) contain hashes, coordinates and change categories only.
+
+- The addition of the key argument changed the headers, bodies, calls, assignments and conditions of four functions. All four old and new start lines matched.
+- Two different revisions with identical file bytes produced no function changes.
+- The docstring edit changed four bodies and shifted three definitions. It produced no header, call, return, assignment or condition changes. A changed body alone says little about runtime behavior.
+- Supplying old bytes with a newer, different content identity failed closed.
+
+### Reassignments and incomplete statements
+
+Regression tests initially linked a Rust return to the initializer across an intervening assignment. The repair distinguishes a direct write from a read followed by a write. The regression cases cover Rust and TypeScript reassignment, Rust and TypeScript compound updates and JavaScript increment. When access evidence for a statement is truncated, the backward search stops at that statement. It cannot recover a previous value by silently jumping over a hidden write. An indexed store reads the container and index. This model does not describe changes to individual elements or mutable aliases.
 
 ### Optional language server decision
 

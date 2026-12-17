@@ -538,7 +538,14 @@ impl Extractor<'_> {
                     "if_statement"
                         if self.language == "python"
                             && self.guard_preserves_binding(child, name, &mut remaining) => {}
-                    "augmented_assignment_expression" if !callable => {}
+                    "assignment_expression"
+                    | "augmented_assignment_expression"
+                    | "update_expression"
+                        if !callable
+                            && child
+                                .child_by_field_name("left")
+                                .or_else(|| child.child_by_field_name("argument"))
+                                .is_some_and(|target| target.kind() == "identifier") => {}
                     "return_statement" | "return_expression" | "comment" | "line_comment"
                     | "block_comment" | "string" | "pass_statement" | "empty_statement" => {}
                     "import_statement" | "import_from_statement" | "use_declaration" => {

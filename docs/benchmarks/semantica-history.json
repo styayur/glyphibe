@@ -1,0 +1,167 @@
+{
+  "repository": "python/cpython",
+  "path": "Lib/bisect.py",
+  "inputs": [
+    [
+      "de73d432bb29f6439f2db16cb991e15e09c70c26",
+      "6a233031b5092ef33695b0a6b3232b04c43b35560801bf74bb5c84df20952c3b",
+      [
+        3,
+        15,
+        37,
+        50
+      ]
+    ],
+    [
+      "871934d4cf00687b3d1411c6e344af311646c1ae",
+      "e5b2ff166f48a06e70ae831d8c9b47283fcd0c254306eee12d3dae9c55e11526",
+      [
+        4,
+        19,
+        53,
+        68
+      ]
+    ],
+    [
+      "87adc63d66349566b6459f93be60861b9d37782f",
+      "e5b2ff166f48a06e70ae831d8c9b47283fcd0c254306eee12d3dae9c55e11526",
+      [
+        4,
+        19,
+        53,
+        68
+      ]
+    ],
+    [
+      "1fd603fad20187496619930e5b74aa7690425926",
+      "f1cf7b85fc36b5da249813fc5ab97d9464f8cc1bc817f7146206fa2713e35999",
+      [
+        4,
+        21,
+        57,
+        74
+      ]
+    ]
+  ],
+  "wasm_sha256": "ed69294c55b6bfa1547fb164f80aa3bfcd03368d9ea86a6bcc45e215d52f4733",
+  "results": [
+    {
+      "scenario": "key_parameter",
+      "changes": [
+        {
+          "old": "insort_right",
+          "from": 3,
+          "current": "insort_right",
+          "to": 4,
+          "changed": [
+            "header",
+            "body",
+            "location",
+            "calls",
+            "assignments",
+            "conditions"
+          ],
+          "relation": "unique_kind_and_name"
+        },
+        {
+          "old": "bisect_right",
+          "from": 15,
+          "current": "bisect_right",
+          "to": 19,
+          "changed": [
+            "header",
+            "body",
+            "location",
+            "calls",
+            "assignments",
+            "conditions"
+          ],
+          "relation": "unique_kind_and_name"
+        },
+        {
+          "old": "insort_left",
+          "from": 37,
+          "current": "insort_left",
+          "to": 53,
+          "changed": [
+            "header",
+            "body",
+            "location",
+            "calls",
+            "assignments",
+            "conditions"
+          ],
+          "relation": "unique_kind_and_name"
+        },
+        {
+          "old": "bisect_left",
+          "from": 50,
+          "current": "bisect_left",
+          "to": 68,
+          "changed": [
+            "header",
+            "body",
+            "location",
+            "calls",
+            "assignments",
+            "conditions"
+          ],
+          "relation": "unique_kind_and_name"
+        }
+      ]
+    },
+    {
+      "scenario": "same_bytes",
+      "changes": []
+    },
+    {
+      "scenario": "docstrings",
+      "changes": [
+        {
+          "old": "insort_right",
+          "from": 4,
+          "current": "insort_right",
+          "to": 4,
+          "changed": [
+            "body"
+          ],
+          "relation": "unique_kind_and_name"
+        },
+        {
+          "old": "bisect_right",
+          "from": 19,
+          "current": "bisect_right",
+          "to": 21,
+          "changed": [
+            "body",
+            "location"
+          ],
+          "relation": "unique_kind_and_name"
+        },
+        {
+          "old": "insort_left",
+          "from": 53,
+          "current": "insort_left",
+          "to": 57,
+          "changed": [
+            "body",
+            "location"
+          ],
+          "relation": "unique_kind_and_name"
+        },
+        {
+          "old": "bisect_left",
+          "from": 68,
+          "current": "bisect_left",
+          "to": 74,
+          "changed": [
+            "body",
+            "location"
+          ],
+          "relation": "unique_kind_and_name"
+        }
+      ]
+    }
+  ],
+  "mismatched_source_rejected": true
+}

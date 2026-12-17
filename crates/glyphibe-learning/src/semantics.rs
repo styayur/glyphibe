@@ -235,6 +235,7 @@ fn slice(file: LearningFile, line: usize, budget: usize) -> SemanticSlice {
     });
     let mut truncated = statements.len() > budget;
     statements.truncate(budget);
+    let mut incomplete = BTreeSet::new();
     let operations: Vec<_> = statements
         .iter()
         .map(|s| {
@@ -257,7 +258,10 @@ fn slice(file: LearningFile, line: usize, budget: usize) -> SemanticSlice {
                 .chain(s.reads.iter().map(|a| ("read", &a.span, &a.symbol)))
                 .chain(s.writes.iter().map(|a| ("write", &a.span, &a.symbol)))
                 .chain(s.calls.iter().map(|a| ("call", &a.span, &a.target)));
-            truncated |= accesses.clone().nth(budget).is_some();
+            if accesses.clone().nth(budget).is_some() {
+                truncated = true;
+                incomplete.insert((s.span.start_byte, s.span.end_byte));
+            }
             Operation {
                 kind: s.kind,
                 span: s.span.clone(),
@@ -335,6 +339,11 @@ fn slice(file: LearningFile, line: usize, budget: usize) -> SemanticSlice {
                     let Some(other) = indexed.get(key) else {
                         continue;
                     };
+                    // A projected statement can hide a later write. Do not walk
+                    // past it or assume a visible write is the last one.
+                    if incomplete.contains(&(other.span.start_byte, other.span.end_byte)) {
+                        continue;
+                    }
                     if let Some(write) = other.accesses.iter().find(|a| {
                         matches!(a.kind, "write" | "declare")
                             && resolved(&a.symbol)

@@ -119,7 +119,10 @@ fn inventory(doc: &SemanticDocument) -> Result<Vec<Definition>> {
                 | "let_declaration"
                 | "assignment"
                 | "augmented_assignment"
-                | "assignment_expression" => Some(2),
+                | "assignment_expression"
+                | "compound_assignment_expr"
+                | "augmented_assignment_expression"
+                | "update_expression" => Some(2),
                 "if_statement" | "if_expression" | "while_statement" | "for_statement"
                 | "for_expression" | "match_expression" | "try_statement" => Some(3),
                 _ => None,
