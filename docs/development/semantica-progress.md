@@ -21,7 +21,13 @@ See the [sequence](semantica-roadmap.md). An implementation branch is a candidat
 | Extension engineering | PASS | Typecheck, lint, 53 unit tests, production build and two targeted Chromium tests. |
 | Dependency inventory | PASS | [Hosted generation](https://github.com/styayur/glyphibe/actions/runs/49970581501), 789 identities and six successful audit records. Local notice checks and 20 Python tests passed. Native compiler 7.0.2 is isolated from ESLint's 6.0.3. The alias wrapper is removed. |
 | Next scheduled Dependabot run | NOT_VERIFIED | The locked dependency tree no longer installs either alias. |
-| PR checks, protected merge, lifecycle, tag and release | NOT_EXECUTED | Require evidence for the final revision and matching Windows installer. |
+| Desktop | PASS | Typecheck, lint, build, security backport tests and audit, 24 unit tests, nine Playwright checks on a real CLI export on retry. Initial isolated copy omitted the knowledge registry. Restored the original file. Initial Galaxy click missed under concurrent load, eight other checks passed. Retried all nine unchanged. |
+| Chromium | PASS | 25 flows including real GitHub selection, Turbo navigation, narrow themes and 129 range requests. Six conditional tests skipped. |
+| Local anonymous API retrieval and repository cancel/retry | FAILED | Both additional online scenarios hit the anonymous GitHub rate limit. Recheck on a fresh quota and record hosted results separately. |
+| Performance | NOT_VERIFIED | [Matched observations](../benchmarks/assurance-141.md) confirm lower repeated query costs but retain a 2.60 second opening and working-set growth. No universal latency or leak claim. |
+| Protected merge, lifecycle, tag and release | BLOCKED | [PR #68](https://github.com/styayur/glyphibe/pull/68) integrated the CI pin from #66. Require head-bound checks and portfolio review before merge, plus native verification on the matching installer. |
+
+Local checks used Windows x64, GNU Rust 1.100.1, Node 24.24.0 and Chromium 159.0.8154.6. Browser runs used a separate build directory with the same frontend sources and local release WASM. The anonymous quota failures are separate from the synthetic authorization tests. The public baseline verification predates #66.
 
 ## Subsequent stages
 
