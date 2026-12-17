@@ -1,24 +1,16 @@
 # Glyphibe
 
-**理解 AI 为你构建的代码，从一个词到整个系统。**
-
-**Spectrum** · [跨文件追踪、阅读 Git Diff 和导出带源码位置的上下文](docs/user-guide/spectrum.md)。[原生 Chrome 截图与验收结果](docs/development/v1.4.0-acceptance.md)记录了已验证的能力和待确认事项。正式发布版本以 GitHub Releases 为准。
-
 在 GitHub 上读到一行陌生代码，双击一个词，Glyphibe 就在 Chrome 侧栏中解释它在这里做了什么。想改动一段代码时，可以先找到定义、检查调用方，再决定还需要读哪些文件。
 
-试试 [Python 示例的第 23 行](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23)。这里把 `value` 交给 `calculate`，用返回值给 `base` 赋值。选中 `calculate`，跳到定义，再切换到「代码块」，就能看到不同条件下可能返回的结果。
-
-**1.4.0「Spectrum」** · [扩展安装](docs/user-guide/browser-extension.md) · [验收记录](docs/development/v1.4.0-acceptance.md) · [正式下载](https://github.com/styayur/glyphibe/releases) · [English](README.md)
+**1.4.0「Spectrum」** · [扩展安装](docs/user-guide/browser-extension.md) · [正式下载](https://github.com/styayur/glyphibe/releases) · [English](README.md)
 
 ![Chrome 原生侧栏与 GitHub 源码](docs/images/lucidity/window.png)
 
-<p>
-<img src="docs/images/lucidity/token.png" alt="选词释义" width="31%">
-<img src="docs/images/lucidity/block.png" alt="函数的输入和可能返回值" width="31%">
-<img src="docs/images/lucidity/toml.png" alt="配置表及字段类型" width="31%">
-</p>
-
 截图来自打包后的 1.3.4 扩展与真实 GitHub 页面。[Chrome 原生侧栏记录及 Focus 对照](docs/development/lucidity-chrome.md)
+
+试试 [Python 示例的第 23 行](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23)。这里把 `value` 交给 `calculate`，用返回值给 `base` 赋值。选中 `calculate`，跳到定义，再切换到「代码块」，就能看到不同条件下可能返回的结果。
+
+[跨文件追踪、Diff 和引用导出](docs/user-guide/spectrum.md)
 
 ## 顺着问题读下去
 
@@ -69,30 +61,9 @@ Build Tools 和 WebView2。
 ```sh
 cargo install --locked --path crates/glyphibe-cli
 glyphibe analyze tests/fixtures/python
-
-# 浏览器内核
-rustup target add wasm32-unknown-unknown
-cargo build --release --target wasm32-unknown-unknown -p glyphibe-browser
-node scripts/wasm-smoke.mjs
-
-# 扩展
-cd apps/extension
-npm ci
-npm run build        # 复制 target/wasm32-unknown-unknown/release/glyphibe_browser.wasm
-npm test             # vitest
-npm run typecheck && npm run lint
-npm run test:e2e     # Playwright，针对打包后的 dist/
-npm run package      # 生成 Glyphibe-<version>-chrome-extension.zip 和 SHA256SUMS
-
-# 桌面
-cd ../desktop
-npm ci
-npm run tauri -- dev
 ```
 
-`apps/extension/dist` 是构建产物，打包前请重新构建。WASM ABI 与 Worker 边界见
-[浏览器架构](docs/architecture/browser-extension.md)，实测浏览器耗时见
-[性能报告](docs/benchmarks/extension-performance.md)。
+[扩展构建](docs/user-guide/browser-extension.md) · [架构](docs/architecture/browser-extension.md) · [贡献](CONTRIBUTING.md)
 
 ## 第一次使用
 

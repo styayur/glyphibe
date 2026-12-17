@@ -1,24 +1,16 @@
 # Glyphibe
 
-**Understand what AI builds. From a single token to an entire system.**
-
-**Spectrum** · [Follow a call across files, review a Git diff and export cited context](docs/user-guide/spectrum.md). See the [native Chrome screenshots and open gates](docs/development/v1.4.0-acceptance.md). Check the release page for published versions.
-
 Select unfamiliar code on GitHub. Glyphibe opens a plain-language explanation in Chrome's side panel. Follow a definition, check who calls a function or see what a change could affect. Every step keeps the source within reach.
 
-Try [line 23 of the Python example](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23). It passes `value` to `calculate` and assigns the result to `base`. Select `calculate`, follow its definition and choose **Block** to see the possible return values.
-
-**1.4.0 “Spectrum”** · [Install](docs/user-guide/browser-extension.md) · [Acceptance record](docs/development/v1.4.0-acceptance.md) · [Approved downloads](https://github.com/styayur/glyphibe/releases) · [中文说明](README.zh-CN.md)
+**1.4.0 “Spectrum”** · [Install](docs/user-guide/browser-extension.md) · [Approved downloads](https://github.com/styayur/glyphibe/releases) · [中文说明](README.zh-CN.md)
 
 ![GitHub and the native Chrome side panel](docs/images/lucidity/window.png)
 
-<p>
-<img src="docs/images/lucidity/return.png" alt="What return means in this function" width="31%">
-<img src="docs/images/lucidity/calculation.png" alt="Reads, writes and calls in a calculation" width="31%">
-<img src="docs/images/lucidity/toml-en.png" alt="A TOML field and its table" width="31%">
-</p>
-
 Captured with the packaged 1.3.4 extension on public GitHub pages. [Native Chrome evidence and Focus comparison](docs/development/lucidity-chrome.md)
+
+Try [line 23 of the Python example](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23). It passes `value` to `calculate` and assigns the result to `base`. Select `calculate`, follow its definition and choose **Block** to see the possible return values.
+
+[Trace calls, inspect a diff and export cited context](docs/user-guide/spectrum.md)
 
 ## Start with a question
 
@@ -71,32 +63,9 @@ MSVC Build Tools and WebView2.
 ```sh
 cargo install --locked --path crates/glyphibe-cli
 glyphibe analyze tests/fixtures/python
-
-# browser kernel
-rustup target add wasm32-unknown-unknown
-cargo build --release --target wasm32-unknown-unknown -p glyphibe-browser
-node scripts/wasm-smoke.mjs
-
-# extension
-cd apps/extension
-npm ci
-npm run build        # copies target/wasm32-unknown-unknown/release/glyphibe_browser.wasm
-npm test             # vitest
-npm run typecheck && npm run lint
-npm run test:e2e     # Playwright, packaged dist/
-npm run package      # Glyphibe-<version>-chrome-extension.zip + SHA256SUMS
-
-# desktop
-cd ../desktop
-npm ci
-npm run tauri -- dev
 ```
 
-`apps/extension/dist` is a build output; rebuild before packaging.
-See the [architecture](docs/architecture/browser-extension.md) for the WASM ABI
-and worker boundaries, [learning model](docs/architecture/learning-model.md) for
-snapshots and anchors, [performance](docs/benchmarks/extension-performance.md)
-for measured browser timings, and the [v1.2/v1.3 comparison](docs/benchmarks/lexis.md).
+[Extension build](docs/user-guide/browser-extension.md) · [Architecture](docs/architecture/browser-extension.md) · [Contributing](CONTRIBUTING.md)
 
 ## First use
 
