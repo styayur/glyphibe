@@ -26,7 +26,7 @@ const MAX_INPUT_BYTES: usize = 64 * 1024 * 1024;
 #[derive(Default)]
 struct State {
     session: Option<Session>,
-    graph: Option<Graph>,
+    graph: Option<glyphibe_core::SpectrumSnapshot>,
     views: graph_view::Views,
     pending_learning: Option<(glyphibe_parser::SymbolResolver, Vec<SourceFile>)>,
     learning: Option<LearningEngine>,
@@ -158,7 +158,12 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
             "schemaVersion": glyphibe_core::SCHEMA_VERSION,
             "languages": ["python", "rust", "javascript", "typescript", "tsx"],
         })),
-        "graph/spectrum" => with_graph(|graph| {
+        "graph/spectrum" => STATE.with(|state| {
+            let state = state.borrow();
+            let graph = state
+                .graph
+                .as_ref()
+                .context("no analyzed graph in session")?;
             let line = payload
                 .get("line")
                 .map(|_| arg_usize(&payload, "line", 0))
@@ -257,6 +262,7 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
             let graph = state
                 .graph
                 .as_ref()
+                .map(glyphibe_core::SpectrumSnapshot::graph)
                 .context("no analyzed graph in session")?;
             state.views.query(method, graph, &payload)
         }),
@@ -407,6 +413,7 @@ fn with_learning(result: impl FnOnce(&mut LearningEngine) -> Result<Value>) -> R
             let graph = state
                 .graph
                 .as_ref()
+                .map(glyphibe_core::SpectrumSnapshot::graph)
                 .context("no analyzed graph in session")?;
             let sources = files
                 .into_iter()
@@ -448,6 +455,7 @@ fn with_graph(result: impl FnOnce(&Graph) -> Result<Value>) -> Result<Value> {
         let graph = state
             .graph
             .as_ref()
+            .map(glyphibe_core::SpectrumSnapshot::graph)
             .context("no analyzed graph in session")?;
         result(graph)
     })
@@ -640,7 +648,7 @@ fn session_finish(payload: &Value, finish: bool) -> Result<Value> {
             "stats": graph.stats,
             "partial": state.views.is_incomplete(),
         });
-        state.graph = Some(graph);
+        state.graph = Some(glyphibe_core::SpectrumSnapshot::new(graph));
         Ok(summary)
     })
 }

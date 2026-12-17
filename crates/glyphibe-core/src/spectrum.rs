@@ -132,11 +132,134 @@ fn active(n: &Node) -> bool {
         )
 }
 
+#[derive(Default)]
+struct Adjacency {
+    files: BTreeMap<String, String>,
+    symbols: BTreeMap<String, Vec<String>>,
+    outgoing: BTreeMap<String, Vec<usize>>,
+    reverse: BTreeMap<String, Vec<usize>>,
+}
+
+/// Own an immutable snapshot. Replacing the snapshot drops all cached offsets.
+/// Graph identities, serialized graphs and one-shot queries remain unchanged.
+pub struct SpectrumSnapshot {
+    graph: Graph,
+    index: std::sync::OnceLock<Adjacency>,
+}
+
+impl SpectrumSnapshot {
+    pub fn new(graph: Graph) -> Self {
+        Self {
+            graph,
+            index: Default::default(),
+        }
+    }
+    pub fn graph(&self) -> &Graph {
+        &self.graph
+    }
+    pub fn spectrum(
+        &self,
+        path: Option<&str>,
+        line: Option<usize>,
+        diff: Option<&str>,
+        hops: u8,
+    ) -> Result<Value> {
+        self.graph
+            .query_spectrum(&self.index, path, line, diff, hops)
+    }
+}
+
 impl Graph {
+    fn spectrum_index(&self) -> Adjacency {
+        let mut files = BTreeMap::new();
+        let mut symbols: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for n in self.nodes.values().filter(|n| active(n)) {
+            let path = location(n).path.as_str();
+            if n.kind == NodeKind::File {
+                files.insert(path.to_owned(), n.id.clone());
+            } else {
+                symbols
+                    .entry(path.to_owned())
+                    .or_default()
+                    .push(n.id.clone());
+            }
+        }
+        for declarations in symbols.values_mut() {
+            declarations.sort_by_key(|n| location(&self.nodes[n]));
+        }
+        let calls = self
+            .edges
+            .iter()
+            .filter(|e| !e.stale && e.relation == Relation::Calls)
+            .map(|e| ((&e.source, &e.target), e))
+            .collect::<BTreeMap<_, _>>();
+        let mut reverse = BTreeMap::<String, Vec<usize>>::new();
+        let mut outgoing = BTreeMap::<String, Vec<usize>>::new();
+        for (index, edge) in self.edges.iter().enumerate() {
+            if edge.stale
+                || edge.evidence.sources.is_empty()
+                || !matches!(
+                    edge.relation,
+                    Relation::Calls
+                        | Relation::Imports
+                        | Relation::References
+                        | Relation::Implements
+                )
+            {
+                continue;
+            }
+            let (Some(a), Some(b)) = (self.nodes.get(&edge.source), self.nodes.get(&edge.target))
+            else {
+                continue;
+            };
+            if !active(a) || !active(b) {
+                continue;
+            }
+            if edge.relation == Relation::References
+                && calls
+                    .get(&(&edge.source, &edge.target))
+                    .is_some_and(|call| {
+                        edge.evidence.sources.iter().all(|site| {
+                            call.evidence
+                                .sources
+                                .binary_search_by_key(&site.start_byte, |s| s.start_byte)
+                                .is_ok()
+                        })
+                    })
+            {
+                continue;
+            }
+            reverse.entry(edge.target.clone()).or_default().push(index);
+            if edge.relation != Relation::References || location(a).path != location(b).path {
+                outgoing.entry(edge.source.clone()).or_default().push(index);
+            }
+        }
+        for edges in reverse.values_mut() {
+            edges.sort_by_key(|&i| ordering(self, &self.edges[i]));
+        }
+        Adjacency {
+            files,
+            symbols,
+            outgoing,
+            reverse,
+        }
+    }
+
     /// A file, one line in that file, or an untrusted unified diff against
     /// the indexed post-image. No filesystem access and no subprocesses.
     pub fn spectrum(
         &self,
+        path: Option<&str>,
+        line: Option<usize>,
+        diff: Option<&str>,
+        hops: u8,
+    ) -> Result<Value> {
+        self.query_spectrum(&Default::default(), path, line, diff, hops)
+    }
+
+    fn query_spectrum(
+        &self,
+        cache: &std::sync::OnceLock<Adjacency>,
         path: Option<&str>,
         line: Option<usize>,
         diff: Option<&str>,
@@ -150,23 +273,13 @@ impl Graph {
             bail!("choose one file (optional positive line) or diff, with 1..6 hops");
         }
         let changes = diff.map(patch::parse).transpose()?.unwrap_or_default();
-        let mut files = BTreeMap::new();
-        let mut symbols: BTreeMap<&str, Vec<&Node>> = BTreeMap::new();
-        for n in self.nodes.values().filter(|n| active(n)) {
-            let path = location(n).path.as_str();
-            if n.kind == NodeKind::File {
-                files.insert(path, n);
-            } else {
-                symbols.entry(path).or_default().push(n);
-            }
-        }
-        for declarations in symbols.values_mut() {
-            declarations.sort_by_key(|n| location(n));
-        }
+        let index = cache.get_or_init(|| self.spectrum_index());
+        let files = &index.files;
+        let symbols = &index.symbols;
         let mut requests = BTreeMap::<&str, Vec<(usize, usize)>>::new();
         if let Some(path) = path {
             validate_source_path(path)?;
-            let file = files.get(path).context("file is not in the index")?;
+            let file = &self.nodes[files.get(path).context("file is not in the index")?];
             if let Some(l) = line {
                 if l > location(file).end_line {
                     bail!("line outside indexed file");
@@ -191,7 +304,7 @@ impl Graph {
         let mut summaries = Vec::new();
         let mut limited = BTreeSet::new();
         for (path, ranges) in requests {
-            let Some(file) = files.get(path) else {
+            let Some(file) = files.get(path).map(|id| &self.nodes[id]) else {
                 missing.insert(path);
                 continue;
             };
@@ -202,7 +315,8 @@ impl Graph {
             let mut selected = Vec::new();
             // A deletion or rename alone has no post-image declaration.
             if let Some(items) = symbols.get(path) {
-                for &n in items {
+                for id in items {
+                    let n = &self.nodes[id];
                     let span = location(n);
                     if (ranges.is_empty() && diff.is_none())
                         || ranges
@@ -241,55 +355,12 @@ impl Graph {
                 json!({"file":point(file),"hash":file.fingerprint,"definitions":definitions}),
             );
         }
-        let calls = self
-            .edges
+        let mut local = seeds
             .iter()
-            .filter(|e| !e.stale && e.relation == Relation::Calls)
-            .map(|e| ((&e.source, &e.target), e))
-            .collect::<BTreeMap<_, _>>();
-        let mut reverse = BTreeMap::<&str, Vec<&Edge>>::new();
-        let mut local = Vec::new();
-        for edge in &self.edges {
-            if edge.stale
-                || edge.evidence.sources.is_empty()
-                || !matches!(
-                    edge.relation,
-                    Relation::Calls
-                        | Relation::Imports
-                        | Relation::References
-                        | Relation::Implements
-                )
-            {
-                continue;
-            }
-            let (Some(a), Some(b)) = (self.nodes.get(&edge.source), self.nodes.get(&edge.target))
-            else {
-                continue;
-            };
-            if !active(a) || !active(b) {
-                continue;
-            }
-            if edge.relation == Relation::References
-                && calls
-                    .get(&(&edge.source, &edge.target))
-                    .is_some_and(|call| {
-                        edge.evidence.sources.iter().all(|site| {
-                            call.evidence
-                                .sources
-                                .binary_search_by_key(&site.start_byte, |s| s.start_byte)
-                                .is_ok()
-                        })
-                    })
-            {
-                continue;
-            }
-            reverse.entry(&edge.target).or_default().push(edge);
-            if seeds.contains(edge.source.as_str())
-                && (edge.relation != Relation::References || location(a).path != location(b).path)
-            {
-                local.push(edge);
-            }
-        }
+            .filter_map(|id| index.outgoing.get(*id))
+            .flatten()
+            .map(|&i| &self.edges[i])
+            .collect::<Vec<_>>();
         local.sort_by_key(|e| {
             (
                 location(&self.nodes[&e.source]).path == location(&self.nodes[&e.target]).path,
@@ -358,11 +429,11 @@ impl Graph {
         let mut suggestions = Vec::new();
         let mut affected = BTreeSet::new();
         'walk: while let Some((id, depth)) = queue.pop_front() {
-            let Some(edges) = reverse.get_mut(id) else {
+            let Some(edges) = index.reverse.get(id) else {
                 continue;
             };
-            edges.sort_by_key(|e| ordering(self, e));
-            for &edge in edges.iter() {
+            for &i in edges {
+                let edge = &self.edges[i];
                 let caller = &self.nodes[&edge.source];
                 if depth >= usize::from(hops) {
                     if !seen.contains(edge.source.as_str()) {
