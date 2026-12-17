@@ -302,7 +302,7 @@
     "sha2 v0.11.1 (*)",
     "tempfile v3.27.0",
     "fastrand v2.5.0",
-    "getrandom v0.3.4",
+    "getrandom v0.4.3",
     "cfg-if v1.0.5",
     "libc v0.2.191",
     "once_cell v1.21.4",
@@ -479,9 +479,7 @@
     "tokio v1.54.1 (*)",
     "tracing v0.1.44 (*)",
     "uuid v1.29.3",
-    "getrandom v0.4.3",
-    "cfg-if v1.0.5",
-    "libc v0.2.191",
+    "getrandom v0.4.3 (*)",
     "schemars v1.2.3 (*)",
     "serde v1.0.230 (*)",
     "serde_json v1.0.157 (*)",
@@ -809,11 +807,6 @@
     {
       "name": "futures",
       "version": "0.3.34",
-      "source": "registry+https://github.com/rust-lang/crates.io-index"
-    },
-    {
-      "name": "getrandom",
-      "version": "0.3.4",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {
@@ -1500,7 +1493,7 @@
       "last-updated": null
     },
     "lockfile": {
-      "dependency-count": 200
+      "dependency-count": 199
     },
     "settings": {
       "target_arch": [],

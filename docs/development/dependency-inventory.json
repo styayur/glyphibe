@@ -1,17 +1,19 @@
 {
   "schema_version": 1,
-  "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
+  "coverage": "Cargo default enabled features with no target filter; workspace, desktop and isolated GLib regression manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "ab21422947b7bc5675edf8a4d7f1cd84b7f56c287b7c3867549dffae51f5c7f6",
-    "apps/desktop/package-lock.json": "4eec3b9bd2e07592df73f41db670f5770e58885b394a24ce0b649d1a09856950"
+    "Cargo.lock": "d9409441ee33b8c20929d2fd96cee96f9b2a8c2c6f5471d938bed7392d49e798",
+    "apps/desktop/package-lock.json": "de338941f6a10322ab56361b8320cb58d56d60c481ca213d4737c65931541050"
   },
   "input_sha256": {
     "Cargo.toml": "f004df480acae67b708fe09bff13f361fef8e895f03905bd7c347acaf49e86d8",
-    "Cargo.lock": "ab21422947b7bc5675edf8a4d7f1cd84b7f56c287b7c3867549dffae51f5c7f6",
-    "apps/desktop/src-tauri/Cargo.toml": "ab834121a91a156343db10a73451d319571709b7498353964a0b1ddef352155c",
-    "apps/desktop/package.json": "986b92e9a5ba46758f5337efc2f8f497ca6aba636906a4c27e3300a8e6cc2bfb",
+    "Cargo.lock": "d9409441ee33b8c20929d2fd96cee96f9b2a8c2c6f5471d938bed7392d49e798",
+    "apps/desktop/src-tauri/Cargo.toml": "b768b3a737578e9249a0d03d785ec80d179f66416e23b76a1f19fcc4276f924b",
+    "apps/desktop/package.json": "ac861cc2736f2232f10682b7ce5b86bcedd79663eb12996a134deed4aea37837",
     "apps/desktop/compiler/package.json": "86630e1681bf15a42c1cc071fb2b17294e39487eaa47f1c0d38818a705cb557a",
-    "apps/desktop/package-lock.json": "4eec3b9bd2e07592df73f41db670f5770e58885b394a24ce0b649d1a09856950",
+    "apps/desktop/package-lock.json": "de338941f6a10322ab56361b8320cb58d56d60c481ca213d4737c65931541050",
+    "security/glib-regression/Cargo.toml": "a370bc18d52b0e5800520c0ccd1b8938e52828fb162386383b28ab5a6e007ae3",
+    "security/glib-regression/Cargo.lock": "100a8bfaae4f98fb94f9848385b83d85ad7c6e8e358e67b9195310b19b4582f6",
     "crates/glyphibe-analysis/Cargo.toml": "73b3f25b34acdb017eb42d9a712eaf71e6ca154917acfce91e80cc0655afabee",
     "crates/glyphibe-browser/Cargo.toml": "3287e6dbf6b54b70ce8f3e150d487b9843466f4f99ff365a43120bab9e043d66",
     "crates/glyphibe-cli/Cargo.toml": "6c09215d609c85609516358874d1578268408c5bf33a5bad9209fe82feb932a4",
@@ -172,43 +174,6 @@
           "source_file": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/0a81fd6928ea3b33c8cd484aa4575d50ffb98012/LICENSE",
           "file": "third-party/licenses/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae.txt",
           "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "android_system_properties",
-      "version": "0.1.7",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/nical/android_system_properties",
-      "download": "https://crates.io/api/v1/crates/android_system_properties/0.1.7/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "204ddd8b860c1ff4b89d3cef1d23180caa4d0c34d34c9c2b009bc441ffb94d0f"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(target_os = \"android\")"
-      ],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:android_system_properties@0.1.7",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06.txt",
-          "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e.txt",
-          "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
         }
       ]
     },
@@ -426,14 +391,51 @@
     },
     {
       "ecosystem": "cargo",
-      "name": "atk-sys",
-      "version": "0.18.2",
-      "license_declared": "MIT",
-      "source": "https://github.com/gtk-rs/gtk3-rs",
-      "download": "https://crates.io/api/v1/crates/atk-sys/0.18.2/download",
+      "name": "async-channel",
+      "version": "2.5.0",
+      "license_declared": "Apache-2.0 OR MIT",
+      "source": "https://github.com/smol-rs/async-channel",
+      "download": "https://crates.io/api/v1/crates/async-channel/2.5.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "c5e48b684b0ca77d2bbadeef17424c2ea3c897d44d566a1617e7e8f30614d086"
+        "value": "924ed96dd52d1b75e9c1a3e6275715fd320f5f9439fb5a4a11fa51f4221158d2"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "platform_conditions": [
+        "cfg(any(target_os = \"linux\", target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\"))"
+      ],
+      "license_selected": "Apache-2.0",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:async-channel@2.5.0",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "atk-sys",
+      "version": "0.19.0",
+      "license_declared": "MIT",
+      "source": "https://github.com/gtk-rs/gtk3-rs",
+      "download": "https://crates.io/api/v1/crates/atk-sys/0.19.0/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "56fd0f13d1dedae306538653b8e42034a2260d1ac3ee920e7a5c31475d7184a5"
       },
       "scopes": [
         "normal"
@@ -445,7 +447,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:atk-sys@0.18.2",
+      "id": "cargo:atk-sys@0.19.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -457,13 +459,13 @@
     {
       "ecosystem": "cargo",
       "name": "atk",
-      "version": "0.18.2",
+      "version": "0.19.0",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk3-rs",
-      "download": "https://crates.io/api/v1/crates/atk/0.18.2/download",
+      "download": "https://crates.io/api/v1/crates/atk/0.19.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "241b621213072e993be4f6f3a9e4b45f65b7e6faad43001be957184b7bb1824b"
+        "value": "780a62f5d3373a8461bdc9258527bd03fe9299779446681199005712b24cc1d7"
       },
       "scopes": [
         "normal"
@@ -475,7 +477,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:atk@0.18.2",
+      "id": "cargo:atk@0.19.0",
       "notices": [
         {
           "source_file": "COPYRIGHT",
@@ -743,41 +745,6 @@
     },
     {
       "ecosystem": "cargo",
-      "name": "bit-set",
-      "version": "0.8.0",
-      "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://github.com/contain-rs/bit-set",
-      "download": "https://crates.io/api/v1/crates/bit-set/0.8.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "08807e080ed7f9d5433fa9b275196cfc35414f66a0c79d864dc51a0d825231a3"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "Apache-2.0",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:bit-set@0.8.0",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90.txt",
-          "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7.txt",
-          "sha256": "f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
       "name": "bit-vec",
       "version": "0.10.2",
       "license_declared": "Apache-2.0 OR MIT",
@@ -813,76 +780,6 @@
     },
     {
       "ecosystem": "cargo",
-      "name": "bit-vec",
-      "version": "0.8.0",
-      "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://github.com/contain-rs/bit-vec",
-      "download": "https://crates.io/api/v1/crates/bit-vec/0.8.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "Apache-2.0",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:bit-vec@0.8.0",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90.txt",
-          "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7.txt",
-          "sha256": "f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "bitflags",
-      "version": "1.3.2",
-      "license_declared": "MIT/Apache-2.0",
-      "source": "https://github.com/bitflags/bitflags",
-      "download": "https://crates.io/api/v1/crates/bitflags/1.3.2/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "bef38d45163c2f1dde094a7dfd33ccf595c92905c8f8f4fdc18d06fb1037718a"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "legacy slash normalized to OR",
-      "id": "cargo:bitflags@1.3.2",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb.txt",
-          "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
       "name": "bitflags",
       "version": "2.13.2",
       "license_declared": "MIT OR Apache-2.0",
@@ -897,7 +794,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -913,41 +811,6 @@
           "source_file": "LICENSE-MIT",
           "file": "third-party/licenses/6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb.txt",
           "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "block-buffer",
-      "version": "0.10.4",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/RustCrypto/utils",
-      "download": "https://crates.io/api/v1/crates/block-buffer/0.10.4/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:block-buffer@0.10.4",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5.txt",
-          "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/d5c22aa3118d240e877ad41c5d9fa232f9c77d757d4aac0c2f943afc0a95e0ef.txt",
-          "sha256": "d5c22aa3118d240e877ad41c5d9fa232f9c77d757d4aac0c2f943afc0a95e0ef"
         }
       ]
     },
@@ -1006,6 +869,7 @@
       ],
       "platform_conditions": [
         "cfg(any(target_os = \"ios\", target_os = \"macos\"))",
+        "cfg(target_os = \"ios\")",
         "cfg(target_os = \"macos\")",
         "cfg(target_vendor = \"apple\")"
       ],
@@ -1092,41 +956,6 @@
     },
     {
       "ecosystem": "cargo",
-      "name": "bs58",
-      "version": "0.5.1",
-      "license_declared": "MIT/Apache-2.0",
-      "source": "https://github.com/Nullus157/bs58-rs",
-      "download": "https://crates.io/api/v1/crates/bs58/0.5.1/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "bf88ba1141d185c399bee5288d850d63b8369520c1eafc32a0430b5b6c287bf4"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "legacy slash normalized to OR",
-      "id": "cargo:bs58@0.5.1",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/42d3bf7e7d4d49d72c0555d14ed99c3ee7ce9ce3cbffbc38bbafe8c103f50969.txt",
-          "sha256": "42d3bf7e7d4d49d72c0555d14ed99c3ee7ce9ce3cbffbc38bbafe8c103f50969"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
       "name": "bstr",
       "version": "1.14.0",
       "license_declared": "MIT OR Apache-2.0",
@@ -1197,48 +1026,6 @@
           "source_file": "LICENSE-MIT",
           "file": "third-party/licenses/65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee.txt",
           "sha256": "65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "bytemuck",
-      "version": "1.25.2",
-      "license_declared": "Zlib OR Apache-2.0 OR MIT",
-      "source": "https://github.com/Lokathor/bytemuck",
-      "download": "https://crates.io/api/v1/crates/bytemuck/1.25.2/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(target_os = \"android\")"
-      ],
-      "license_selected": "Zlib",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:bytemuck@1.25.2",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb.txt",
-          "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/9df9ba60a11af705f2e451b53762686e615d86f76b169cf075c3237730dbd7e2.txt",
-          "sha256": "9df9ba60a11af705f2e451b53762686e615d86f76b169cf075c3237730dbd7e2"
-        },
-        {
-          "source_file": "LICENSE-ZLIB",
-          "file": "third-party/licenses/84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151.txt",
-          "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151"
         }
       ]
     },
@@ -1317,13 +1104,13 @@
     {
       "ecosystem": "cargo",
       "name": "cairo-rs",
-      "version": "0.18.5",
+      "version": "0.22.11",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk-rs-core",
-      "download": "https://crates.io/api/v1/crates/cairo-rs/0.18.5/download",
+      "download": "https://crates.io/api/v1/crates/cairo-rs/0.22.11/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "8ca26ef0159422fb77631dc9d17b102f253b876fe1586b03b803e63a309b4ee2"
+        "value": "62bf7f026ae17fe688938438ec1da2b69f69832f1428a17258f6ee9a7f6e1815"
       },
       "scopes": [
         "normal"
@@ -1335,7 +1122,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:cairo-rs@0.18.5",
+      "id": "cargo:cairo-rs@0.22.11",
       "notices": [
         {
           "source_file": "COPYRIGHT",
@@ -1352,13 +1139,13 @@
     {
       "ecosystem": "cargo",
       "name": "cairo-sys-rs",
-      "version": "0.18.2",
+      "version": "0.22.9",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk-rs-core",
-      "download": "https://crates.io/api/v1/crates/cairo-sys-rs/0.18.2/download",
+      "download": "https://crates.io/api/v1/crates/cairo-sys-rs/0.22.9/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "685c9fa8e590b8b3d678873528d83411db17242a73fccaed827770ea0fedda51"
+        "value": "ee548131103ad8f698c6725669647b9c757b3b66992dd6a026037596417bee21"
       },
       "scopes": [
         "normal"
@@ -1370,7 +1157,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:cairo-sys-rs@0.18.2",
+      "id": "cargo:cairo-sys-rs@0.22.9",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -1417,13 +1204,13 @@
     {
       "ecosystem": "cargo",
       "name": "cargo-platform",
-      "version": "0.1.9",
+      "version": "0.3.3",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/rust-lang/cargo",
-      "download": "https://crates.io/api/v1/crates/cargo-platform/0.1.9/download",
+      "download": "https://crates.io/api/v1/crates/cargo-platform/0.3.3/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "e35af189006b9c0f00a064685c727031e3ed2d8020f7ba284d78cc2671bd36ea"
+        "value": "dd0061da739915fae12ea00e16397555ed4371a6bb285431aab930f61b0aa4ba"
       },
       "scopes": [
         "normal"
@@ -1435,7 +1222,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:cargo-platform@0.1.9",
+      "id": "cargo:cargo-platform@0.3.3",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -1452,13 +1239,13 @@
     {
       "ecosystem": "cargo",
       "name": "cargo_metadata",
-      "version": "0.19.2",
+      "version": "0.23.1",
       "license_declared": "MIT",
       "source": "https://github.com/oli-obk/cargo_metadata",
-      "download": "https://crates.io/api/v1/crates/cargo_metadata/0.19.2/download",
+      "download": "https://crates.io/api/v1/crates/cargo_metadata/0.23.1/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "dd5eb614ed4c27c5d706420e4320fbe3216ab31fa1c33cd8246ac36dae4479ba"
+        "value": "ef987d17b0a113becdd19d3d0022d04d7ef41f9efe4f3fb63ac44ba61df3ade9"
       },
       "scopes": [
         "normal"
@@ -1470,7 +1257,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:cargo_metadata@0.19.2",
+      "id": "cargo:cargo_metadata@0.23.1",
       "notices": [
         {
           "source_file": "LICENSE-MIT",
@@ -1622,13 +1409,47 @@
         "normal"
       ],
       "origins": [
+        "security/glib-regression/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:cfg-expr@0.15.8",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90.txt",
+          "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/090a294a492ab2f41388252312a65cf2f0e423330b721a68c6665ac64766753b.txt",
+          "sha256": "090a294a492ab2f41388252312a65cf2f0e423330b721a68c6665ac64766753b"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "cfg-expr",
+      "version": "0.20.11",
+      "license_declared": "MIT OR Apache-2.0",
+      "source": "https://github.com/EmbarkStudios/cfg-expr",
+      "download": "https://crates.io/api/v1/crates/cfg-expr/0.20.11/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "edd44d82755fb9210fb10d9daf8dd7e522da0efe1d5f263cffc5db07725663ff"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
         "Cargo.toml",
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:cfg-expr@0.15.8",
+      "id": "cargo:cfg-expr@0.20.11",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -1661,7 +1482,7 @@
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [
-        "cfg(unix)"
+        "cfg(any(unix, target_os = \"motor\"))"
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
@@ -1741,36 +1562,6 @@
           "source_file": "LICENSE-MIT",
           "file": "third-party/licenses/b8c6939380a400f53e11923d50fcc4dd2fa1ba8339fd9d04cda38a0251b6c9b0.txt",
           "sha256": "b8c6939380a400f53e11923d50fcc4dd2fa1ba8339fd9d04cda38a0251b6c9b0"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "chrono",
-      "version": "0.4.46",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/chronotope/chrono",
-      "download": "https://crates.io/api/v1/crates/chrono/0.4.46/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:chrono@0.4.46",
-      "notices": [
-        {
-          "source_file": "LICENSE.txt",
-          "file": "third-party/licenses/946c9835d8034d24404f8cfec5f4654cee5dad17e944afc3d06d742cf2882831.txt",
-          "sha256": "946c9835d8034d24404f8cfec5f4654cee5dad17e944afc3d06d742cf2882831"
         }
       ]
     },
@@ -2016,6 +1807,41 @@
     },
     {
       "ecosystem": "cargo",
+      "name": "concurrent-queue",
+      "version": "2.5.0",
+      "license_declared": "Apache-2.0 OR MIT",
+      "source": "https://github.com/smol-rs/concurrent-queue",
+      "download": "https://crates.io/api/v1/crates/concurrent-queue/2.5.0/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "Apache-2.0",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:concurrent-queue@2.5.0",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
       "name": "const-oid",
       "version": "0.10.3",
       "license_declared": "Apache-2.0 OR MIT",
@@ -2103,8 +1929,7 @@
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [
-        "cfg(any(target_vendor = \"apple\"))",
-        "cfg(target_vendor = \"apple\")"
+        "cfg(any(target_vendor = \"apple\"))"
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
@@ -2234,43 +2059,6 @@
           "source_file": "LICENSE-MIT",
           "file": "third-party/licenses/62065228e42caebca7e7d7db1204cbb867033de5982ca4009928915e4095f3a3.txt",
           "sha256": "62065228e42caebca7e7d7db1204cbb867033de5982ca4009928915e4095f3a3"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "cpufeatures",
-      "version": "0.2.17",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/RustCrypto/utils",
-      "download": "https://crates.io/api/v1/crates/cpufeatures/0.2.17/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(any(target_arch = \"aarch64\", target_arch = \"x86_64\", target_arch = \"x86\"))"
-      ],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:cpufeatures@0.2.17",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5.txt",
-          "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/ae9baa7beea910273c2f384c2a6b721fb7bd02bda3436074a1072e4ee689f985.txt",
-          "sha256": "ae9baa7beea910273c2f384c2a6b721fb7bd02bda3436074a1072e4ee689f985"
         }
       ]
     },
@@ -2497,41 +2285,6 @@
     {
       "ecosystem": "cargo",
       "name": "crypto-common",
-      "version": "0.1.7",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/RustCrypto/traits",
-      "download": "https://crates.io/api/v1/crates/crypto-common/0.1.7/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:crypto-common@0.1.7",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5.txt",
-          "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/3521672491a3479422d5fe1aca6645dd2984090f85da6e5205abfb18fb7a6897.txt",
-          "sha256": "3521672491a3479422d5fe1aca6645dd2984090f85da6e5205abfb18fb7a6897"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "crypto-common",
       "version": "0.2.2",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/RustCrypto/traits",
@@ -2586,36 +2339,6 @@
       "license_selected": "MPL-2.0",
       "license_normalization": "SPDX expression",
       "id": "cargo:cssparser-macros@0.7.1",
-      "notices": [
-        {
-          "source_file": "LICENSE",
-          "file": "third-party/licenses/fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85.txt",
-          "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "cssparser",
-      "version": "0.37.0",
-      "license_declared": "MPL-2.0",
-      "source": "https://github.com/servo/rust-cssparser",
-      "download": "https://crates.io/api/v1/crates/cssparser/0.37.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "8c9cdaae01d5ed7882b04d795e7f752f46ff52d2fa3b50a20d28c464510bba98"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MPL-2.0",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:cssparser@0.37.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -2914,41 +2637,6 @@
     {
       "ecosystem": "cargo",
       "name": "digest",
-      "version": "0.10.7",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/RustCrypto/traits",
-      "download": "https://crates.io/api/v1/crates/digest/0.10.7/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:digest@0.10.7",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5.txt",
-          "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/9e0dfd2dd4173a530e238cb6adb37aa78c34c6bc7444e0e10c1ab5d8881f63ba.txt",
-          "sha256": "9e0dfd2dd4173a530e238cb6adb37aa78c34c6bc7444e0e10c1ab5d8881f63ba"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "digest",
       "version": "0.11.3",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/RustCrypto/traits",
@@ -3196,36 +2884,6 @@
           "source_file": "https://raw.githubusercontent.com/OpenByteDev/dlopen2/cc80e4a0a90d499b677fdf7743699b4b3a43a989/LICENSE",
           "file": "third-party/licenses/39fa265207450e77c62e90c5594a06c085b655d8374c7ced4bf7894b6bd95dd2.txt",
           "sha256": "39fa265207450e77c62e90c5594a06c085b655d8374c7ced4bf7894b6bd95dd2"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "dom_query",
-      "version": "0.28.0",
-      "license_declared": "MIT",
-      "source": "https://github.com/niklak/dom_query",
-      "download": "https://crates.io/api/v1/crates/dom_query/0.28.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "fac5fca71e65e94cc718a6e2af65d6e0f9c6027751c2aa562fbb5087fda639bc"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:dom_query@0.28.0",
-      "notices": [
-        {
-          "source_file": "LICENSE",
-          "file": "third-party/licenses/7554701d1e74fc434f68c522b1dd743c8c16d816a4b761b5213f367b898884c8.txt",
-          "sha256": "7554701d1e74fc434f68c522b1dd743c8c16d816a4b761b5213f367b898884c8"
         }
       ]
     },
@@ -3512,7 +3170,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
@@ -3602,6 +3261,76 @@
           "source_file": "LICENSE-MIT",
           "file": "third-party/licenses/8764a597675778ddfd4e25f81b08a05dbcf089ac05662df7613fe67f150e3aa2.txt",
           "sha256": "8764a597675778ddfd4e25f81b08a05dbcf089ac05662df7613fe67f150e3aa2"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "event-listener-strategy",
+      "version": "0.5.4",
+      "license_declared": "Apache-2.0 OR MIT",
+      "source": "https://github.com/smol-rs/event-listener-strategy",
+      "download": "https://crates.io/api/v1/crates/event-listener-strategy/0.5.4/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "8be9f3dfaaffdae2972880079a491a1a8bb7cbed0b8dd7a347f668b4150a3b93"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "Apache-2.0",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:event-listener-strategy@0.5.4",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "event-listener",
+      "version": "5.4.2",
+      "license_declared": "Apache-2.0 OR MIT",
+      "source": "https://github.com/smol-rs/event-listener",
+      "download": "https://crates.io/api/v1/crates/event-listener/5.4.2/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "5a23add41df1562121a9393cb065eab5146a1242410f23a644851e90cfd669d2"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "Apache-2.0",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:event-listener@5.4.2",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
     },
@@ -4101,7 +3830,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [
         "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))"
@@ -4138,7 +3868,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -4173,7 +3904,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -4243,7 +3975,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -4313,7 +4046,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -4348,7 +4082,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -4405,13 +4140,13 @@
     {
       "ecosystem": "cargo",
       "name": "gdk-pixbuf-sys",
-      "version": "0.18.0",
+      "version": "0.22.9",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk-rs-core",
-      "download": "https://crates.io/api/v1/crates/gdk-pixbuf-sys/0.18.0/download",
+      "download": "https://crates.io/api/v1/crates/gdk-pixbuf-sys/0.22.9/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "3f9839ea644ed9c97a34d129ad56d38a25e6756f99f3a88e15cd39c20629caf7"
+        "value": "9d5209294ba3775f9b650bf78bfadeba4332089f2329b3e2f6ce0a4957a45bff"
       },
       "scopes": [
         "normal"
@@ -4423,7 +4158,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:gdk-pixbuf-sys@0.18.0",
+      "id": "cargo:gdk-pixbuf-sys@0.22.9",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -4435,13 +4170,13 @@
     {
       "ecosystem": "cargo",
       "name": "gdk-pixbuf",
-      "version": "0.18.5",
+      "version": "0.22.11",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk-rs-core",
-      "download": "https://crates.io/api/v1/crates/gdk-pixbuf/0.18.5/download",
+      "download": "https://crates.io/api/v1/crates/gdk-pixbuf/0.22.11/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "50e1f5f1b0bfb830d6ccc8066d18db35c487b1b2b1e8589b5dfe9f07e8defaec"
+        "value": "aabb44971913eb9f7bf6747f6e88889386007d8ce8cfd1ca2735751b664e7079"
       },
       "scopes": [
         "normal"
@@ -4453,7 +4188,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:gdk-pixbuf@0.18.5",
+      "id": "cargo:gdk-pixbuf@0.22.11",
       "notices": [
         {
           "source_file": "COPYRIGHT",
@@ -4470,13 +4205,13 @@
     {
       "ecosystem": "cargo",
       "name": "gdk-sys",
-      "version": "0.18.2",
+      "version": "0.19.0",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk3-rs",
-      "download": "https://crates.io/api/v1/crates/gdk-sys/0.18.2/download",
+      "download": "https://crates.io/api/v1/crates/gdk-sys/0.19.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "5c2d13f38594ac1e66619e188c6d5a1adb98d11b2fcf7894fc416ad76aa2f3f7"
+        "value": "463ac2e2f204918dcaeb3c34810bd7fe94448d2b8d4fa13a5ab45a4fc3e88e50"
       },
       "scopes": [
         "normal"
@@ -4488,7 +4223,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:gdk-sys@0.18.2",
+      "id": "cargo:gdk-sys@0.19.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -4500,13 +4235,13 @@
     {
       "ecosystem": "cargo",
       "name": "gdk",
-      "version": "0.18.2",
+      "version": "0.19.0",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk3-rs",
-      "download": "https://crates.io/api/v1/crates/gdk/0.18.2/download",
+      "download": "https://crates.io/api/v1/crates/gdk/0.19.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "d9f245958c627ac99d8e529166f9823fb3b838d1d41fd2b297af3075093c2691"
+        "value": "50b79a7fa8b0e9fe6c77118e48cc00a23eb41052c190434d9cda7746418efca6"
       },
       "scopes": [
         "normal"
@@ -4518,7 +4253,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:gdk@0.18.2",
+      "id": "cargo:gdk@0.19.0",
       "notices": [
         {
           "source_file": "COPYRIGHT",
@@ -4535,13 +4270,13 @@
     {
       "ecosystem": "cargo",
       "name": "gdkwayland-sys",
-      "version": "0.18.2",
+      "version": "0.19.0",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk3-rs",
-      "download": "https://crates.io/api/v1/crates/gdkwayland-sys/0.18.2/download",
+      "download": "https://crates.io/api/v1/crates/gdkwayland-sys/0.19.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "140071d506d223f7572b9f09b5e155afbd77428cd5cc7af8f2694c41d98dfe69"
+        "value": "82559ece0c0952519a3513ecd90638e5db59e00c851f1d3ea05ac7ff2a46942e"
       },
       "scopes": [
         "normal"
@@ -4555,7 +4290,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:gdkwayland-sys@0.18.2",
+      "id": "cargo:gdkwayland-sys@0.19.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -4567,13 +4302,13 @@
     {
       "ecosystem": "cargo",
       "name": "gdkx11-sys",
-      "version": "0.18.2",
+      "version": "0.19.0",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk3-rs",
-      "download": "https://crates.io/api/v1/crates/gdkx11-sys/0.18.2/download",
+      "download": "https://crates.io/api/v1/crates/gdkx11-sys/0.19.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "6e2e7445fe01ac26f11601db260dd8608fe172514eb63b3b5e261ea6b0f4428d"
+        "value": "a103facf2056ce28125a49501f98beb01d1e3c9477257a8e05cfc5d3d677709e"
       },
       "scopes": [
         "normal"
@@ -4587,7 +4322,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:gdkx11-sys@0.18.2",
+      "id": "cargo:gdkx11-sys@0.19.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -4599,13 +4334,13 @@
     {
       "ecosystem": "cargo",
       "name": "gdkx11",
-      "version": "0.18.2",
+      "version": "0.19.0",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk3-rs",
-      "download": "https://crates.io/api/v1/crates/gdkx11/0.18.2/download",
+      "download": "https://crates.io/api/v1/crates/gdkx11/0.19.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "3caa00e14351bebbc8183b3c36690327eb77c49abc2268dd4bd36b856db3fbfe"
+        "value": "bad7a698a74652ddba8dc348f9933f6f209fbcf3ab318f2c1fd72c6b2fa99505"
       },
       "scopes": [
         "normal"
@@ -4619,7 +4354,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:gdkx11@0.18.2",
+      "id": "cargo:gdkx11@0.19.0",
       "notices": [
         {
           "source_file": "COPYRIGHT",
@@ -4630,36 +4365,6 @@
           "source_file": "LICENSE",
           "file": "third-party/licenses/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt",
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "generic-array",
-      "version": "0.14.7",
-      "license_declared": "MIT",
-      "source": "https://github.com/fizyk20/generic-array.git",
-      "download": "https://crates.io/api/v1/crates/generic-array/0.14.7/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:generic-array@0.14.7",
-      "notices": [
-        {
-          "source_file": "LICENSE",
-          "file": "third-party/licenses/c09aae9d3c77b531f56351a9947bc7446511d6b025b3255312d3e3442a9a7583.txt",
-          "sha256": "c09aae9d3c77b531f56351a9947bc7446511d6b025b3255312d3e3442a9a7583"
         }
       ]
     },
@@ -4716,9 +4421,7 @@
         "Cargo.toml",
         "apps/desktop/src-tauri/Cargo.toml"
       ],
-      "platform_conditions": [
-        "cfg(any(unix, windows, target_os = \"wasi\"))"
-      ],
+      "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
       "id": "cargo:getrandom@0.3.4",
@@ -4755,6 +4458,7 @@
       ],
       "platform_conditions": [
         "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))",
+        "cfg(any(unix, windows, target_os = \"wasi\"))",
         "cfg(not(all(target_family = \"wasm\", any(target_os = \"unknown\", target_os = \"none\"))))",
         "cfg(windows)"
       ],
@@ -4789,8 +4493,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -4806,14 +4509,14 @@
     },
     {
       "ecosystem": "cargo",
-      "name": "gio",
-      "version": "0.18.4",
+      "name": "gio-sys",
+      "version": "0.22.11",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk-rs-core",
-      "download": "https://crates.io/api/v1/crates/gio/0.18.4/download",
+      "download": "https://crates.io/api/v1/crates/gio-sys/0.22.11/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "d4fc8f532f87b79cbc51a79748f16a6828fb784be93145a322fa14d06d354c73"
+        "value": "b9c253490f9a475047f109bf6ccb68c407e9d186b7bfab01849188f4e669e669"
       },
       "scopes": [
         "normal"
@@ -4825,7 +4528,37 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:gio@0.18.4",
+      "id": "cargo:gio-sys@0.22.11",
+      "notices": [
+        {
+          "source_file": "LICENSE",
+          "file": "third-party/licenses/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt",
+          "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "gio",
+      "version": "0.22.11",
+      "license_declared": "MIT",
+      "source": "https://github.com/gtk-rs/gtk-rs-core",
+      "download": "https://crates.io/api/v1/crates/gio/0.22.11/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "536990682bab3b8bf68a78d298ccae69702a114290b096edf2bec6eb2e4013b3"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:gio@0.22.11",
       "notices": [
         {
           "source_file": "COPYRIGHT",
@@ -4854,13 +4587,47 @@
         "normal"
       ],
       "origins": [
+        "security/glib-regression/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:glib-macros@0.18.5",
+      "notices": [
+        {
+          "source_file": "COPYRIGHT",
+          "file": "third-party/licenses/dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d.txt",
+          "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d"
+        },
+        {
+          "source_file": "LICENSE",
+          "file": "third-party/licenses/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt",
+          "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "glib-macros",
+      "version": "0.22.11",
+      "license_declared": "MIT",
+      "source": "https://github.com/gtk-rs/gtk-rs-core",
+      "download": "https://crates.io/api/v1/crates/glib-macros/0.22.11/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "d4014e54e2049108c93cf278b64e89f490849402e09b455a25dfa2098cc35093"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
         "Cargo.toml",
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:glib-macros@0.18.5",
+      "id": "cargo:glib-macros@0.22.11",
       "notices": [
         {
           "source_file": "COPYRIGHT",
@@ -4889,15 +4656,44 @@
         "normal"
       ],
       "origins": [
+        "security/glib-regression/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:glib-sys@0.18.1",
+      "notices": [
+        {
+          "source_file": "LICENSE",
+          "file": "third-party/licenses/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt",
+          "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "glib-sys",
+      "version": "0.22.11",
+      "license_declared": "MIT",
+      "source": "https://github.com/gtk-rs/gtk-rs-core",
+      "download": "https://crates.io/api/v1/crates/glib-sys/0.22.11/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "8b01e8b94529c2698b98f765b887f1e001b76195c1e25d1139aa9336019e745d"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
         "Cargo.toml",
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [
-        "cfg(any(target_os = \"linux\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\"))"
+        "cfg(any(target_os = \"linux\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\", target_os = \"solaris\", target_os = \"illumos\"))"
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:glib-sys@0.18.1",
+      "id": "cargo:glib-sys@0.22.11",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -4918,8 +4714,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "source_backport": {
@@ -4934,6 +4729,41 @@
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
       "id": "cargo:glib@0.18.5",
+      "notices": [
+        {
+          "source_file": "COPYRIGHT",
+          "file": "third-party/licenses/dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d.txt",
+          "sha256": "dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d"
+        },
+        {
+          "source_file": "LICENSE",
+          "file": "third-party/licenses/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt",
+          "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "glib",
+      "version": "0.22.11",
+      "license_declared": "MIT",
+      "source": "https://github.com/gtk-rs/gtk-rs-core",
+      "download": "https://crates.io/api/v1/crates/glib/0.22.11/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "c9c4cbf1972a07741ae5ce9b23a582a90efc69745fc713f8b037b8d962f604da"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:glib@0.22.11",
       "notices": [
         {
           "source_file": "COPYRIGHT",
@@ -5038,12 +4868,9 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
-      "platform_conditions": [
-        "cfg(any(target_os = \"linux\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\"))"
-      ],
+      "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
       "id": "cargo:gobject-sys@0.18.0",
@@ -5057,14 +4884,14 @@
     },
     {
       "ecosystem": "cargo",
-      "name": "gtk-sys",
-      "version": "0.18.2",
+      "name": "gobject-sys",
+      "version": "0.22.9",
       "license_declared": "MIT",
-      "source": "https://github.com/gtk-rs/gtk3-rs",
-      "download": "https://crates.io/api/v1/crates/gtk-sys/0.18.2/download",
+      "source": "https://github.com/gtk-rs/gtk-rs-core",
+      "download": "https://crates.io/api/v1/crates/gobject-sys/0.22.9/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "8f29a1c21c59553eb7dd40e918be54dccd60c52b049b75119d5d96ce6b624414"
+        "value": "07595c9ba696bd9819cb6a8df39f08078f3dd679508fe052dd558492c2053834"
       },
       "scopes": [
         "normal"
@@ -5074,11 +4901,43 @@
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [
-        "cfg(any(target_os = \"linux\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\"))"
+        "cfg(any(target_os = \"linux\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\", target_os = \"solaris\", target_os = \"illumos\"))"
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:gtk-sys@0.18.2",
+      "id": "cargo:gobject-sys@0.22.9",
+      "notices": [
+        {
+          "source_file": "LICENSE",
+          "file": "third-party/licenses/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt",
+          "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "gtk-sys",
+      "version": "0.19.0",
+      "license_declared": "MIT",
+      "source": "https://github.com/gtk-rs/gtk3-rs",
+      "download": "https://crates.io/api/v1/crates/gtk-sys/0.19.0/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "a0e6f055c4a2ce6598b32373595b0c9985f1c7cc448afe4f09fee33fb738b488"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "platform_conditions": [
+        "cfg(any(target_os = \"linux\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\", target_os = \"solaris\", target_os = \"illumos\"))"
+      ],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:gtk-sys@0.19.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -5090,13 +4949,13 @@
     {
       "ecosystem": "cargo",
       "name": "gtk3-macros",
-      "version": "0.18.2",
+      "version": "0.19.0",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk3-rs",
-      "download": "https://crates.io/api/v1/crates/gtk3-macros/0.18.2/download",
+      "download": "https://crates.io/api/v1/crates/gtk3-macros/0.19.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "52ff3c5b21f14f0736fed6dcfc0bfb4225ebf5725f3c0209edeec181e4d73e9d"
+        "value": "5fcce21fcb0c4c4fc48bab8d4eee5aacdb361f85d234756430e6e793bd3d95cf"
       },
       "scopes": [
         "normal"
@@ -5108,7 +4967,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:gtk3-macros@0.18.2",
+      "id": "cargo:gtk3-macros@0.19.0",
       "notices": [
         {
           "source_file": "COPYRIGHT",
@@ -5125,13 +4984,13 @@
     {
       "ecosystem": "cargo",
       "name": "gtk",
-      "version": "0.18.2",
+      "version": "0.19.0",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk3-rs",
-      "download": "https://crates.io/api/v1/crates/gtk/0.18.2/download",
+      "download": "https://crates.io/api/v1/crates/gtk/0.19.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "fd56fb197bfc42bd5d2751f4f017d44ff59fbb58140c6b49f9b3b2bdab08506a"
+        "value": "a86cafafc177054a1d555a0b302044d2b5f82e1c1e23d152a7ba252dc6bfced0"
       },
       "scopes": [
         "normal"
@@ -5146,7 +5005,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:gtk@0.18.2",
+      "id": "cargo:gtk@0.19.0",
       "notices": [
         {
           "source_file": "COPYRIGHT",
@@ -5211,7 +5070,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -5245,8 +5105,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -5282,9 +5141,12 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
-      "platform_conditions": [],
+      "platform_conditions": [
+        "cfg(any(target_os = \"android\", all(target_vendor = \"apple\", not(target_os = \"macos\"))))"
+      ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
       "id": "cargo:heck@0.5.0",
@@ -5298,76 +5160,6 @@
           "source_file": "LICENSE-MIT",
           "file": "third-party/licenses/7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0.txt",
           "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "hex",
-      "version": "0.4.3",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/KokaKiwi/rust-hex",
-      "download": "https://crates.io/api/v1/crates/hex/0.4.3/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:hex@0.4.3",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08.txt",
-          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/f7bdb3426d045cd50efd4953026e3eb5a83d0199f458a075602611b9344da5b9.txt",
-          "sha256": "f7bdb3426d045cd50efd4953026e3eb5a83d0199f458a075602611b9344da5b9"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "html5ever",
-      "version": "0.39.0",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/servo/html5ever",
-      "download": "https://crates.io/api/v1/crates/html5ever/0.39.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "46a1761807faccc9a19e86944bbf40610014066306f96edcdedc2fb714bcb7b8"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:html5ever@0.39.0",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/86dd7f026f916daf7511e39951ad8ea8cf55a8db67ae64060dacf829761c18f3.txt",
-          "sha256": "86dd7f026f916daf7511e39951ad8ea8cf55a8db67ae64060dacf829761c18f3"
         }
       ]
     },
@@ -5678,80 +5470,6 @@
           "source_file": "LICENSE",
           "file": "third-party/licenses/2d01890414494742ba4a509fcec8efa40f6d8be22cbd72be7cff08d6fda4ec89.txt",
           "sha256": "2d01890414494742ba4a509fcec8efa40f6d8be22cbd72be7cff08d6fda4ec89"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "iana-time-zone-haiku",
-      "version": "0.1.2",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/strawlab/iana-time-zone",
-      "download": "https://crates.io/api/v1/crates/iana-time-zone-haiku/0.1.2/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "f31827a206f56af32e590ba56d5d2d085f558508192593743f16b2306495269f"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(target_os = \"haiku\")"
-      ],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:iana-time-zone-haiku@0.1.2",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/696759d65dfe558ff7d9f031c76db19ec5c0767470fb67c4e8d990820d1e99c9.txt",
-          "sha256": "696759d65dfe558ff7d9f031c76db19ec5c0767470fb67c4e8d990820d1e99c9"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/da28ccc6b158fc2d8cccc74e99794b1cff1d29bd7bbeb019442fcf0c04c6cad9.txt",
-          "sha256": "da28ccc6b158fc2d8cccc74e99794b1cff1d29bd7bbeb019442fcf0c04c6cad9"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "iana-time-zone",
-      "version": "0.1.65",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/strawlab/iana-time-zone",
-      "download": "https://crates.io/api/v1/crates/iana-time-zone/0.1.65/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "e31bc9ad994ba00e440a8aa5c9ef0ec67d5cb5e5cb0cc7f8b744a35b389cc470"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(unix)"
-      ],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:iana-time-zone@0.1.65",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/696759d65dfe558ff7d9f031c76db19ec5c0767470fb67c4e8d990820d1e99c9.txt",
-          "sha256": "696759d65dfe558ff7d9f031c76db19ec5c0767470fb67c4e8d990820d1e99c9"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/da28ccc6b158fc2d8cccc74e99794b1cff1d29bd7bbeb019442fcf0c04c6cad9.txt",
-          "sha256": "da28ccc6b158fc2d8cccc74e99794b1cff1d29bd7bbeb019442fcf0c04c6cad9"
         }
       ]
     },
@@ -6186,7 +5904,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
@@ -6343,13 +6062,13 @@
     {
       "ecosystem": "cargo",
       "name": "javascriptcore-rs-sys",
-      "version": "1.1.1",
+      "version": "2.1.0",
       "license_declared": "MIT",
       "source": "https://github.com/tauri-apps/javascriptcore-rs",
-      "download": "https://crates.io/api/v1/crates/javascriptcore-rs-sys/1.1.1/download",
+      "download": "https://crates.io/api/v1/crates/javascriptcore-rs-sys/2.1.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "af1be78d14ffa4b75b66df31840478fef72b51f8c2465d4ca7c194da9f7a5124"
+        "value": "a6d0ad3598dd4db3a85224e1447764b62f3762c9298892474a2cf3ccd1cd11ff"
       },
       "scopes": [
         "normal"
@@ -6361,7 +6080,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:javascriptcore-rs-sys@1.1.1",
+      "id": "cargo:javascriptcore-rs-sys@2.1.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -6373,13 +6092,13 @@
     {
       "ecosystem": "cargo",
       "name": "javascriptcore-rs",
-      "version": "1.1.2",
+      "version": "2.1.0",
       "license_declared": "MIT",
       "source": "https://github.com/tauri-apps/javascriptcore-rs",
-      "download": "https://crates.io/api/v1/crates/javascriptcore-rs/1.1.2/download",
+      "download": "https://crates.io/api/v1/crates/javascriptcore-rs/2.1.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "ca5671e9ffce8ffba57afc24070e906da7fc4b1ba66f2cabebf61bf2ea257fcc"
+        "value": "7481d6ae0ba570cd25ac36481911395bb00715859d520da3444ad77c08762baa"
       },
       "scopes": [
         "normal"
@@ -6393,420 +6112,12 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:javascriptcore-rs@1.1.2",
+      "id": "cargo:javascriptcore-rs@2.1.0",
       "notices": [
         {
           "source_file": "LICENSE",
           "file": "third-party/licenses/5444779e62a6f136892955bab2727694509b2cc1c0cd0f394d5edc7ff9203cd1.txt",
           "sha256": "5444779e62a6f136892955bab2727694509b2cc1c0cd0f394d5edc7ff9203cd1"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "jiff-core",
-      "version": "0.1.8",
-      "license_declared": "Unlicense OR MIT",
-      "source": "https://github.com/BurntSushi/jiff",
-      "download": "https://crates.io/api/v1/crates/jiff-core/0.1.8/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "e599b80292e597019b8b3e392de3f4bea2959ddfb8c7dff60e035e9e311a2c1b"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "Unlicense",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:jiff-core@0.1.8",
-      "notices": [
-        {
-          "source_file": "COPYING",
-          "file": "third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        },
-        {
-          "source_file": "UNLICENSE",
-          "file": "third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt",
-          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "jiff-core",
-      "version": "1.1.0",
-      "license_declared": "Unlicense OR MIT",
-      "source": "https://github.com/BurntSushi/jiff",
-      "download": "https://crates.io/api/v1/crates/jiff-core/1.1.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "0df46fc314b4f458aee614afcd8676ed6cb3637413aa359d47d2646cbc038b79"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "Unlicense",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:jiff-core@1.1.0",
-      "notices": [
-        {
-          "source_file": "COPYING",
-          "file": "third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        },
-        {
-          "source_file": "UNLICENSE",
-          "file": "third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt",
-          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "jiff-static",
-      "version": "0.2.46",
-      "license_declared": "Unlicense OR MIT",
-      "source": "https://github.com/BurntSushi/jiff",
-      "download": "https://crates.io/api/v1/crates/jiff-static/0.2.46/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "c7b1af7547d47354bc438d797e3854601bde8f8d185780c5ba4ab27afa54f1ba"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(any())"
-      ],
-      "license_selected": "Unlicense",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:jiff-static@0.2.46",
-      "notices": [
-        {
-          "source_file": "COPYING",
-          "file": "third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        },
-        {
-          "source_file": "UNLICENSE",
-          "file": "third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt",
-          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "jiff-static",
-      "version": "1.1.0",
-      "license_declared": "Unlicense OR MIT",
-      "source": "https://github.com/BurntSushi/jiff",
-      "download": "https://crates.io/api/v1/crates/jiff-static/1.1.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "27b729c549d3efb5855b3c80b0ee8ee1850d56330a127382fe2760965741c1f3"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(any())"
-      ],
-      "license_selected": "Unlicense",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:jiff-static@1.1.0",
-      "notices": [
-        {
-          "source_file": "COPYING",
-          "file": "third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        },
-        {
-          "source_file": "UNLICENSE",
-          "file": "third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt",
-          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "jiff-tzdb-platform",
-      "version": "0.1.3",
-      "license_declared": "Unlicense OR MIT",
-      "source": "https://github.com/BurntSushi/jiff",
-      "download": "https://crates.io/api/v1/crates/jiff-tzdb-platform/0.1.3/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "875a5a69ac2bab1a891711cf5eccbec1ce0341ea805560dcd90b7a2e925132e8"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(any(windows, target_family = \"wasm\"))"
-      ],
-      "license_selected": "Unlicense",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:jiff-tzdb-platform@0.1.3",
-      "notices": [
-        {
-          "source_file": "COPYING",
-          "file": "third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        },
-        {
-          "source_file": "UNLICENSE",
-          "file": "third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt",
-          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "jiff-tzdb-platform",
-      "version": "1.0.0",
-      "license_declared": "Unlicense OR MIT",
-      "source": "https://github.com/BurntSushi/jiff",
-      "download": "https://crates.io/api/v1/crates/jiff-tzdb-platform/1.0.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(any(windows, target_family = \"wasm\"))"
-      ],
-      "license_selected": "Unlicense",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:jiff-tzdb-platform@1.0.0",
-      "notices": [
-        {
-          "source_file": "COPYING",
-          "file": "third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        },
-        {
-          "source_file": "UNLICENSE",
-          "file": "third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt",
-          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "jiff-tzdb",
-      "version": "0.1.10",
-      "license_declared": "Unlicense OR MIT",
-      "source": "https://github.com/BurntSushi/jiff",
-      "download": "https://crates.io/api/v1/crates/jiff-tzdb/0.1.10/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "0980fca2cc272465bd60e82397607ba9f33add9e48defd77923301bbd03808f2"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "Unlicense",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:jiff-tzdb@0.1.10",
-      "notices": [
-        {
-          "source_file": "COPYING",
-          "file": "third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        },
-        {
-          "source_file": "UNLICENSE",
-          "file": "third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt",
-          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "jiff-tzdb",
-      "version": "1.0.0",
-      "license_declared": "Unlicense OR MIT",
-      "source": "https://github.com/BurntSushi/jiff",
-      "download": "https://crates.io/api/v1/crates/jiff-tzdb/1.0.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "Unlicense",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:jiff-tzdb@1.0.0",
-      "notices": [
-        {
-          "source_file": "COPYING",
-          "file": "third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        },
-        {
-          "source_file": "UNLICENSE",
-          "file": "third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt",
-          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "jiff",
-      "version": "0.2.46",
-      "license_declared": "Unlicense OR MIT",
-      "source": "https://github.com/BurntSushi/jiff",
-      "download": "https://crates.io/api/v1/crates/jiff/0.2.46/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "175dc66334db3b9ab9985bf8b61cfed50dc16d20964bb47f9e479adcae984a7f"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "Unlicense",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:jiff@0.2.46",
-      "notices": [
-        {
-          "source_file": "COPYING",
-          "file": "third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        },
-        {
-          "source_file": "UNLICENSE",
-          "file": "third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt",
-          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "jiff",
-      "version": "1.1.0",
-      "license_declared": "Unlicense OR MIT",
-      "source": "https://github.com/BurntSushi/jiff",
-      "download": "https://crates.io/api/v1/crates/jiff/1.1.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "Unlicense",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:jiff@1.1.0",
-      "notices": [
-        {
-          "source_file": "COPYING",
-          "file": "third-party/licenses/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f.txt",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f.txt",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        },
-        {
-          "source_file": "UNLICENSE",
-          "file": "third-party/licenses/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c.txt",
-          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
         }
       ]
     },
@@ -7095,10 +6406,8 @@
       "platform_conditions": [
         "cfg(all(any(target_arch = \"wasm32\", target_arch = \"wasm64\"), target_os = \"unknown\"))",
         "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
-        "cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))",
         "cfg(all(target_family = \"wasm\", any(target_os = \"unknown\", target_os = \"none\"), target_feature = \"atomics\"))",
         "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))",
-        "cfg(target_arch = \"wasm32\")",
         "cfg(target_family = \"wasm\")"
       ],
       "license_selected": "MIT",
@@ -7120,13 +6429,13 @@
     {
       "ecosystem": "cargo",
       "name": "json-patch",
-      "version": "4.2.0",
+      "version": "5.0.0",
       "license_declared": "MIT/Apache-2.0",
       "source": "https://github.com/idubrov/json-patch",
-      "download": "https://crates.io/api/v1/crates/json-patch/4.2.0/download",
+      "download": "https://crates.io/api/v1/crates/json-patch/5.0.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "7421438de105a0827e44fadd05377727847d717c80ce29a229f85fd04c427b72"
+        "value": "aa295c8f71b9bad32d060e0e145f96dcba0cc6c6171e129646140d1c96b05617"
       },
       "scopes": [
         "normal"
@@ -7138,7 +6447,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "legacy slash normalized to OR",
-      "id": "cargo:json-patch@4.2.0",
+      "id": "cargo:json-patch@5.0.0",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -7155,13 +6464,13 @@
     {
       "ecosystem": "cargo",
       "name": "jsonptr",
-      "version": "0.7.1",
+      "version": "0.8.2",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/chanced/jsonptr",
-      "download": "https://crates.io/api/v1/crates/jsonptr/0.7.1/download",
+      "download": "https://crates.io/api/v1/crates/jsonptr/0.8.2/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "a5a3cc660ba5d72bce0b3bb295bf20847ccbb40fd423f3f05b61273672e561fe"
+        "value": "72c22d99362c7aac7d77efab6b49c2181674b165d7e6e7c755b3432ded64bf51"
       },
       "scopes": [
         "normal"
@@ -7173,7 +6482,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:jsonptr@0.7.1",
+      "id": "cargo:jsonptr@0.8.2",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -7225,13 +6534,13 @@
     {
       "ecosystem": "cargo",
       "name": "libappindicator-sys",
-      "version": "0.9.0",
+      "version": "0.10.0",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "NOASSERTION",
-      "download": "https://crates.io/api/v1/crates/libappindicator-sys/0.9.0/download",
+      "download": "https://crates.io/api/v1/crates/libappindicator-sys/0.10.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "6e9ec52138abedcc58dc17a7c6c0c00a2bdb4f3427c7f63fa97fd0d859155caf"
+        "value": "0b76d3d67eb285f611b14654cd097f52eb7e83acc2b59913147f8ac695b61149"
       },
       "scopes": [
         "normal"
@@ -7243,20 +6552,20 @@
       "platform_conditions": [],
       "notice_recovery": {
         "method": "same published immutable repository commit, ancestor package scope, identical explicit license",
-        "revision": "eafd1e3682a1247f595410266091e9684021cb6f",
+        "revision": "d9cfa26a20f9f1f91869d0253acd7d5adeda9999",
         "parent_package": "libappindicator"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:libappindicator-sys@0.9.0",
+      "id": "cargo:libappindicator-sys@0.10.0",
       "notices": [
         {
-          "source_file": "published-repository-root:eafd1e3682a1247f595410266091e9684021cb6f/LICENSE-APACHE",
+          "source_file": "published-repository-root:d9cfa26a20f9f1f91869d0253acd7d5adeda9999/LICENSE-APACHE",
           "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
         },
         {
-          "source_file": "published-repository-root:eafd1e3682a1247f595410266091e9684021cb6f/LICENSE-MIT",
+          "source_file": "published-repository-root:d9cfa26a20f9f1f91869d0253acd7d5adeda9999/LICENSE-MIT",
           "file": "third-party/licenses/eb227437252b2a7a9c1fc342c93ade1f3d7ce38cc6dd754f613db07d53ceff0b.txt",
           "sha256": "eb227437252b2a7a9c1fc342c93ade1f3d7ce38cc6dd754f613db07d53ceff0b"
         }
@@ -7265,13 +6574,13 @@
     {
       "ecosystem": "cargo",
       "name": "libappindicator",
-      "version": "0.9.0",
+      "version": "0.10.0",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "NOASSERTION",
-      "download": "https://crates.io/api/v1/crates/libappindicator/0.9.0/download",
+      "download": "https://crates.io/api/v1/crates/libappindicator/0.10.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "03589b9607c868cc7ae54c0b2a22c8dc03dd41692d48f2d7df73615c6a95dc0a"
+        "value": "f57fd42f20edd22ee374ebcedda7bdecd1d5d1e76f11880d9ff2898ed2150d76"
       },
       "scopes": [
         "normal"
@@ -7285,7 +6594,7 @@
       ],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:libappindicator@0.9.0",
+      "id": "cargo:libappindicator@0.10.0",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -7315,10 +6624,10 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [
-        "aarch64-linux-android",
         "cfg(all(all(target_arch = \"aarch64\", target_endian = \"little\"), target_vendor = \"apple\", any(target_os = \"ios\", target_os = \"macos\", target_os = \"tvos\", target_os = \"visionos\", target_os = \"watchos\")))",
         "cfg(all(any(all(target_arch = \"aarch64\", target_endian = \"little\"), all(target_arch = \"arm\", target_endian = \"little\")), any(target_os = \"android\", target_os = \"linux\")))",
         "cfg(all(any(target_os = \"linux\", target_os = \"android\"), not(any(all(target_os = \"linux\", target_env = \"\"), getrandom_backend = \"custom\", getrandom_backend = \"linux_raw\", getrandom_backend = \"rdrand\", getrandom_backend = \"rndr\"))))",
@@ -7333,7 +6642,8 @@
         "cfg(any(target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"hurd\", target_os = \"illumos\", target_os = \"cygwin\", all(target_os = \"horizon\", target_arch = \"arm\")))",
         "cfg(any(target_os = \"haiku\", target_os = \"redox\", target_os = \"nto\", target_os = \"aix\"))",
         "cfg(any(target_os = \"ios\", target_os = \"visionos\", target_os = \"watchos\", target_os = \"tvos\"))",
-        "cfg(any(target_os = \"linux\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\"))",
+        "cfg(any(target_os = \"linux\", target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"netbsd\", target_os = \"openbsd\"))",
+        "cfg(any(target_os = \"linux\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\", target_os = \"solaris\", target_os = \"illumos\"))",
         "cfg(any(target_os = \"macos\", target_os = \"openbsd\", target_os = \"vita\", target_os = \"emscripten\"))",
         "cfg(any(unix, target_os = \"hermit\", target_os = \"wasi\"))",
         "cfg(any(unix, target_os = \"wasi\"))",
@@ -7415,13 +6725,13 @@
     {
       "ecosystem": "cargo",
       "name": "libloading",
-      "version": "0.7.4",
+      "version": "0.9.1",
       "license_declared": "ISC",
       "source": "https://github.com/nagisa/rust_libloading/",
-      "download": "https://crates.io/api/v1/crates/libloading/0.7.4/download",
+      "download": "https://crates.io/api/v1/crates/libloading/0.9.1/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "b67380fd3b2fbe7527a606e18729d21c6f3951633d0500574c4dc22d2d638b9f"
+        "value": "a1832accd5a4ca2795ace4d05d15c4039be15b62d3b950eff99746a990e3cc10"
       },
       "scopes": [
         "normal"
@@ -7433,7 +6743,7 @@
       "platform_conditions": [],
       "license_selected": "ISC",
       "license_normalization": "SPDX expression",
-      "id": "cargo:libloading@0.7.4",
+      "id": "cargo:libloading@0.9.1",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -7674,7 +6984,6 @@
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [
-        "cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))",
         "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))"
       ],
       "license_selected": "MIT",
@@ -7736,41 +7045,6 @@
     {
       "ecosystem": "cargo",
       "name": "markup5ever",
-      "version": "0.39.0",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/servo/html5ever",
-      "download": "https://crates.io/api/v1/crates/markup5ever/0.39.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "7122d987ec5f704ee56f6e5b41a7d93722e9aae27ae07cafa4036c4d3f9757de"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:markup5ever@0.39.0",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/86dd7f026f916daf7511e39951ad8ea8cf55a8db67ae64060dacf829761c18f3.txt",
-          "sha256": "86dd7f026f916daf7511e39951ad8ea8cf55a8db67ae64060dacf829761c18f3"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "markup5ever",
       "version": "0.40.0",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/servo/html5ever",
@@ -7819,7 +7093,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [
         "cfg(all(target_os = \"windows\", not(target_env = \"msvc\")))",
@@ -8036,13 +7311,13 @@
     {
       "ecosystem": "cargo",
       "name": "muda",
-      "version": "0.20.0",
+      "version": "0.22.2",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/tauri-apps/muda",
-      "download": "https://crates.io/api/v1/crates/muda/0.20.0/download",
+      "download": "https://crates.io/api/v1/crates/muda/0.22.2/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "cca139e57da4383727f189e43e66e84fa372347027fc996f9f1a007ec0a37996"
+        "value": "3e7609cfd65ff44fcff6158e8213370778297a978c1bc0633be63a79b8900a73"
       },
       "scopes": [
         "normal"
@@ -8056,7 +7331,7 @@
       ],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:muda@0.20.0",
+      "id": "cargo:muda@0.22.2",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -8300,41 +7575,6 @@
     },
     {
       "ecosystem": "cargo",
-      "name": "num-traits",
-      "version": "0.2.19",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/rust-num/num-traits",
-      "download": "https://crates.io/api/v1/crates/num-traits/0.2.19/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:num-traits@0.2.19",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb.txt",
-          "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
       "name": "num_enum",
       "version": "0.7.6",
       "license_declared": "BSD-3-Clause OR MIT OR Apache-2.0",
@@ -8539,6 +7779,7 @@
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [
+        "cfg(target_os = \"ios\")",
         "cfg(target_os = \"macos\")",
         "cfg(target_vendor = \"apple\")"
       ],
@@ -8577,8 +7818,7 @@
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [
-        "cfg(target_os = \"macos\")",
-        "cfg(target_vendor = \"apple\")"
+        "cfg(target_os = \"macos\")"
       ],
       "notice_recovery": {
         "method": "published .cargo_vcs_info immutable commit",
@@ -8929,6 +8169,44 @@
     },
     {
       "ecosystem": "cargo",
+      "name": "objc2-uniform-type-identifiers",
+      "version": "0.3.2",
+      "license_declared": "Zlib OR Apache-2.0 OR MIT",
+      "source": "https://github.com/madsmtm/objc2",
+      "download": "https://crates.io/api/v1/crates/objc2-uniform-type-identifiers/0.3.2/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "7902ac02859fc1f7045f8b598c63f1ae0cc7efeaa06a9bc9f3d9a3c955974fa4"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "platform_conditions": [
+        "cfg(target_os = \"macos\")",
+        "cfg(target_vendor = \"apple\")"
+      ],
+      "notice_recovery": {
+        "method": "published .cargo_vcs_info immutable commit",
+        "repository": "https://github.com/madsmtm/objc2",
+        "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+      },
+      "license_selected": "Zlib",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:objc2-uniform-type-identifiers@0.3.2",
+      "notices": [
+        {
+          "source_file": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md",
+          "file": "third-party/licenses/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
       "name": "objc2-user-notifications",
       "version": "0.3.2",
       "license_declared": "Zlib OR Apache-2.0 OR MIT",
@@ -9021,6 +8299,7 @@
       "platform_conditions": [
         "cfg(all(target_vendor = \"apple\", not(target_os = \"macos\")))",
         "cfg(any(target_os = \"ios\", target_os = \"macos\"))",
+        "cfg(target_os = \"ios\")",
         "cfg(target_os = \"macos\")",
         "cfg(target_vendor = \"apple\")"
       ],
@@ -9056,7 +8335,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [
         "cfg(target_os = \"android\")",
@@ -9185,13 +8465,13 @@
     {
       "ecosystem": "cargo",
       "name": "pango-sys",
-      "version": "0.18.0",
+      "version": "0.22.11",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk-rs-core",
-      "download": "https://crates.io/api/v1/crates/pango-sys/0.18.0/download",
+      "download": "https://crates.io/api/v1/crates/pango-sys/0.22.11/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "436737e391a843e5933d6d9aa102cb126d501e815b83601365a948a518555dc5"
+        "value": "dd6be7bdb6cde4c49703315c1818a14382ce500dce57179a8d05f1c5efe4955f"
       },
       "scopes": [
         "normal"
@@ -9203,7 +8483,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:pango-sys@0.18.0",
+      "id": "cargo:pango-sys@0.22.11",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -9215,13 +8495,13 @@
     {
       "ecosystem": "cargo",
       "name": "pango",
-      "version": "0.18.3",
+      "version": "0.22.9",
       "license_declared": "MIT",
       "source": "https://github.com/gtk-rs/gtk-rs-core",
-      "download": "https://crates.io/api/v1/crates/pango/0.18.3/download",
+      "download": "https://crates.io/api/v1/crates/pango/0.22.9/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "7ca27ec1eb0457ab26f3036ea52229edbdb74dee1edd29063f5b9b010e7ebee4"
+        "value": "0b2022dbbd82e1c42bd950a6f1df9b98c796e725dce5ec275e03cbf9772e4efa"
       },
       "scopes": [
         "normal"
@@ -9233,7 +8513,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:pango@0.18.3",
+      "id": "cargo:pango@0.22.9",
       "notices": [
         {
           "source_file": "COPYRIGHT",
@@ -9244,6 +8524,48 @@
           "source_file": "LICENSE",
           "file": "third-party/licenses/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt",
           "sha256": "8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "parking",
+      "version": "2.2.1",
+      "license_declared": "Apache-2.0 OR MIT",
+      "source": "https://github.com/smol-rs/parking",
+      "download": "https://crates.io/api/v1/crates/parking/2.2.1/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "platform_conditions": [
+        "cfg(not(target_family = \"wasm\"))"
+      ],
+      "license_selected": "Apache-2.0",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:parking@2.2.1",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        },
+        {
+          "source_file": "LICENSE-THIRD-PARTY",
+          "file": "third-party/licenses/9a6d7a3c1b8edcc706c4b6c37f8dae9a77f02c7f9051df603f975db136b55419.txt",
+          "sha256": "9a6d7a3c1b8edcc706c4b6c37f8dae9a77f02c7f9051df603f975db136b55419"
         }
       ]
     },
@@ -9375,7 +8697,7 @@
       ],
       "platform_conditions": [
         "cfg(any(target_os = \"linux\", target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\"))",
-        "cfg(any(target_os = \"linux\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\"))",
+        "cfg(any(target_os = \"linux\", target_os = \"freebsd\", target_os = \"dragonfly\", target_os = \"netbsd\", target_os = \"openbsd\", target_os = \"solaris\", target_os = \"illumos\"))",
         "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
         "cfg(target_os = \"android\")"
       ],
@@ -9392,36 +8714,6 @@
           "source_file": "LICENSE-MIT",
           "file": "third-party/licenses/b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5.txt",
           "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "phf",
-      "version": "0.13.1",
-      "license_declared": "MIT",
-      "source": "https://github.com/rust-phf/rust-phf",
-      "download": "https://crates.io/api/v1/crates/phf/0.13.1/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "c1562dc717473dbaa4c1f85a36410e03c047b2e7df7f45ee938fbef64ae7fadf"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:phf@0.13.1",
-      "notices": [
-        {
-          "source_file": "LICENSE",
-          "file": "third-party/licenses/0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38.txt",
-          "sha256": "0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38"
         }
       ]
     },
@@ -9447,36 +8739,6 @@
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
       "id": "cargo:phf@0.14.0",
-      "notices": [
-        {
-          "source_file": "LICENSE",
-          "file": "third-party/licenses/0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38.txt",
-          "sha256": "0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "phf_codegen",
-      "version": "0.13.1",
-      "license_declared": "MIT",
-      "source": "https://github.com/rust-phf/rust-phf",
-      "download": "https://crates.io/api/v1/crates/phf_codegen/0.13.1/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "49aa7f9d80421bca176ca8dbfebe668cc7a2684708594ec9f3c0db0805d5d6e1"
-      },
-      "scopes": [
-        "build"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:phf_codegen@0.13.1",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -9518,36 +8780,6 @@
     {
       "ecosystem": "cargo",
       "name": "phf_generator",
-      "version": "0.13.1",
-      "license_declared": "MIT",
-      "source": "https://github.com/rust-phf/rust-phf",
-      "download": "https://crates.io/api/v1/crates/phf_generator/0.13.1/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "135ace3a761e564ec88c03a77317a7c6b80bb7f7135ef2544dbe054243b89737"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:phf_generator@0.13.1",
-      "notices": [
-        {
-          "source_file": "LICENSE",
-          "file": "third-party/licenses/0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38.txt",
-          "sha256": "0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "phf_generator",
       "version": "0.14.0",
       "license_declared": "MIT",
       "source": "https://github.com/rust-phf/rust-phf",
@@ -9567,36 +8799,6 @@
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
       "id": "cargo:phf_generator@0.14.0",
-      "notices": [
-        {
-          "source_file": "LICENSE",
-          "file": "third-party/licenses/0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38.txt",
-          "sha256": "0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "phf_macros",
-      "version": "0.13.1",
-      "license_declared": "MIT",
-      "source": "https://github.com/rust-phf/rust-phf",
-      "download": "https://crates.io/api/v1/crates/phf_macros/0.13.1/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "812f032b54b1e759ccd5f8b6677695d5268c588701effba24601f6932f8269ef"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:phf_macros@0.13.1",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -9638,36 +8840,6 @@
     {
       "ecosystem": "cargo",
       "name": "phf_shared",
-      "version": "0.13.1",
-      "license_declared": "MIT",
-      "source": "https://github.com/rust-phf/rust-phf",
-      "download": "https://crates.io/api/v1/crates/phf_shared/0.13.1/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "e57fef6bc5981e38c2ce2d63bfa546861309f875b8a75f092d1d54ae2d64f266"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:phf_shared@0.13.1",
-      "notices": [
-        {
-          "source_file": "LICENSE",
-          "file": "third-party/licenses/0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38.txt",
-          "sha256": "0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "phf_shared",
       "version": "0.14.0",
       "license_declared": "MIT",
       "source": "https://github.com/rust-phf/rust-phf",
@@ -9692,6 +8864,40 @@
           "source_file": "LICENSE",
           "file": "third-party/licenses/0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38.txt",
           "sha256": "0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "pin-project-lite",
+      "version": "0.2.17",
+      "license_declared": "Apache-2.0 OR MIT",
+      "source": "https://github.com/taiki-e/pin-project-lite",
+      "download": "https://crates.io/api/v1/crates/pin-project-lite/0.2.17/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "security/glib-regression/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "Apache-2.0",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:pin-project-lite@0.2.17",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
+          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
     },
@@ -9749,7 +8955,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [
         "cfg(unix)"
@@ -9822,6 +9029,7 @@
       ],
       "platform_conditions": [
         "cfg(any(target_os = \"linux\", target_os = \"macos\", target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"netbsd\", target_os = \"openbsd\"))",
+        "cfg(target_os = \"ios\")",
         "cfg(target_os = \"macos\")"
       ],
       "license_selected": "MIT",
@@ -9837,80 +9045,6 @@
           "source_file": "LICENSE-MIT",
           "file": "third-party/licenses/eaf40297c75da471f7cda1f3458e8d91b4b2ec866e609527a13acfa93b638652.txt",
           "sha256": "eaf40297c75da471f7cda1f3458e8d91b4b2ec866e609527a13acfa93b638652"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "portable-atomic-util",
-      "version": "0.2.8",
-      "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://github.com/taiki-e/portable-atomic-util",
-      "download": "https://crates.io/api/v1/crates/portable-atomic-util/0.2.8/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(not(target_has_atomic = \"ptr\"))"
-      ],
-      "license_selected": "Apache-2.0",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:portable-atomic-util@0.2.8",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
-          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "portable-atomic",
-      "version": "1.15.0",
-      "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://github.com/taiki-e/portable-atomic",
-      "download": "https://crates.io/api/v1/crates/portable-atomic/1.15.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(not(target_has_atomic = \"ptr\"))"
-      ],
-      "license_selected": "Apache-2.0",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:portable-atomic@1.15.0",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
-          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
     },
@@ -10012,41 +9146,6 @@
     {
       "ecosystem": "cargo",
       "name": "proc-macro-crate",
-      "version": "1.3.1",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/bkchr/proc-macro-crate",
-      "download": "https://crates.io/api/v1/crates/proc-macro-crate/1.3.1/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "7f4c021e1093a56626774e81216a4ce732a735e5bad4868a03f3ed65ca0c3919"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:proc-macro-crate@1.3.1",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb.txt",
-          "sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "proc-macro-crate",
       "version": "2.0.2",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/bkchr/proc-macro-crate",
@@ -10059,8 +9158,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -10129,8 +9227,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -10164,8 +9261,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -10200,7 +9296,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -10412,7 +9509,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -10941,13 +10039,13 @@
     {
       "ecosystem": "cargo",
       "name": "rfd",
-      "version": "0.17.2",
+      "version": "0.18.0",
       "license_declared": "MIT",
       "source": "https://github.com/PolyMeilex/rfd",
-      "download": "https://crates.io/api/v1/crates/rfd/0.17.2/download",
+      "download": "https://crates.io/api/v1/crates/rfd/0.18.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "20dafead71c16a34e1ff357ddefc8afc11e7d51d6d2b9fbd07eaa48e3e540220"
+        "value": "c4b9d4857b10297ffb0f64cae711e983a7aeaee561848d56d429d3858bd8ed93"
       },
       "scopes": [
         "normal"
@@ -10961,7 +10059,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:rfd@0.17.2",
+      "id": "cargo:rfd@0.18.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -11634,36 +10732,6 @@
     {
       "ecosystem": "cargo",
       "name": "schemars",
-      "version": "0.9.0",
-      "license_declared": "MIT",
-      "source": "https://github.com/GREsau/schemars",
-      "download": "https://crates.io/api/v1/crates/schemars/0.9.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "4cd191f9397d57d581cddd31014772520aa448f65ef991055d7f61582c65165f"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:schemars@0.9.0",
-      "notices": [
-        {
-          "source_file": "LICENSE",
-          "file": "third-party/licenses/1954992a2b32e8a2af24a4c11b726902e344c1934b947a77f04d404908f8db30.txt",
-          "sha256": "1954992a2b32e8a2af24a4c11b726902e344c1934b947a77f04d404908f8db30"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "schemars",
       "version": "1.2.3",
       "license_declared": "MIT",
       "source": "https://github.com/GREsau/schemars",
@@ -11864,44 +10932,6 @@
     {
       "ecosystem": "cargo",
       "name": "selectors",
-      "version": "0.38.0",
-      "license_declared": "MPL-2.0",
-      "source": "https://github.com/servo/stylo",
-      "download": "https://crates.io/api/v1/crates/selectors/0.38.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "8adfa1c298912827b8a28b223b3b874357397ae706e6190acd9bf28cee99114d"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "notice_recovery": {
-        "method": "explicit original source license header plus canonical SPDX terms; not an upstream license-file claim"
-      },
-      "license_selected": "MPL-2.0",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:selectors@0.38.0",
-      "notices": [
-        {
-          "source_file": "https://spdx.org/licenses/MPL-2.0.html#canonical-terms",
-          "file": "third-party/licenses/66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172.txt",
-          "sha256": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172"
-        },
-        {
-          "source_file": "lib.rs#original-MPL-Exhibit-A",
-          "file": "third-party/licenses/7523df2468fda84e4df377ee0cfd844a83742f39e0425e7c7819a82e3e25f840.txt",
-          "sha256": "7523df2468fda84e4df377ee0cfd844a83742f39e0425e7c7819a82e3e25f840"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "selectors",
       "version": "0.41.0",
       "license_declared": "MPL-2.0",
       "source": "https://github.com/servo/stylo",
@@ -12010,6 +11040,40 @@
     {
       "ecosystem": "cargo",
       "name": "serde",
+      "version": "1.0.229",
+      "license_declared": "MIT OR Apache-2.0",
+      "source": "https://github.com/serde-rs/serde",
+      "download": "https://crates.io/api/v1/crates/serde/1.0.229/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "security/glib-regression/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:serde@1.0.229",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "serde",
       "version": "1.0.230",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/serde-rs/serde",
@@ -12048,6 +11112,40 @@
     {
       "ecosystem": "cargo",
       "name": "serde_core",
+      "version": "1.0.229",
+      "license_declared": "MIT OR Apache-2.0",
+      "source": "https://github.com/serde-rs/serde",
+      "download": "https://crates.io/api/v1/crates/serde_core/1.0.229/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "security/glib-regression/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:serde_core@1.0.229",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "serde_core",
       "version": "1.0.230",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/serde-rs/serde",
@@ -12067,6 +11165,42 @@
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
       "id": "cargo:serde_core@1.0.230",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "serde_derive",
+      "version": "1.0.229",
+      "license_declared": "MIT OR Apache-2.0",
+      "source": "https://github.com/serde-rs/serde",
+      "download": "https://crates.io/api/v1/crates/serde_derive/1.0.229/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "security/glib-regression/Cargo.toml"
+      ],
+      "platform_conditions": [
+        "cfg(any())"
+      ],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:serde_derive@1.0.229",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -12274,8 +11408,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -12472,41 +11605,6 @@
     {
       "ecosystem": "cargo",
       "name": "servo_arc",
-      "version": "0.4.3",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/servo/stylo",
-      "download": "https://crates.io/api/v1/crates/servo_arc/0.4.3/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "170fb83ab34de17dc69aa7c67482b22218ddb85da56546f9bd6b929e32a05930"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:servo_arc@0.4.3",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "servo_arc",
       "version": "0.5.0",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/servo/stylo",
@@ -12542,43 +11640,6 @@
     {
       "ecosystem": "cargo",
       "name": "sha2",
-      "version": "0.10.9",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/RustCrypto/hashes",
-      "download": "https://crates.io/api/v1/crates/sha2/0.10.9/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(target_os = \"android\")"
-      ],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:sha2@0.10.9",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5.txt",
-          "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/b4eb00df6e2a4d22518fcaa6a2b4646f249b3a3c9814509b22bd2091f1392ff1.txt",
-          "sha256": "b4eb00df6e2a4d22518fcaa6a2b4646f249b3a3c9814509b22bd2091f1392ff1"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "sha2",
       "version": "0.11.1",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/RustCrypto/hashes",
@@ -12594,7 +11655,9 @@
         "Cargo.toml",
         "apps/desktop/src-tauri/Cargo.toml"
       ],
-      "platform_conditions": [],
+      "platform_conditions": [
+        "cfg(target_os = \"android\")"
+      ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
       "id": "cargo:sha2@0.11.1",
@@ -12839,7 +11902,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -12850,6 +11914,40 @@
           "source_file": "LICENSE",
           "file": "third-party/licenses/8ce0830173fdac609dfb4ea603fdc002c2f4af0dc9b1a005653f5da9cf534b18.txt",
           "sha256": "8ce0830173fdac609dfb4ea603fdc002c2f4af0dc9b1a005653f5da9cf534b18"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "smallvec",
+      "version": "1.16.5",
+      "license_declared": "MIT OR Apache-2.0",
+      "source": "https://github.com/servo/rust-smallvec",
+      "download": "https://crates.io/api/v1/crates/smallvec/1.16.5/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "149309498a5f7334b12ddae0cad8aba81ce785fe91755068867e017cf98fee46"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "security/glib-regression/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:smallvec@1.16.5",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/0b28172679e0009b655da42797c03fd163a3379d5cfa67ba1f1655e974a2a1a9.txt",
+          "sha256": "0b28172679e0009b655da42797c03fd163a3379d5cfa67ba1f1655e974a2a1a9"
         }
       ]
     },
@@ -12928,51 +12026,14 @@
     },
     {
       "ecosystem": "cargo",
-      "name": "softbuffer",
-      "version": "0.4.8",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/rust-windowing/softbuffer",
-      "download": "https://crates.io/api/v1/crates/softbuffer/0.4.8/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "aac18da81ebbf05109ab275b157c22a653bb3c12cf884450179942f81bcbf6c3"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [
-        "cfg(windows)"
-      ],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:softbuffer@0.4.8",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4.txt",
-          "sha256": "a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/0463bfa47d6d763d8c824333efb0e6d6df3946c13c3b077c78ed9f23ca50d0f2.txt",
-          "sha256": "0463bfa47d6d763d8c824333efb0e6d6df3946c13c3b077c78ed9f23ca50d0f2"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
       "name": "soup3-sys",
-      "version": "0.5.0",
+      "version": "0.9.0",
       "license_declared": "MIT",
       "source": "https://gitlab.gnome.org/World/Rust/soup3-rs",
-      "download": "https://crates.io/api/v1/crates/soup3-sys/0.5.0/download",
+      "download": "https://crates.io/api/v1/crates/soup3-sys/0.9.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "7ebe8950a680a12f24f15ebe1bf70db7af98ad242d9db43596ad3108aab86c27"
+        "value": "79d5d25225bb06f83b78ff8cc35973b56d45fcdd21af6ed6d2bbd67f5a6f9bea"
       },
       "scopes": [
         "normal"
@@ -12984,7 +12045,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:soup3-sys@0.5.0",
+      "id": "cargo:soup3-sys@0.9.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -12996,13 +12057,13 @@
     {
       "ecosystem": "cargo",
       "name": "soup3",
-      "version": "0.5.0",
+      "version": "0.9.0",
       "license_declared": "MIT",
       "source": "https://gitlab.gnome.org/World/Rust/soup3-rs",
-      "download": "https://crates.io/api/v1/crates/soup3/0.5.0/download",
+      "download": "https://crates.io/api/v1/crates/soup3/0.9.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "471f924a40f31251afc77450e781cb26d55c0b650842efafc9c6cbd2f7cc4f9f"
+        "value": "92d38b59ff6d302538efd337e15d04d61c5b909ec223c60ae4061d74605a962a"
       },
       "scopes": [
         "normal"
@@ -13016,7 +12077,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:soup3@0.5.0",
+      "id": "cargo:soup3@0.9.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -13177,41 +12238,6 @@
     },
     {
       "ecosystem": "cargo",
-      "name": "string_cache",
-      "version": "0.9.0",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/servo/string-cache",
-      "download": "https://crates.io/api/v1/crates/string_cache/0.9.0/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "a18596f8c785a729f2819c0f6a7eae6ebeebdfffbfe4214ae6b087f690e31901"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:string_cache@0.9.0",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/62065228e42caebca7e7d7db1204cbb867033de5982ca4009928915e4095f3a3.txt",
-          "sha256": "62065228e42caebca7e7d7db1204cbb867033de5982ca4009928915e4095f3a3"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
       "name": "string_cache_codegen",
       "version": "0.11.2",
       "license_declared": "MIT OR Apache-2.0",
@@ -13232,41 +12258,6 @@
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
       "id": "cargo:string_cache_codegen@0.11.2",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/62065228e42caebca7e7d7db1204cbb867033de5982ca4009928915e4095f3a3.txt",
-          "sha256": "62065228e42caebca7e7d7db1204cbb867033de5982ca4009928915e4095f3a3"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "string_cache_codegen",
-      "version": "0.6.1",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/servo/string-cache",
-      "download": "https://crates.io/api/v1/crates/string_cache_codegen/0.6.1/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "585635e46db231059f76c5849798146164652513eb9e8ab2685939dd90f29b69"
-      },
-      "scopes": [
-        "build"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:string_cache_codegen@0.6.1",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -13393,8 +12384,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -13429,7 +12419,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -13464,7 +12455,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -13558,13 +12550,82 @@
         "build"
       ],
       "origins": [
+        "security/glib-regression/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:system-deps@6.2.2",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "system-deps",
+      "version": "7.0.8",
+      "license_declared": "MIT OR Apache-2.0",
+      "source": "https://github.com/gdesmott/system-deps",
+      "download": "https://crates.io/api/v1/crates/system-deps/7.0.8/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "396a35feb67335377e0251fcbc1092fc85c484bd4e3a7a54319399da127796e7"
+      },
+      "scopes": [
+        "build"
+      ],
+      "origins": [
         "Cargo.toml",
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:system-deps@6.2.2",
+      "id": "cargo:system-deps@7.0.8",
+      "notices": [
+        {
+          "source_file": "LICENSE-APACHE",
+          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "source_file": "LICENSE-MIT",
+          "file": "third-party/licenses/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "system-deps",
+      "version": "9.0.1",
+      "license_declared": "MIT OR Apache-2.0",
+      "source": "https://github.com/gdesmott/system-deps",
+      "download": "https://crates.io/api/v1/crates/system-deps/9.0.1/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "db551ad38aac61d5e0343e0eeeb0163be3115c4e23b6a025959570ee0c03c67d"
+      },
+      "scopes": [
+        "build"
+      ],
+      "origins": [
+        "Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "MIT",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:system-deps@9.0.1",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -13623,13 +12684,13 @@
     {
       "ecosystem": "cargo",
       "name": "tao",
-      "version": "0.37.3",
+      "version": "0.38.0",
       "license_declared": "Apache-2.0",
       "source": "https://github.com/tauri-apps/tao",
-      "download": "https://crates.io/api/v1/crates/tao/0.37.3/download",
+      "download": "https://crates.io/api/v1/crates/tao/0.38.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "02ca9c0ce2a2fd70dc4ef4449ca5e8d30e6fa0db111cd8008594602a06a68371"
+        "value": "018765afffb658648fbdfa825af8f117ceee0499296811802d8359663932e7b7"
       },
       "scopes": [
         "normal"
@@ -13641,7 +12702,7 @@
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tao@0.37.3",
+      "id": "cargo:tao@0.38.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -13670,8 +12731,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "Apache-2.0 WITH LLVM-exception",
@@ -13687,14 +12747,44 @@
     },
     {
       "ecosystem": "cargo",
-      "name": "tauri-build",
-      "version": "2.7.4",
-      "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://github.com/tauri-apps/tauri",
-      "download": "https://crates.io/api/v1/crates/tauri-build/2.7.4/download",
+      "name": "target-lexicon",
+      "version": "0.13.5",
+      "license_declared": "Apache-2.0 WITH LLVM-exception",
+      "source": "https://github.com/bytecodealliance/target-lexicon",
+      "download": "https://crates.io/api/v1/crates/target-lexicon/0.13.5/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "adddb0e648752aaac5da9c3c3c6a68e1e87cab55e3b757b18a9441ef8c3ac614"
+        "value": "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
+      },
+      "scopes": [
+        "normal"
+      ],
+      "origins": [
+        "Cargo.toml",
+        "apps/desktop/src-tauri/Cargo.toml"
+      ],
+      "platform_conditions": [],
+      "license_selected": "Apache-2.0 WITH LLVM-exception",
+      "license_normalization": "SPDX expression",
+      "id": "cargo:target-lexicon@0.13.5",
+      "notices": [
+        {
+          "source_file": "LICENSE",
+          "file": "third-party/licenses/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+          "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+        }
+      ]
+    },
+    {
+      "ecosystem": "cargo",
+      "name": "tauri-build",
+      "version": "2.8.1",
+      "license_declared": "Apache-2.0 OR MIT",
+      "source": "https://github.com/tauri-apps/tauri",
+      "download": "https://crates.io/api/v1/crates/tauri-build/2.8.1/download",
+      "checksum": {
+        "algorithm": "SHA256",
+        "value": "a797d51e2e7e59c3679aa4b32019ce5c6c21769eaf05846364d41024c76ab9c1"
       },
       "scopes": [
         "build"
@@ -13703,10 +12793,12 @@
         "Cargo.toml",
         "apps/desktop/src-tauri/Cargo.toml"
       ],
-      "platform_conditions": [],
+      "platform_conditions": [
+        "cfg(false)"
+      ],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tauri-build@2.7.4",
+      "id": "cargo:tauri-build@2.8.1",
       "notices": [
         {
           "source_file": "LICENSE-APACHE-2.0",
@@ -13723,13 +12815,13 @@
     {
       "ecosystem": "cargo",
       "name": "tauri-codegen",
-      "version": "2.7.6",
+      "version": "2.8.1",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/tauri-apps/tauri",
-      "download": "https://crates.io/api/v1/crates/tauri-codegen/2.7.6/download",
+      "download": "https://crates.io/api/v1/crates/tauri-codegen/2.8.1/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "c5dc6caab4da5646f57648f39b794bae118f0dd4a4305eeb8c892966171f4852"
+        "value": "9c8908ff0e39e23bcec88b9a4690378b1065b33e087d2fbf1d36c2401afab899"
       },
       "scopes": [
         "normal"
@@ -13741,7 +12833,7 @@
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tauri-codegen@2.7.6",
+      "id": "cargo:tauri-codegen@2.8.1",
       "notices": [
         {
           "source_file": "LICENSE-APACHE-2.0",
@@ -13758,13 +12850,13 @@
     {
       "ecosystem": "cargo",
       "name": "tauri-macros",
-      "version": "2.7.6",
+      "version": "2.8.1",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/tauri-apps/tauri",
-      "download": "https://crates.io/api/v1/crates/tauri-macros/2.7.6/download",
+      "download": "https://crates.io/api/v1/crates/tauri-macros/2.8.1/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "2831c5da8603a96b1efc0b650c2cb6decc69b6cda257d815fe70c7f5be53818e"
+        "value": "87e5d52e34fceb07fedb6588d448922ac8111027bb505da6af848956e15e1872"
       },
       "scopes": [
         "normal"
@@ -13776,7 +12868,7 @@
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tauri-macros@2.7.6",
+      "id": "cargo:tauri-macros@2.8.1",
       "notices": [
         {
           "source_file": "LICENSE-APACHE-2.0",
@@ -13793,13 +12885,13 @@
     {
       "ecosystem": "cargo",
       "name": "tauri-plugin-dialog",
-      "version": "2.8.4",
+      "version": "2.9.0",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/tauri-apps/plugins-workspace",
-      "download": "https://crates.io/api/v1/crates/tauri-plugin-dialog/2.8.4/download",
+      "download": "https://crates.io/api/v1/crates/tauri-plugin-dialog/2.9.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "ce0fb9c2b6d34a9720627ed930ebc8af26f61e648695aecaeb03d5c33c5896f5"
+        "value": "96f4dcf1a6c6009f4a58928e8a523b95465e982d12c58db054a1ea7c6c8e1a0f"
       },
       "scopes": [
         "normal"
@@ -13811,7 +12903,7 @@
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tauri-plugin-dialog@2.8.4",
+      "id": "cargo:tauri-plugin-dialog@2.9.0",
       "notices": [
         {
           "source_file": "LICENSE.spdx",
@@ -13833,13 +12925,13 @@
     {
       "ecosystem": "cargo",
       "name": "tauri-plugin-fs",
-      "version": "2.7.1",
+      "version": "2.8.0",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/tauri-apps/plugins-workspace",
-      "download": "https://crates.io/api/v1/crates/tauri-plugin-fs/2.7.1/download",
+      "download": "https://crates.io/api/v1/crates/tauri-plugin-fs/2.8.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "5d58eb1d4984e535f47a642ffec09a2da6f5c18a12b5902d12126cb7626d628b"
+        "value": "4a1649dc7e9429b2f32164fb6614abff8bc10ed8802fa186cef72df4276eed20"
       },
       "scopes": [
         "normal"
@@ -13851,7 +12943,7 @@
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tauri-plugin-fs@2.7.1",
+      "id": "cargo:tauri-plugin-fs@2.8.0",
       "notices": [
         {
           "source_file": "LICENSE.spdx",
@@ -13873,13 +12965,13 @@
     {
       "ecosystem": "cargo",
       "name": "tauri-plugin",
-      "version": "2.7.4",
+      "version": "2.8.1",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/tauri-apps/tauri",
-      "download": "https://crates.io/api/v1/crates/tauri-plugin/2.7.4/download",
+      "download": "https://crates.io/api/v1/crates/tauri-plugin/2.8.1/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "6c18076d9b04211cb4899387aab97497e8edd0d02cd21710623afcdde27145d1"
+        "value": "c458aa06455c8fe2a142e696b736e329ea8c79c4a9663a8f828aa379c9e323ff"
       },
       "scopes": [
         "build"
@@ -13892,24 +12984,24 @@
       "notice_recovery": {
         "method": "published .cargo_vcs_info immutable commit",
         "repository": "https://github.com/tauri-apps/tauri",
-        "revision": "9319e539f34237035cb4693bed9246660bc0a926"
+        "revision": "e8a798648533627cda58889c09ec970a47e56dc8"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tauri-plugin@2.7.4",
+      "id": "cargo:tauri-plugin@2.8.1",
       "notices": [
         {
-          "source_file": "https://raw.githubusercontent.com/tauri-apps/tauri/9319e539f34237035cb4693bed9246660bc0a926/LICENSE-APACHE-2.0",
+          "source_file": "https://raw.githubusercontent.com/tauri-apps/tauri/e8a798648533627cda58889c09ec970a47e56dc8/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "https://raw.githubusercontent.com/tauri-apps/tauri/9319e539f34237035cb4693bed9246660bc0a926/LICENSE-MIT",
+          "source_file": "https://raw.githubusercontent.com/tauri-apps/tauri/e8a798648533627cda58889c09ec970a47e56dc8/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         },
         {
-          "source_file": "https://raw.githubusercontent.com/tauri-apps/tauri/9319e539f34237035cb4693bed9246660bc0a926/LICENSE.spdx",
+          "source_file": "https://raw.githubusercontent.com/tauri-apps/tauri/e8a798648533627cda58889c09ec970a47e56dc8/LICENSE.spdx",
           "file": "third-party/licenses/5e834fe9788c524210deda859c46a550ffa5aa0cba9ea0572f0d81120e97c008.txt",
           "sha256": "5e834fe9788c524210deda859c46a550ffa5aa0cba9ea0572f0d81120e97c008"
         }
@@ -13918,13 +13010,13 @@
     {
       "ecosystem": "cargo",
       "name": "tauri-runtime-wry",
-      "version": "2.12.5",
+      "version": "2.14.0",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/tauri-apps/tauri",
-      "download": "https://crates.io/api/v1/crates/tauri-runtime-wry/2.12.5/download",
+      "download": "https://crates.io/api/v1/crates/tauri-runtime-wry/2.14.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "b8c14a025255cc9816d401635035075b09b6cc9973b7b8fd7b8fcb8753f30f92"
+        "value": "cb55eb3c9eb37c2da7a83e79444c96776cada9fb05e2bd800a17b65f11daf118"
       },
       "scopes": [
         "normal"
@@ -13936,7 +13028,7 @@
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tauri-runtime-wry@2.12.5",
+      "id": "cargo:tauri-runtime-wry@2.14.0",
       "notices": [
         {
           "source_file": "LICENSE-APACHE-2.0",
@@ -13953,13 +13045,13 @@
     {
       "ecosystem": "cargo",
       "name": "tauri-runtime",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/tauri-apps/tauri",
-      "download": "https://crates.io/api/v1/crates/tauri-runtime/2.12.4/download",
+      "download": "https://crates.io/api/v1/crates/tauri-runtime/2.13.1/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "60c2b14bd5265b63993cdc34ad526fb836e0fd0cf64a4634a895db0784844d5e"
+        "value": "3b97aa45bcc3530bd699cd8d329fa113fdfb98d24742cf035a54da269d7423e3"
       },
       "scopes": [
         "normal"
@@ -13971,7 +13063,7 @@
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tauri-runtime@2.12.4",
+      "id": "cargo:tauri-runtime@2.13.1",
       "notices": [
         {
           "source_file": "LICENSE-APACHE-2.0",
@@ -13988,13 +13080,13 @@
     {
       "ecosystem": "cargo",
       "name": "tauri-utils",
-      "version": "2.10.4",
+      "version": "2.11.1",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/tauri-apps/tauri",
-      "download": "https://crates.io/api/v1/crates/tauri-utils/2.10.4/download",
+      "download": "https://crates.io/api/v1/crates/tauri-utils/2.11.1/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "28d1d33d4453c5df0bf1672dbc7ada69d8ed74f56a4316d964a4aa73d4ecd3ad"
+        "value": "08abe4436b8c4f1e616aa25f54e226bb51342fe490472cdf65465c814ab62015"
       },
       "scopes": [
         "build",
@@ -14007,7 +13099,7 @@
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tauri-utils@2.10.4",
+      "id": "cargo:tauri-utils@2.11.1",
       "notices": [
         {
           "source_file": "LICENSE-APACHE-2.0",
@@ -14054,13 +13146,13 @@
     {
       "ecosystem": "cargo",
       "name": "tauri",
-      "version": "2.12.5",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/tauri-apps/tauri",
-      "download": "https://crates.io/api/v1/crates/tauri/2.12.5/download",
+      "download": "https://crates.io/api/v1/crates/tauri/2.13.1/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "5fb0244332cfb9cee7e2a568bf5da29a36ed8fdbd717f6f47a66b6b7b358c072"
+        "value": "f32140a0823ba467697848cbe41f0b5dd1f90daf82bcef4ac35f37c59ad220cf"
       },
       "scopes": [
         "normal"
@@ -14074,7 +13166,7 @@
       ],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tauri@2.12.5",
+      "id": "cargo:tauri@2.13.1",
       "notices": [
         {
           "source_file": "LICENSE-APACHE-2.0",
@@ -14175,7 +13267,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -14245,7 +13338,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -14388,9 +13482,7 @@
         "Cargo.toml",
         "apps/desktop/src-tauri/Cargo.toml"
       ],
-      "platform_conditions": [
-        "cfg(target_os = \"macos\")"
-      ],
+      "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
       "id": "cargo:time@0.3.55",
@@ -14654,8 +13746,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -14725,8 +13816,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -14783,41 +13873,6 @@
     {
       "ecosystem": "cargo",
       "name": "toml_edit",
-      "version": "0.19.15",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/toml-rs/toml",
-      "download": "https://crates.io/api/v1/crates/toml_edit/0.19.15/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "1b5bb770da30e5cbfde35a2d7b9b8a2c4b8ef89548a7a6aeab5c9a576e3e7421"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:toml_edit@0.19.15",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08.txt",
-          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6.txt",
-          "sha256": "6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "toml_edit",
       "version": "0.20.2",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/toml-rs/toml",
@@ -14830,8 +13885,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -15179,13 +14233,13 @@
     {
       "ecosystem": "cargo",
       "name": "tray-icon",
-      "version": "0.25.1",
+      "version": "0.27.0",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/tauri-apps/tray-icon",
-      "download": "https://crates.io/api/v1/crates/tray-icon/0.25.1/download",
+      "download": "https://crates.io/api/v1/crates/tray-icon/0.27.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "b2b9c52859a94554803ccd4a24b98f74148ebc73b90676d783f3490b1bff9d72"
+        "value": "19886363e700addca09f3787a1394eda88a80c89b9305f96effb9ea5ce09146d"
       },
       "scopes": [
         "normal"
@@ -15199,7 +14253,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:tray-icon@0.25.1",
+      "id": "cargo:tray-icon@0.27.0",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -15534,7 +14588,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "(MIT AND Unicode-3.0)",
@@ -15899,7 +14954,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -15929,7 +14985,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -16185,7 +15242,7 @@
       ],
       "platform_conditions": [
         "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
-        "cfg(target_arch = \"wasm32\")"
+        "cfg(target_family = \"wasm\")"
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
@@ -16329,10 +15386,8 @@
       "platform_conditions": [
         "cfg(all(any(target_arch = \"wasm32\", target_arch = \"wasm64\"), target_os = \"unknown\"))",
         "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
-        "cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))",
         "cfg(all(target_family = \"wasm\", any(target_os = \"unknown\", target_os = \"none\")))",
         "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))",
-        "cfg(target_arch = \"wasm32\")",
         "cfg(target_family = \"wasm\")"
       ],
       "license_selected": "MIT",
@@ -16408,7 +15463,6 @@
       ],
       "platform_conditions": [
         "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
-        "cfg(target_arch = \"wasm32\")",
         "cfg(target_family = \"wasm\")"
       ],
       "license_selected": "MIT",
@@ -16467,41 +15521,6 @@
     {
       "ecosystem": "cargo",
       "name": "web_atoms",
-      "version": "0.2.6",
-      "license_declared": "MIT OR Apache-2.0",
-      "source": "https://github.com/servo/html5ever",
-      "download": "https://crates.io/api/v1/crates/web_atoms/0.2.6/download",
-      "checksum": {
-        "algorithm": "SHA256",
-        "value": "ba8b815c1b593dc0baf78dd0f4fc8fdb2de53198fb1163738093e9a311c33fb3"
-      },
-      "scopes": [
-        "normal"
-      ],
-      "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
-      ],
-      "platform_conditions": [],
-      "license_selected": "MIT",
-      "license_normalization": "SPDX expression",
-      "id": "cargo:web_atoms@0.2.6",
-      "notices": [
-        {
-          "source_file": "LICENSE-APACHE",
-          "file": "third-party/licenses/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "source_file": "LICENSE-MIT",
-          "file": "third-party/licenses/86dd7f026f916daf7511e39951ad8ea8cf55a8db67ae64060dacf829761c18f3.txt",
-          "sha256": "86dd7f026f916daf7511e39951ad8ea8cf55a8db67ae64060dacf829761c18f3"
-        }
-      ]
-    },
-    {
-      "ecosystem": "cargo",
-      "name": "web_atoms",
       "version": "0.3.0",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/servo/html5ever",
@@ -16537,13 +15556,13 @@
     {
       "ecosystem": "cargo",
       "name": "webkit2gtk-sys",
-      "version": "2.0.2",
+      "version": "3.1.0",
       "license_declared": "MIT",
       "source": "https://github.com/tauri-apps/webkit2gtk-rs",
-      "download": "https://crates.io/api/v1/crates/webkit2gtk-sys/2.0.2/download",
+      "download": "https://crates.io/api/v1/crates/webkit2gtk-sys/3.1.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "916a5f65c2ef0dfe12fff695960a2ec3d4565359fdbb2e9943c974e06c734ea5"
+        "value": "99707dd86d56ab2cc7a35b083220067d28f293194f349df3afc92427f230a95b"
       },
       "scopes": [
         "normal"
@@ -16557,7 +15576,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:webkit2gtk-sys@2.0.2",
+      "id": "cargo:webkit2gtk-sys@3.1.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -16569,13 +15588,13 @@
     {
       "ecosystem": "cargo",
       "name": "webkit2gtk",
-      "version": "2.0.2",
+      "version": "3.1.0",
       "license_declared": "MIT",
       "source": "https://github.com/tauri-apps/webkit2gtk-rs",
-      "download": "https://crates.io/api/v1/crates/webkit2gtk/2.0.2/download",
+      "download": "https://crates.io/api/v1/crates/webkit2gtk/3.1.0/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "a1027150013530fb2eaf806408df88461ae4815a45c541c8975e61d6f2fc4793"
+        "value": "96c626604de3cf25b809e97bdb771509428fbfa6f0b9ed45ef2e8eacedeee3c8"
       },
       "scopes": [
         "normal"
@@ -16589,7 +15608,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:webkit2gtk@2.0.2",
+      "id": "cargo:webkit2gtk@3.1.0",
       "notices": [
         {
           "source_file": "LICENSE",
@@ -16754,7 +15773,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [
         "i686-pc-windows-gnu"
@@ -16837,7 +15857,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [
         "x86_64-pc-windows-gnu"
@@ -16878,7 +15899,8 @@
       ],
       "origins": [
         "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "apps/desktop/src-tauri/Cargo.toml",
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [
         "cfg(windows)"
@@ -17317,8 +16339,7 @@
         "apps/desktop/src-tauri/Cargo.toml"
       ],
       "platform_conditions": [
-        "cfg(all(all(target_arch = \"aarch64\", target_endian = \"little\"), target_os = \"windows\"))",
-        "cfg(windows)"
+        "cfg(all(all(target_arch = \"aarch64\", target_endian = \"little\"), target_os = \"windows\"))"
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
@@ -18131,8 +17152,7 @@
         "normal"
       ],
       "origins": [
-        "Cargo.toml",
-        "apps/desktop/src-tauri/Cargo.toml"
+        "security/glib-regression/Cargo.toml"
       ],
       "platform_conditions": [],
       "license_selected": "MIT",
@@ -18281,13 +17301,13 @@
     {
       "ecosystem": "cargo",
       "name": "wry",
-      "version": "0.57.4",
+      "version": "0.58.2",
       "license_declared": "Apache-2.0 OR MIT",
       "source": "https://github.com/tauri-apps/wry",
-      "download": "https://crates.io/api/v1/crates/wry/0.57.4/download",
+      "download": "https://crates.io/api/v1/crates/wry/0.58.2/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "2c7bdc0b007462dd8a6cdb598e131e6899efa7eec16afdab4ee94b33f344c705"
+        "value": "a9fadb3ce0a4ec6f7acddf364af8bbf14f5a1e532e5d5eed3b8141cdd3b3a774"
       },
       "scopes": [
         "normal"
@@ -18299,7 +17319,7 @@
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "cargo:wry@0.57.4",
+      "id": "cargo:wry@0.58.2",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -20037,11 +19057,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/api",
-      "version": "2.12.4",
+      "version": "2.13.0",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/api/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/api/-/api-2.12.4.tgz",
-      "integrity": "sha512-pVmfis+4zT8H0Qhp3xPZx9Ju7kpzvA6rr/PSJPyuwfvucTQ8sVt61NYU9KMkK703UFlYadFmjKA4HhybOtN0gg==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/api/v/2.13.0",
+      "download": "https://registry.npmjs.org/@tauri-apps/api/-/api-2.13.0.tgz",
+      "integrity": "sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA==",
       "scopes": [
         "normal"
       ],
@@ -20051,7 +19071,7 @@
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/api@2.12.4",
+      "id": "npm:@tauri-apps/api@2.13.0",
       "notices": [
         {
           "source_file": "LICENSE-APACHE-2.0",
@@ -20062,22 +19082,17 @@
           "source_file": "LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
-        },
-        {
-          "source_file": "LICENSE.spdx",
-          "file": "third-party/licenses/5e834fe9788c524210deda859c46a550ffa5aa0cba9ea0572f0d81120e97c008.txt",
-          "sha256": "5e834fe9788c524210deda859c46a550ffa5aa0cba9ea0572f0d81120e97c008"
         }
       ]
     },
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli-darwin-arm64",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli-darwin-arm64/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli-darwin-arm64/-/cli-darwin-arm64-2.12.4.tgz",
-      "integrity": "sha512-OxqKSckIkoJ6vX2AjifIJpTasFC0Hbdoo7gEiCmAjauABO3U8m2MRsLWe+QTiBwDx1mIrvgA+rvI7tvDnbnHVg==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli-darwin-arm64/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli-darwin-arm64/-/cli-darwin-arm64-2.13.1.tgz",
+      "integrity": "sha512-tO1ccskWjKL93g2o4Qw6NxWQ8zV9EnVMzhjmGQ5neW/H7++sZxYIac3ZhHEVyMtxTrmWZVh+oH+m1xYFDrY7sg==",
       "scopes": [
         "dev",
         "optional"
@@ -20091,20 +19106,20 @@
       ],
       "notice_recovery": {
         "method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license",
-        "parent": "npm:@tauri-apps/cli@2.12.4",
-        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4"
+        "parent": "npm:@tauri-apps/cli@2.13.1",
+        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli-darwin-arm64@2.12.4",
+      "id": "npm:@tauri-apps/cli-darwin-arm64@2.13.1",
       "notices": [
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-APACHE-2.0",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-MIT",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         }
@@ -20113,11 +19128,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli-darwin-x64",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli-darwin-x64/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli-darwin-x64/-/cli-darwin-x64-2.12.4.tgz",
-      "integrity": "sha512-fz76/77wMMJOaaUN6n3CybRG0P/MTEjjqYk81mGPyhi9m6Ue5T+LWBnJP/AkPooNatBPI2vtulGqomyMJ44lCQ==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli-darwin-x64/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli-darwin-x64/-/cli-darwin-x64-2.13.1.tgz",
+      "integrity": "sha512-h9c+VZtlbKSbROsfbfbx7KP8c9uygLz4F2XySO3Bk7h+W33G5LTMF5pMGvciVY3JlngQpIe3W4rydIDg7BPiuQ==",
       "scopes": [
         "dev",
         "optional"
@@ -20131,20 +19146,20 @@
       ],
       "notice_recovery": {
         "method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license",
-        "parent": "npm:@tauri-apps/cli@2.12.4",
-        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4"
+        "parent": "npm:@tauri-apps/cli@2.13.1",
+        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli-darwin-x64@2.12.4",
+      "id": "npm:@tauri-apps/cli-darwin-x64@2.13.1",
       "notices": [
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-APACHE-2.0",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-MIT",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         }
@@ -20153,11 +19168,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli-linux-arm-gnueabihf",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-arm-gnueabihf/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-arm-gnueabihf/-/cli-linux-arm-gnueabihf-2.12.4.tgz",
-      "integrity": "sha512-K0w8Bof6Lt8QKLAYhRy0yy36ZH5iA/35VuSOvnxyjvCUZ+A3JKsUTlALviH/sVgAlisaPzzmeJSH8XOn4Q2HBA==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-arm-gnueabihf/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-arm-gnueabihf/-/cli-linux-arm-gnueabihf-2.13.1.tgz",
+      "integrity": "sha512-WosgxkgUFoMz0XjZSRzR1vZRaA0mpssVQzmf2VslYDnOB/XM7NfkFNR3dz35FhI5qFq2/zeRBrJosXMkK7gdRg==",
       "scopes": [
         "dev",
         "optional"
@@ -20171,20 +19186,20 @@
       ],
       "notice_recovery": {
         "method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license",
-        "parent": "npm:@tauri-apps/cli@2.12.4",
-        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4"
+        "parent": "npm:@tauri-apps/cli@2.13.1",
+        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli-linux-arm-gnueabihf@2.12.4",
+      "id": "npm:@tauri-apps/cli-linux-arm-gnueabihf@2.13.1",
       "notices": [
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-APACHE-2.0",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-MIT",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         }
@@ -20193,11 +19208,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli-linux-arm64-gnu",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-arm64-gnu/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-arm64-gnu/-/cli-linux-arm64-gnu-2.12.4.tgz",
-      "integrity": "sha512-j5rOnjmRUwWrm1oosf0zBYl4D+fqydgUROFCk0hvKZxvbTT8SOERes0QB7rBV/XWNy+kM6pCKzb3oSm2sRglzg==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-arm64-gnu/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-arm64-gnu/-/cli-linux-arm64-gnu-2.13.1.tgz",
+      "integrity": "sha512-kR7W7lELOx6FEYd/cRZuIO1qK1awXoFn40r48koTfQLSb21vLu9PoZl/X+R5YADCB0AU+Eb1KDfApIB5+sCHbw==",
       "scopes": [
         "dev",
         "optional"
@@ -20211,20 +19226,20 @@
       ],
       "notice_recovery": {
         "method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license",
-        "parent": "npm:@tauri-apps/cli@2.12.4",
-        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4"
+        "parent": "npm:@tauri-apps/cli@2.13.1",
+        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli-linux-arm64-gnu@2.12.4",
+      "id": "npm:@tauri-apps/cli-linux-arm64-gnu@2.13.1",
       "notices": [
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-APACHE-2.0",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-MIT",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         }
@@ -20233,11 +19248,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli-linux-arm64-musl",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-arm64-musl/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-arm64-musl/-/cli-linux-arm64-musl-2.12.4.tgz",
-      "integrity": "sha512-aOue3Fy6Jb7+oWcfAVUsVHfeTybSCt2CZoU06aO4jv4d2Ks/KnaTPwMAK3CLEduGOvBLY1lbBBrIyomqLLH5Sg==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-arm64-musl/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-arm64-musl/-/cli-linux-arm64-musl-2.13.1.tgz",
+      "integrity": "sha512-NzRx+LrGMY/u5hW+h/sAbBqe0r36sSGm4GjUaarT28Pnpstul7KTSdCMUiCJQToln6Nd462QpUg1I810ejbnzA==",
       "scopes": [
         "dev",
         "optional"
@@ -20251,20 +19266,20 @@
       ],
       "notice_recovery": {
         "method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license",
-        "parent": "npm:@tauri-apps/cli@2.12.4",
-        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4"
+        "parent": "npm:@tauri-apps/cli@2.13.1",
+        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli-linux-arm64-musl@2.12.4",
+      "id": "npm:@tauri-apps/cli-linux-arm64-musl@2.13.1",
       "notices": [
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-APACHE-2.0",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-MIT",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         }
@@ -20273,11 +19288,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli-linux-riscv64-gnu",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-riscv64-gnu/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-riscv64-gnu/-/cli-linux-riscv64-gnu-2.12.4.tgz",
-      "integrity": "sha512-Fx6GShY/RvST+t6LMlTHAwd66+1tEaAAGrnU7cysVfaiRP1BKng5Vl6rVmO6rSLOA1Sp1dRzNYM4f0OWQGb7qA==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-riscv64-gnu/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-riscv64-gnu/-/cli-linux-riscv64-gnu-2.13.1.tgz",
+      "integrity": "sha512-a1v72wjti1IMfG7xpMsqPmMyZ+c2886ExQI291SBDfDZgTbWKYd6NdXrK0jrRGUk09guHJ+AdMPLdhtqhKmzMw==",
       "scopes": [
         "dev",
         "optional"
@@ -20291,20 +19306,20 @@
       ],
       "notice_recovery": {
         "method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license",
-        "parent": "npm:@tauri-apps/cli@2.12.4",
-        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4"
+        "parent": "npm:@tauri-apps/cli@2.13.1",
+        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli-linux-riscv64-gnu@2.12.4",
+      "id": "npm:@tauri-apps/cli-linux-riscv64-gnu@2.13.1",
       "notices": [
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-APACHE-2.0",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-MIT",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         }
@@ -20313,11 +19328,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli-linux-x64-gnu",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-x64-gnu/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-x64-gnu/-/cli-linux-x64-gnu-2.12.4.tgz",
-      "integrity": "sha512-tNzZSa79Z1nRpHxEpQ38lsAFpKlFlYvoXzjTV+lRRn/zSf3wrdUC3wnLcq2XEadchPu4ttK0zivhYzr+XGD19Q==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-x64-gnu/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-x64-gnu/-/cli-linux-x64-gnu-2.13.1.tgz",
+      "integrity": "sha512-zwjFjOipdz2X6W9H77yCQGPVPrHy7qQheYKzVXXXoQR39IWsSqylgjgIZ+atq/HOoaEMyn5OxnhggHgjB7NgUg==",
       "scopes": [
         "dev",
         "optional"
@@ -20331,20 +19346,20 @@
       ],
       "notice_recovery": {
         "method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license",
-        "parent": "npm:@tauri-apps/cli@2.12.4",
-        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4"
+        "parent": "npm:@tauri-apps/cli@2.13.1",
+        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli-linux-x64-gnu@2.12.4",
+      "id": "npm:@tauri-apps/cli-linux-x64-gnu@2.13.1",
       "notices": [
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-APACHE-2.0",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-MIT",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         }
@@ -20353,11 +19368,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli-linux-x64-musl",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-x64-musl/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-x64-musl/-/cli-linux-x64-musl-2.12.4.tgz",
-      "integrity": "sha512-jmZ1pr0xEqUhuEusWtt9Yt+GF6lCnGHUmIL+KIknpbjK/XQ2qkhDBhaxK/JMHM2A8dAacVXCxXJk2EXpwhQUfA==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli-linux-x64-musl/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli-linux-x64-musl/-/cli-linux-x64-musl-2.13.1.tgz",
+      "integrity": "sha512-EWHL1zb0dzwohPR1mZb101qMzx+xW6aKHAwvGggnjTfMirksql9yj55+y7lCdDQ8gEC1SbhW6pgc7+2sHmQoiA==",
       "scopes": [
         "dev",
         "optional"
@@ -20371,20 +19386,20 @@
       ],
       "notice_recovery": {
         "method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license",
-        "parent": "npm:@tauri-apps/cli@2.12.4",
-        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4"
+        "parent": "npm:@tauri-apps/cli@2.13.1",
+        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli-linux-x64-musl@2.12.4",
+      "id": "npm:@tauri-apps/cli-linux-x64-musl@2.13.1",
       "notices": [
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-APACHE-2.0",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-MIT",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         }
@@ -20393,11 +19408,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli-win32-arm64-msvc",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli-win32-arm64-msvc/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli-win32-arm64-msvc/-/cli-win32-arm64-msvc-2.12.4.tgz",
-      "integrity": "sha512-fGo8pgEHZxdSYgZ/J98m1usJ7NHKmKbq7k6uT0x1rpOq6Bg2YVzzpaAblWk710f5LHYBJIL5QIFS5IrD+4gmTg==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli-win32-arm64-msvc/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli-win32-arm64-msvc/-/cli-win32-arm64-msvc-2.13.1.tgz",
+      "integrity": "sha512-NT8LAAH6WrSGfnLgF+LKCoNlXWzzsRw/dwO2zFt3c583JZhMKrHu+ClDwgkOe3L/erzlTTNSzsYIe3OnNROUXg==",
       "scopes": [
         "dev",
         "optional"
@@ -20411,20 +19426,20 @@
       ],
       "notice_recovery": {
         "method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license",
-        "parent": "npm:@tauri-apps/cli@2.12.4",
-        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4"
+        "parent": "npm:@tauri-apps/cli@2.13.1",
+        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli-win32-arm64-msvc@2.12.4",
+      "id": "npm:@tauri-apps/cli-win32-arm64-msvc@2.13.1",
       "notices": [
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-APACHE-2.0",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-MIT",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         }
@@ -20433,11 +19448,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli-win32-ia32-msvc",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli-win32-ia32-msvc/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli-win32-ia32-msvc/-/cli-win32-ia32-msvc-2.12.4.tgz",
-      "integrity": "sha512-ezl8sQIcjYsye3TUnTH5VcWmWzccZASlQm7hlZt0dYyj1XD0qpVW47u2xYVrIKui0F8uQv/7QGZixdWiClBsbg==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli-win32-ia32-msvc/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli-win32-ia32-msvc/-/cli-win32-ia32-msvc-2.13.1.tgz",
+      "integrity": "sha512-a3AwEh4b4Xd5cnfltTZU+IBLYJBpixAmzadGlZNr2BzjJ2ZRETpehE587ab0NYCt4LSnCaHEHtFPuI5SlRnu7w==",
       "scopes": [
         "dev",
         "optional"
@@ -20451,20 +19466,20 @@
       ],
       "notice_recovery": {
         "method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license",
-        "parent": "npm:@tauri-apps/cli@2.12.4",
-        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4"
+        "parent": "npm:@tauri-apps/cli@2.13.1",
+        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli-win32-ia32-msvc@2.12.4",
+      "id": "npm:@tauri-apps/cli-win32-ia32-msvc@2.13.1",
       "notices": [
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-APACHE-2.0",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-MIT",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         }
@@ -20473,11 +19488,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli-win32-x64-msvc",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli-win32-x64-msvc/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli-win32-x64-msvc/-/cli-win32-x64-msvc-2.12.4.tgz",
-      "integrity": "sha512-DJhDeCqjLDNMWYFy7ZS8cfeAHX2RK0RbQMLiA3bMVVkXRDJ4NBYiHriGqsUhsr9iG41aTb+dJGkFPmPw1gWwVw==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli-win32-x64-msvc/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli-win32-x64-msvc/-/cli-win32-x64-msvc-2.13.1.tgz",
+      "integrity": "sha512-FR5e6ti5NKQxoq8fZ3CIYHg+vXIToeLqoZrWmxFvL4RexfKSzdXvm/1ZBtjSYL6EEZoXqYGn/iLzxUT6CrHJFQ==",
       "scopes": [
         "dev",
         "optional"
@@ -20491,20 +19506,20 @@
       ],
       "notice_recovery": {
         "method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license",
-        "parent": "npm:@tauri-apps/cli@2.12.4",
-        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4"
+        "parent": "npm:@tauri-apps/cli@2.13.1",
+        "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1"
       },
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli-win32-x64-msvc@2.12.4",
+      "id": "npm:@tauri-apps/cli-win32-x64-msvc@2.13.1",
       "notices": [
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-APACHE-2.0",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-APACHE-2.0",
           "file": "third-party/licenses/0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594.txt",
           "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
         },
         {
-          "source_file": "exact-parent-release:@tauri-apps/cli@2.12.4/LICENSE-MIT",
+          "source_file": "exact-parent-release:@tauri-apps/cli@2.13.1/LICENSE-MIT",
           "file": "third-party/licenses/9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d.txt",
           "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
         }
@@ -20513,11 +19528,11 @@
     {
       "ecosystem": "npm",
       "name": "@tauri-apps/cli",
-      "version": "2.12.4",
+      "version": "2.13.1",
       "license_declared": "Apache-2.0 OR MIT",
-      "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.12.4",
-      "download": "https://registry.npmjs.org/@tauri-apps/cli/-/cli-2.12.4.tgz",
-      "integrity": "sha512-JI9bHfudSRJikGOrjbXEm6RjzzvmKuLc+JixB1NE8hNzQkNlCCIC3pTES3uypkR9lxHrsbxzcnSwhI2IxBQphw==",
+      "source": "https://www.npmjs.com/package/@tauri-apps/cli/v/2.13.1",
+      "download": "https://registry.npmjs.org/@tauri-apps/cli/-/cli-2.13.1.tgz",
+      "integrity": "sha512-vWZwWKQonYVj82KWxLXXfY4v6wao53t+yFaDvwe+widsox7UJ2yJlzM/RKPFRyjNABkg9RTG6m7QprmZuyHk7g==",
       "scopes": [
         "dev"
       ],
@@ -20527,7 +19542,7 @@
       "platform_conditions": [],
       "license_selected": "Apache-2.0",
       "license_normalization": "SPDX expression",
-      "id": "npm:@tauri-apps/cli@2.12.4",
+      "id": "npm:@tauri-apps/cli@2.13.1",
       "notices": [
         {
           "source_file": "LICENSE-APACHE-2.0",

@@ -5,7 +5,7 @@
     "last-updated": "2026-12-16T16:19:53-07:00"
   },
   "lockfile": {
-    "dependency-count": 538
+    "dependency-count": 488
   },
   "settings": {
     "target_arch": [],
@@ -23,127 +23,5 @@
     "count": 0,
     "list": []
   },
-  "warnings": {
-    "unmaintained": [
-      {
-        "kind": "unmaintained",
-        "package": {
-          "name": "chrono",
-          "version": "0.4.45",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327",
-          "dependencies": [
-            {
-              "name": "iana-time-zone",
-              "version": "0.1.65",
-              "source": "registry+https://github.com/rust-lang/crates.io-index"
-            },
-            {
-              "name": "num-traits",
-              "version": "0.2.19",
-              "source": "registry+https://github.com/rust-lang/crates.io-index"
-            },
-            {
-              "name": "serde",
-              "version": "1.0.230",
-              "source": "registry+https://github.com/rust-lang/crates.io-index"
-            },
-            {
-              "name": "windows-link",
-              "version": "0.2.1",
-              "source": "registry+https://github.com/rust-lang/crates.io-index"
-            }
-          ],
-          "replace": null
-        },
-        "advisory": {
-          "id": "RUSTSEC-2026-0543",
-          "package": "chrono",
-          "title": "chrono is unmaintained",
-          "description": "The chrono crate is unmaintained; all versions are affected.\n\nRecommended alternatives:\n\n- [jiff](https://crates.io/crates/jiff)\n- [time](https://crates.io/crates/time)",
-          "date": "2026-09-14",
-          "aliases": [],
-          "related": [],
-          "collection": "crates",
-          "categories": [],
-          "keywords": [],
-          "cvss": null,
-          "informational": "unmaintained",
-          "references": [],
-          "source": null,
-          "url": "https://github.com/chronotope/chrono/issues/1768",
-          "withdrawn": null,
-          "license": "CC0-1.0",
-          "expect-deleted": false
-        },
-        "affected": null,
-        "versions": {
-          "patched": [],
-          "unaffected": []
-        }
-      },
-      {
-        "kind": "unmaintained",
-        "package": {
-          "name": "proc-macro-error",
-          "version": "1.0.4",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "da25490ff9892aab3fcf7c36f08cfb902dd3e71ca0f9f9517bea02a73a5ce38c",
-          "dependencies": [
-            {
-              "name": "proc-macro-error-attr",
-              "version": "1.0.4",
-              "source": "registry+https://github.com/rust-lang/crates.io-index"
-            },
-            {
-              "name": "proc-macro2",
-              "version": "1.0.107",
-              "source": "registry+https://github.com/rust-lang/crates.io-index"
-            },
-            {
-              "name": "quote",
-              "version": "1.0.47",
-              "source": "registry+https://github.com/rust-lang/crates.io-index"
-            },
-            {
-              "name": "syn",
-              "version": "1.0.109",
-              "source": "registry+https://github.com/rust-lang/crates.io-index"
-            },
-            {
-              "name": "version_check",
-              "version": "0.9.5",
-              "source": "registry+https://github.com/rust-lang/crates.io-index"
-            }
-          ],
-          "replace": null
-        },
-        "advisory": {
-          "id": "RUSTSEC-2024-0370",
-          "package": "proc-macro-error",
-          "title": "proc-macro-error is unmaintained",
-          "description": "proc-macro-error's maintainer seems to be unreachable, with no commits for 2 years, no releases pushed for 4 years, and no activity on the GitLab repo or response to email.\n\nproc-macro-error also depends on `syn 1.x`, which may be bringing duplicate dependencies into dependant build trees.\n\n## Possible Alternative(s)\n\n- [manyhow](https://crates.io/crates/manyhow)\n- [proc-macro2-diagnostics](https://github.com/SergioBenitez/proc-macro2-diagnostics)",
-          "date": "2024-09-01",
-          "aliases": [],
-          "related": [],
-          "collection": "crates",
-          "categories": [],
-          "keywords": [],
-          "cvss": null,
-          "informational": "unmaintained",
-          "references": [],
-          "source": null,
-          "url": "https://gitlab.com/CreepySkeleton/proc-macro-error/-/issues/20",
-          "withdrawn": null,
-          "license": "CC0-1.0",
-          "expect-deleted": false
-        },
-        "affected": null,
-        "versions": {
-          "patched": [],
-          "unaffected": []
-        }
-      }
-    ]
-  }
+  "warnings": {}
 }

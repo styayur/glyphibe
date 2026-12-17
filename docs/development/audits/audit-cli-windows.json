@@ -198,9 +198,7 @@
     "rustls-platform-verifier v0.7.1",
     "log v0.4.35",
     "rustls v0.23.46 (*)",
-    "windows-sys v0.52.0",
-    "windows-targets v0.52.6",
-    "windows_x86_64_msvc v0.52.6",
+    "windows-sys v0.61.2 (*)",
     "serde v1.0.230 (*)",
     "serde_json v1.0.157 (*)",
     "sync_wrapper v1.0.2",
@@ -303,10 +301,10 @@
     "sha2 v0.11.1 (*)",
     "tempfile v3.27.0",
     "fastrand v2.5.0",
-    "getrandom v0.3.4",
+    "getrandom v0.4.3",
     "cfg-if v1.0.5",
     "once_cell v1.21.4",
-    "windows-sys v0.52.0 (*)",
+    "windows-sys v0.61.2 (*)",
     "url v2.5.9 (*)",
     "serde v1.0.230 (*)",
     "serde_json v1.0.157 (*)",
@@ -339,7 +337,7 @@
     "regex-automata v0.4.19 (*)",
     "same-file v1.0.6",
     "winapi-util v0.1.11",
-    "windows-sys v0.52.0 (*)",
+    "windows-sys v0.61.2 (*)",
     "walkdir v2.5.1",
     "same-file v1.0.6 (*)",
     "winapi-util v0.1.11 (*)",
@@ -499,8 +497,7 @@
     "tokio v1.54.1 (*)",
     "tracing v0.1.44 (*)",
     "uuid v1.29.3",
-    "getrandom v0.4.3",
-    "cfg-if v1.0.5",
+    "getrandom v0.4.3 (*)",
     "schemars v1.2.3 (*)",
     "serde v1.0.230 (*)",
     "serde_json v1.0.157 (*)",
@@ -823,11 +820,6 @@
     {
       "name": "futures",
       "version": "0.3.34",
-      "source": "registry+https://github.com/rust-lang/crates.io-index"
-    },
-    {
-      "name": "getrandom",
-      "version": "0.3.4",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {
@@ -1477,17 +1469,7 @@
     },
     {
       "name": "windows-sys",
-      "version": "0.52.0",
-      "source": "registry+https://github.com/rust-lang/crates.io-index"
-    },
-    {
-      "name": "windows-sys",
       "version": "0.61.2",
-      "source": "registry+https://github.com/rust-lang/crates.io-index"
-    },
-    {
-      "name": "windows-targets",
-      "version": "0.52.6",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {
@@ -1498,11 +1480,6 @@
     {
       "name": "windows",
       "version": "0.62.2",
-      "source": "registry+https://github.com/rust-lang/crates.io-index"
-    },
-    {
-      "name": "windows_x86_64_msvc",
-      "version": "0.52.6",
       "source": "registry+https://github.com/rust-lang/crates.io-index"
     },
     {
@@ -1569,7 +1546,7 @@
       "last-updated": null
     },
     "lockfile": {
-      "dependency-count": 210
+      "dependency-count": 206
     },
     "settings": {
       "target_arch": [],
