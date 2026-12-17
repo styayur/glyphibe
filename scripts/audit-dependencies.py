@@ -512,13 +512,8 @@ def npm_inventory(root: Path, fetch: bool, cache: Path):
     lock = json_read(npm_root / "package-lock.json")
     entries = lock["packages"]
     packages, paths, relationships = {}, {}, set()
-    # Only these two entries describe the first-party compiler workspace.
-    # Its nested compiler and every platform binary remain in the inventory.
-    local_entries = {"", "compiler", "node_modules/@glyphibe/compiler"}
-    if entries.get("node_modules/@glyphibe/compiler") != {"resolved": "compiler", "link": True}:
-        raise ValueError("compiler workspace must resolve to local sources")
     for path, p in entries.items():
-        if path in local_entries:
+        if not path:
             continue
         name = p.get("name") or path.split("node_modules/")[-1]
         key = f"npm:{name}@{p['version']}"
@@ -589,7 +584,7 @@ def npm_inventory(root: Path, fetch: bool, cache: Path):
                 record["notice_recovery"] = {"method": "reviewed generated native wrapper; exact parent optionalDependency pin and identical license", "parent": f"npm:{parent_name}@{parent['version']}", "source": parent["source"]}
                 record.pop("notice_error", None)
     for path, p in entries.items():
-        if path in local_entries:
+        if not path:
             continue
         for name in {**p.get("dependencies", {}), **p.get("optionalDependencies", {})}:
             current = path
@@ -616,8 +611,7 @@ def source_hash(path: Path) -> str:
 
 def input_hashes(root: Path) -> dict[str, str]:
     paths = [root / "Cargo.toml", root / "Cargo.lock", root / "apps/desktop/src-tauri/Cargo.toml",
-             root / "apps/desktop/package.json", root / "apps/desktop/compiler/package.json",
-             root / "apps/desktop/package-lock.json"]
+             root / "apps/desktop/package.json", root / "apps/desktop/package-lock.json"]
     paths += sorted((root / "crates").glob("*/Cargo.toml"))
     paths += sorted((root / "security").glob("*-provenance.json"))
     paths += sorted((root / "security").glob("*-upstream-inventory.json"))

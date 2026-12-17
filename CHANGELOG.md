@@ -1,14 +1,5 @@
 # Changelog
 
-## 1.4.1 — Assurance II (candidate)
-
-- Keep GitHub account changes separate from in-flight requests and discard delayed credential validation after Forget. Private rendered source bypasses persistent cache work.
-- Restore focus when leaving settings and announce the selected language. Keep the export preview out of spell checking.
-- Reuse a lazy Spectrum index within a single browser graph. Changing the graph discards the index. The existing one-shot Rust interface and report format remain available.
-- Install the native TypeScript compiler separately from ESLint's TypeScript API under their actual package names.
-
-[Checks and limitations](docs/development/semantica-progress.md)
-
 ## 1.4.0 — Spectrum
 
 - Follow named imports, aliases and re-exports to unique definitions in indexed Python, Rust, JavaScript, TypeScript and TSX. Ambiguous paths, shadowing and dynamic calls can leave gaps. Reanalyze existing indexes to refresh the resolver.

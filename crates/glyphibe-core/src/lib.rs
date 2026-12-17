@@ -4,7 +4,6 @@ mod learning;
 mod query;
 mod scope;
 mod spectrum;
-pub use spectrum::SpectrumSnapshot;
 #[cfg(feature = "store")]
 mod store;
 pub use learning::*;

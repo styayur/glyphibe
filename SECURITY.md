@@ -6,6 +6,11 @@ Stable status applies only to a release whose notes record completed gates.
 
 ## Browser extension
 
+**Recovery build only.** During the protected reversal of #68, use public
+fixtures and synthetic credentials only. Do not distribute this checkout or
+use it with private source or real tokens. The release hold in
+[the acceptance record](docs/development/v1.4.1-acceptance.md) remains in force.
+
 The Chrome extension (`apps/extension`) has no cookie access, no page-session
 replay and no third-party endpoints. Host permissions are limited to
 `github.com`, `api.github.com` and `raw.githubusercontent.com`. The service
@@ -13,11 +18,8 @@ worker is the only component that talks to GitHub.
 
 A token entered in the panel is validated against `/user`, stored in
 `chrome.storage.session` with `TRUSTED_CONTEXTS` access and sent only as a
-bearer header to `api.github.com`. The password input temporarily holds the value during entry and clears on
-submission. The extension never sends it to the GitHub page, content script,
-logs, telemetry, sync storage or test reports. API requests reject redirects
-and omit ambient credentials. Forget clears the local session. Revoke the
-credential separately on GitHub. The panel shows only
+bearer header to `api.github.com`. The password field temporarily holds the
+entered value. The panel displays
 a truncated SHA-256 fingerprint and account label. Tokens without Contents:Read
 are rejected by GitHub; private repository-wide analysis returns `auth_required`
 without authorization and is denied when authorization cannot be verified.
@@ -25,8 +27,8 @@ without authorization and is denied when authorization cannot be verified.
 Public source bundles may be cached in IndexedDB. Private bundles are rejected
 unless the user explicitly enables persistent private cache; disabling it,
 forgetting the token, changing accounts or starting with the setting off purges
-private entries. Cache keys include repository, revision and scope; there is no
-cross-account, cross-repository or cross-commit reuse. See the
+private entries. Cache keys include repository, revision and scope. Account
+isolation during a credential transition requires fresh verification. See the
 [extension guide](docs/user-guide/browser-extension.md).
 
 The extension treats all GitHub content, including file names, comments and

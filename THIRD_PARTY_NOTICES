@@ -4268,6 +4268,12 @@ npm:@typescript/typescript-win32-x64@7.0.2
   Notice: third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt (upstream package/LICENSE)
   Notice: third-party/licenses/f5c708b59114507b8b27b48181b6883d106bbca0c1634bbee45b5e344237b66b.txt (upstream package/NOTICE.txt)
 
+npm:@typescript/typescript6@6.0.2
+  Declared: Apache-2.0; selected: Apache-2.0
+  Source: https://www.npmjs.com/package/@typescript/typescript6/v/6.0.2
+  Scope: dev
+  Notice: third-party/licenses/a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47.txt (upstream LICENSE.txt)
+
 npm:@vitejs/plugin-react@6.3.0
   Declared: MIT; selected: MIT
   Source: https://www.npmjs.com/package/@vitejs/plugin-react/v/6.3.0

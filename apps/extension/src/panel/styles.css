@@ -144,19 +144,6 @@ code, pre { font: .875rem/1.55 var(--mono); }
   color: var(--muted);
   flex: none;
 }
-/* Keep the repository path readable when text grows or scrollbars consume space. */
-.app { container-type: inline-size; }
-@container (max-width: 19rem) {
-  .topbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: .2rem .4rem;
-    padding-inline: min(var(--gutter), 4cqi);
-  }
-  .breadcrumb { grid-column: 1 / -1; grid-row: 2; }
-  .breadcrumb:empty { display: none; }
-  .info { grid-column: 2; grid-row: 1; }
-}
 .info[aria-expanded="true"] { color: var(--accent); }
 main, .settings, .landing, .app > .empty {
   padding: .7rem var(--gutter) 1.5rem;

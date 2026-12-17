@@ -99,25 +99,12 @@ function authStatus(): AuthStatus {
   };
 }
 
-// Validate outside the queue. Forget supersedes pending validation.
-// Serialize durable changes to prevent late writes restoring an old token.
-let credentialIntent = 0;
-let transition: Promise<unknown> = Promise.resolve();
-function changeCredential<T>(apply: () => Promise<T>): Promise<T> {
-  const result = transition.then(apply, apply);
-  transition = result.catch(() => undefined);
-  return result;
-}
-
 async function invalidateToken(): Promise<void> {
   authority.rotate();
   state.token = null;
+  await persistToken(null);
+  await purgePrivateCache().catch(() => undefined);
   broadcast({ type: "auth", status: authStatus() });
-  try {
-    await persistToken(null);
-  } finally {
-    await purgePrivateCache();
-  }
 }
 
 function broadcast(event: BackgroundEvent): void {
@@ -139,38 +126,29 @@ class GitHubError extends Error {
 }
 
 async function github(path: string, init: RequestInit = {}, accept = "application/vnd.github+json"): Promise<Response> {
-  const generation = authority.generation;
-  const url = new URL(path, API);
-  if (url.origin !== API) throw new GitHubError(FAILURE("forbidden", "Unexpected API origin"));
   const headers = new Headers(init.headers);
   headers.set("Accept", accept);
   headers.set("X-GitHub-Api-Version", "2022-11-28");
   if (state.token) headers.set("Authorization", `Bearer ${state.token.token}`);
   let response: Response;
   try {
-    response = await fetch(url.href, { ...init, headers, cache: "no-store", redirect: "error", credentials: "omit" });
+    response = await fetch(path.startsWith("http") ? path : `${API}${path}`, { ...init, headers, cache: "no-store" });
   } catch {
     if (init.signal?.aborted) throw new GitHubError(FAILURE("cancelled", "Source retrieval was cancelled"));
     throw new GitHubError(FAILURE("network", "GitHub could not be reached; check the connection"));
   }
-  authority.require(generation);
   if (response.ok) return response;
   const remaining = response.headers.get("x-ratelimit-remaining");
   if (isRateLimited(response.status, remaining, response.headers.get("retry-after"))) {
     const reset = Number(response.headers.get("x-ratelimit-reset"));
-    const retry = Number(response.headers.get("retry-after"));
-    const wait = Number.isFinite(retry) && retry > 0 ? retry * 1000 :
-      Number.isFinite(reset) && reset > 0 ? Math.max(0, reset * 1000 - Date.now()) : undefined;
+    const wait = Number.isFinite(reset) ? Math.max(0, reset * 1000 - Date.now()) : undefined;
     throw new GitHubError(FAILURE("rate_limited", "GitHub API rate limit reached", wait));
   }
   if (response.status === 401) {
     // A rejected token is no longer usable; drop it and its protected cache
     // instead of leaving stale authorization in the session.
     const hadToken = Boolean(state.token);
-    if (hadToken) await changeCredential(async () => {
-      authority.require(generation);
-      await invalidateToken();
-    });
+    if (hadToken) await invalidateToken();
     throw new GitHubError(
       FAILURE(
         "auth_invalid",
@@ -196,8 +174,6 @@ async function github(path: string, init: RequestInit = {}, accept = "applicatio
 async function validateToken(token: string, signal?: AbortSignal): Promise<TokenState> {
   const response = await fetch(`${API}/user`, {
     signal,
-    credentials: "omit",
-    redirect: "error",
     headers: {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${token}`,
@@ -225,8 +201,7 @@ async function validateToken(token: string, signal?: AbortSignal): Promise<Token
 async function repoInfo(owner: string, repo: string, signal?: AbortSignal): Promise<{ private: boolean; defaultBranch: string }> {
   const response = await github(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, signal ? { signal } : {});
   const body = (await response.json()) as { private?: boolean; default_branch?: string };
-  if (typeof body.private !== "boolean") throw new GitHubError(FAILURE("forbidden", "Repository visibility unavailable"));
-  return { private: body.private, defaultBranch: body.default_branch ?? "main" };
+  return { private: Boolean(body.private), defaultBranch: body.default_branch ?? "main" };
 }
 
 interface TreeEntry {
@@ -270,8 +245,6 @@ async function fetchFile(
         }
         const raw = await fetch(`${RAW}/${owner}/${repo}/${encodeURIComponent(ref)}/${encodedPath}`, {
           cache: "no-store",
-          credentials: "omit",
-          redirect: "error",
           signal: options.signal,
         }).catch(() => null);
         if (!raw) throw new GitHubError(FAILURE("network", "githubusercontent could not be reached"));
@@ -563,7 +536,7 @@ async function allEntries(): Promise<StoredEntry[]> {
 
 function ownedByCurrentAccount(entry: StoredEntry): boolean {
   if (entry.visibility !== "private") return true;
-  return state.settings.persistentCache && Boolean(state.token) && entry.account === state.token?.fingerprint;
+  return Boolean(state.token) && entry.account === state.token?.fingerprint;
 }
 
 async function cacheList(): Promise<CachedRepository[]> {
@@ -743,21 +716,17 @@ async function handle(request: PanelRequest): Promise<unknown> {
     case "auth/set": {
       const token = request.token.trim();
       if (!token) throw new GitHubError(FAILURE("auth_invalid", "Token is empty"));
-      const intent = ++credentialIntent;
-      const next = await validateToken(token, AbortSignal.timeout(15_000));
-      return changeCredential(async () => {
-        if (intent !== credentialIntent) throw new Error("Credential change superseded");
-        if (state.token && state.token.fingerprint !== next.fingerprint) await invalidateToken();
-        await persistToken(token);
-        authority.rotate();
-        state.token = next;
-        broadcast({ type: "auth", status: authStatus() });
-        return { status: authStatus() };
-      });
+      const previous = state.token?.fingerprint;
+      const next = await validateToken(token);
+      if (previous && previous !== next.fingerprint) await purgePrivateCache();
+      authority.rotate();
+      state.token = next;
+      await persistToken(token);
+      broadcast({ type: "auth", status: authStatus() });
+      return { status: authStatus() };
     }
     case "auth/clear":
-      credentialIntent++;
-      await changeCredential(invalidateToken);
+      await invalidateToken();
       return { status: authStatus() };
     case "auth/status":
       return { status: authStatus() };

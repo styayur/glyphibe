@@ -121,7 +121,6 @@ export function App() {
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<GraphNode[]>([]);
   const [searching, setSearching] = useState(false);
-  const infoButton = useRef<HTMLButtonElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [conceptQuery, setConceptQuery] = useState("");
   const [conceptResults, setConceptResults] = useState<ConceptRecord[]>([]);
@@ -808,10 +807,8 @@ export function App() {
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
       if (event.key === "Escape") {
-        if (settingsOpen) {
-          setSettingsOpen(false);
-          infoButton.current?.focus();
-        } else if (tab !== "explain") setTab("explain");
+        if (settingsOpen) setSettingsOpen(false);
+        else if (tab !== "explain") setTab("explain");
         return;
       }
       if (settingsOpen || tab !== "explain" || !learning.anchor ||
@@ -849,7 +846,7 @@ export function App() {
         <span className="breadcrumb" title={context?.owner ? `${context.owner}/${context.repo}/${headerPath ?? ""}` : undefined}>
           {headerPath ?? context?.repo}
         </span>
-        <button ref={infoButton} type="button" className="info" onClick={() => setSettingsOpen(!settingsOpen)}
+        <button type="button" className="info" onClick={() => setSettingsOpen(!settingsOpen)}
           aria-expanded={settingsOpen} aria-label={t.settings} title={t.settings}>
           {settingsOpen ? "×" : "ⓘ"}
         </button>
