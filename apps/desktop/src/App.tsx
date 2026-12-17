@@ -123,6 +123,7 @@ type FileRange = {
   requested: { start_line: number; end_line: number };
   effective: { start_line: number; end_line: number; reasons?: string[] }[];
   coverage: { complete: boolean; analyzed_statements: number; notes: string[] };
+  blocks: { kind: string; name: string; span: { start_line: number; end_line: number } }[];
   tokens: { text: string; is_declaration: boolean; statement_ids: string[] }[];
   statements: {
     id: string;
@@ -156,6 +157,10 @@ function describeCoverage(ranges: FileRange["effective"]) {
 function RangeEvidence({ result, zh }: { result: FileRange; zh: boolean }) {
   const [limit, setLimit] = useState(8);
   const { start_line: start, end_line: end } = result.requested;
+  const enclosing = result.blocks.filter(({ kind, name, span }) =>
+    (kind === "function" || kind === "method") && name &&
+    span.start_line <= start && span.end_line >= end
+  ).sort((a, b) => b.span.start_line - a.span.start_line || a.span.end_line - b.span.end_line)[0];
   const selected = result.statements.filter(({ span }) =>
     span.start_line <= end && span.end_line >= start);
   const names = (uses: RangeName[]) => [...new Set(uses.map(use => use.name))].join(", ");
@@ -171,6 +176,7 @@ function RangeEvidence({ result, zh }: { result: FileRange; zh: boolean }) {
   return (
     <section aria-live="polite" tabIndex={0}>
       <strong>{result.snapshot.path} · L{start}{start !== end && `–${end}`}</strong>
+      {enclosing && <p>{zh ? "所在函数" : "Enclosing function"} <code>{enclosing.name}</code> · L{enclosing.span.start_line}</p>}
       <p>{zh ? "仅根据源码分析，运行时的值和实际调用仍然未知。" : "Static reading only. Runtime values and actual calls remain unknown."}</p>
       {!selected.length && <p>{zh ? "选区没有可说明的语句。" : "No statement evidence for this selection."}</p>}
       {selected.slice(0, limit).map(statement => {
