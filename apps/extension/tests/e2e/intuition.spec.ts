@@ -84,6 +84,11 @@ test("changes example inputs and switches to a condition without running the sou
   await panel.screenshot({ path: info.outputPath("integer.png") });
   const flow = panel.locator(".local-flow");
   await flow.locator("summary").click();
+  await expect(flow.getByRole("heading", { name: "What feeds line 2?" })).toBeVisible();
+  await expect(flow).toContainText("x may come from the parameter at L1");
+  await expect(flow).toContainText("If the value on line 2 changes, check these uses");
+  await expect(flow).toContainText("y → L3 (condition)");
+  await expect(flow).toContainText("y → L4 (return statement)");
   await expect(flow).toContainText("may read this value");
   await expect(flow).toContainText("If true");
   await expect(flow).toContainText("If false");
@@ -94,4 +99,12 @@ test("changes example inputs and switches to a condition without running the sou
   await expect(panel.locator("output")).toHaveText("10 > 10 → Condition false");
   await panel.getByRole("slider").press("ArrowRight");
   await expect(panel.locator("output")).toHaveText("11 > 10 → Condition true");
+  await flow.locator(":scope > summary").click();
+  await expect(flow.getByRole("heading", { name: "What feeds line 3?" })).toBeVisible();
+  await expect(flow).toContainText("y may come from L2");
+  await expect(flow).not.toContainText("If the value on line 2 changes, check these uses");
+  await expect(flow.getByText("Values on other lines", { exact: false })).toBeVisible();
+  await expect(flow.getByText(/return statement/)).toBeHidden();
+  await flow.getByText("Values on other lines", { exact: false }).click();
+  await expect(flow.getByText(/return statement/)).toBeVisible();
 });

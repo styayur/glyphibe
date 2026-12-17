@@ -19,6 +19,39 @@ fn request(line: usize) -> SemanticRequest {
 }
 
 #[test]
+fn selected_reads_have_priority_when_the_link_budget_runs_out() {
+    for name in ["f1", "f2", "f3", "f4", "f5", "f6"] {
+        let mut engine = LearningEngine::for_source(
+            "test",
+            "rev",
+            source(&format!(
+                "def {name}(x):\n    y = x + x\n    return y + y\n"
+            )),
+        )
+        .unwrap();
+        for line in [2, 3] {
+            let mut query = request(line);
+            query.budget = Some(3);
+            let slice = engine.semantics(query).unwrap();
+            assert!(slice.truncated);
+            assert_eq!(slice.data_flow.len(), 3);
+            let focused: Vec<_> = slice
+                .data_flow
+                .iter()
+                .filter(|edge| edge.read.start_line == line)
+                .collect();
+            assert_eq!(focused.len(), 2, "{name} line {line}");
+            assert!(
+                focused
+                    .iter()
+                    .all(|edge| edge.origin.start_line == line - 1)
+            );
+            assert_ne!(focused[0].read.start_byte, focused[1].read.start_byte);
+        }
+    }
+}
+
+#[test]
 fn local_paths_do_not_cross_shadowed_names() {
     let mut engine = LearningEngine::for_source(
         "test",

@@ -317,64 +317,76 @@ fn slice(file: LearningFile, line: usize, budget: usize) -> SemanticSlice {
                     .map(|op| (&n.id, op))
             })
             .collect();
+        // Node IDs depend on the snapshot. Spending a small link budget in
+        // ID order can drop a selected operand just because a function was
+        // renamed. Rank reads by their own source location, including when
+        // the enclosing expression spans several lines.
+        let mut reads: Vec<_> = indexed
+            .iter()
+            .flat_map(|(id, op)| {
+                op.accesses
+                    .iter()
+                    .filter(|a| a.kind == "read" && a.symbol.is_some())
+                    .map(move |a| (id, a))
+            })
+            .collect();
+        reads.sort_by_key(|(_, read)| (read.span.start_line.abs_diff(line), read.span.start_byte));
         let mut work = 8192usize;
-        'queries: for (id, op) in &indexed {
-            for read in op.accesses.iter().filter(|a| a.kind == "read") {
-                let Some(symbol) = resolved(&read.symbol) else {
+        'queries: for (id, read) in reads {
+            let Some(symbol) = resolved(&read.symbol) else {
+                continue;
+            };
+            let mut seen = BTreeSet::new();
+            let mut stack = previous.get(id).cloned().unwrap_or_default();
+            let mut entry = graph.entry.as_ref() == Some(*id);
+            while let Some(key) = stack.pop() {
+                if !seen.insert(key) {
+                    continue;
+                }
+                if work == 0 || data_flow.len() >= budget {
+                    truncated = true;
+                    break 'queries;
+                }
+                work -= 1;
+                // Don't skip over a statement omitted by the projection budget.
+                let Some(other) = indexed.get(key) else {
                     continue;
                 };
-                let mut seen = BTreeSet::new();
-                let mut stack = previous.get(id).cloned().unwrap_or_default();
-                let mut entry = graph.entry.as_ref() == Some(*id);
-                while let Some(key) = stack.pop() {
-                    if !seen.insert(key) {
-                        continue;
-                    }
-                    if work == 0 || data_flow.len() >= budget {
-                        truncated = true;
-                        break 'queries;
-                    }
-                    work -= 1;
-                    // Don't skip over a statement omitted by the projection budget.
-                    let Some(other) = indexed.get(key) else {
-                        continue;
-                    };
-                    // A projected statement can hide a later write. Do not walk
-                    // past it or assume a visible write is the last one.
-                    if incomplete.contains(&(other.span.start_byte, other.span.end_byte)) {
-                        continue;
-                    }
-                    if let Some(write) = other.accesses.iter().find(|a| {
-                        matches!(a.kind, "write" | "declare")
-                            && resolved(&a.symbol)
-                                .is_some_and(|s| s.id == symbol.id && s.span == symbol.span)
-                    }) {
-                        data_flow.push(PossibleUse {
-                            symbol_id: symbol.id.clone(),
-                            origin: write.span.clone(),
-                            read: read.span.clone(),
-                            confidence: "possible_on_modeled_path",
-                        });
-                        continue;
-                    }
-                    entry |= graph.entry.as_ref() == Some(key);
-                    stack.extend(previous.get(key).into_iter().flatten().copied());
+                // A projected statement can hide a later write. Do not walk
+                // past it or assume a visible write is the last one.
+                if incomplete.contains(&(other.span.start_byte, other.span.end_byte)) {
+                    continue;
                 }
-                if entry
-                    && symbol.kind == SymbolKind::Parameter
-                    && let Some(origin) = &symbol.span
-                {
-                    if data_flow.len() >= budget {
-                        truncated = true;
-                        break 'queries;
-                    }
+                if let Some(write) = other.accesses.iter().find(|a| {
+                    matches!(a.kind, "write" | "declare")
+                        && resolved(&a.symbol)
+                            .is_some_and(|s| s.id == symbol.id && s.span == symbol.span)
+                }) {
                     data_flow.push(PossibleUse {
                         symbol_id: symbol.id.clone(),
-                        origin: origin.clone(),
+                        origin: write.span.clone(),
                         read: read.span.clone(),
-                        confidence: "possible_parameter_input",
+                        confidence: "possible_on_modeled_path",
                     });
+                    continue;
                 }
+                entry |= graph.entry.as_ref() == Some(key);
+                stack.extend(previous.get(key).into_iter().flatten().copied());
+            }
+            if entry
+                && symbol.kind == SymbolKind::Parameter
+                && let Some(origin) = &symbol.span
+            {
+                if data_flow.len() >= budget {
+                    truncated = true;
+                    break 'queries;
+                }
+                data_flow.push(PossibleUse {
+                    symbol_id: symbol.id.clone(),
+                    origin: origin.clone(),
+                    read: read.span.clone(),
+                    confidence: "possible_parameter_input",
+                });
             }
         }
     }
