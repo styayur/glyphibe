@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-17T03:51:28.720155+00:00",
+  "generated_at": "2026-12-17T06:35:19.933495+00:00",
   "input_sha256": {
     "Cargo.toml": "f004df480acae67b708fe09bff13f361fef8e895f03905bd7c347acaf49e86d8",
-    "Cargo.lock": "f3497abeaaa4d6e9035386228b0390a1579826ea96aeb9a1f1476560a5055a91",
+    "Cargo.lock": "95b71d328dbf46aa11c8b8d56874f6372bfa99f4b429e6e1f7cb03bf0c9e9893",
     "apps/desktop/src-tauri/Cargo.toml": "ab834121a91a156343db10a73451d319571709b7498353964a0b1ddef352155c",
     "apps/desktop/package.json": "986b92e9a5ba46758f5337efc2f8f497ca6aba636906a4c27e3300a8e6cc2bfb",
     "apps/desktop/compiler/package.json": "86630e1681bf15a42c1cc071fb2b17294e39487eaa47f1c0d38818a705cb557a",
@@ -15,7 +15,7 @@
     "crates/glyphibe-explain/Cargo.toml": "2aa86e67e12efa734c0222e6c270034558b85920d569360d3ef424c08c69bdd2",
     "crates/glyphibe-knowledge/Cargo.toml": "296b74b3112785f0dfd8ec911968a8f52e783f5c30a011a71b6b68dffcd0c21a",
     "crates/glyphibe-learning/Cargo.toml": "2e06e222f3f3a586d02410047a0f00b5871783b39a33d5334093bde7735b4015",
-    "crates/glyphibe-mcp/Cargo.toml": "baddf9fdf3710e65a249ca566326e40228e1cc770033f85be87c494cf58f6e46",
+    "crates/glyphibe-mcp/Cargo.toml": "33a92efef16830def00d5c165fcbd795d556f6f6b0d6ca6f4c3d3654bb95d158",
     "crates/glyphibe-parser/Cargo.toml": "66590b5546637fa190113cf2dec3b5e2c8b19fd8fcda601a9cb9eb64cc41495a",
     "security/glib-provenance.json": "9cdd3f70003b264896a1352a9719d6aea3082d15b8c5a0a4eb100e7767bd16db",
     "security/rmcp-provenance.json": "7686799e827c891cddbe0506c8b96bf7f30de52e0913307b1f60572995ef4865",
