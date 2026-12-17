@@ -93,5 +93,15 @@ test("keyboard returns from bilingual settings at narrow width and enlarged text
   await expect(info).toBeFocused();
   await expect(info).toHaveAttribute("aria-expanded", "false");
   await expect(panel.locator(".lead")).toBeVisible();
-  expect(await panel.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  // innerWidth includes any vertical scrollbar. Compare the same content box on all platforms.
+  const overflow = () => panel.evaluate(() => {
+    const root = document.documentElement;
+    return root.scrollWidth - root.clientWidth;
+  });
+  expect(await overflow()).toBe(0);
+  // Confirm the check catches a one-pixel regression even with a classic scrollbar.
+  await panel.evaluate(() => {
+    document.body.style.minWidth = (document.documentElement.clientWidth + 1) + "px";
+  });
+  expect(await overflow()).toBeGreaterThan(0);
 });
