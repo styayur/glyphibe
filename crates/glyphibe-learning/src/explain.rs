@@ -237,33 +237,64 @@ impl LearningEngine {
             },
             concepts: vec![],
         };
-        let (title, summary) = reader.read(self.syntax.get(path).map(|s| s.root()));
+        let (title, mut summary) = reader.read(self.syntax.get(path).map(|s| s.root()));
         let mut sections = reader.technical(&summary);
         // An indexed CLI/MCP session may already have independent graph
         // evidence. Keep it available without starting a graph for source-only readers.
         if anchor.scale == Scale::Architecture
             && let Some(id) = self.graph.file_nodes.get(path)
         {
-            let links: Vec<_> = self
+            let mut links = Vec::new();
+            let mut sites = Vec::new();
+            let mut incoming = None;
+            let mut outgoing = None;
+            for edge in self
                 .graph
                 .dependencies
                 .iter()
-                .filter(|(from, to)| from == id || to == id)
-                .filter_map(|(from, to)| {
-                    Some(format!(
-                        "{} → {}",
-                        self.graph.labels.get(from)?,
-                        self.graph.labels.get(to)?
-                    ))
-                })
+                .filter(|e| &e.from == id || &e.to == id)
                 .take(32)
-                .collect();
+            {
+                let Some(from) = self.graph.labels.get(&edge.from) else {
+                    continue;
+                };
+                let Some(to) = self.graph.labels.get(&edge.to) else {
+                    continue;
+                };
+                links.push(format!("{from} → {to}"));
+                if let Some(site) = &edge.site {
+                    sites.push(site.clone());
+                    if &edge.from == id {
+                        outgoing.get_or_insert((to, site.start_line));
+                    } else {
+                        incoming.get_or_insert((from, site.start_line));
+                    }
+                }
+            }
+            if reader.depth == 1 {
+                let mut directions = Vec::new();
+                if let Some((name, line)) = incoming {
+                    directions.push(say!(reader,"{name} references this file at line {line}. Check that use before changing its interface.","{name} 第 {line} 行引用了当前文件。改动接口前，请先检查这处使用。"));
+                }
+                if let Some((name, line)) = outgoing {
+                    directions.push(say!(reader,"Line {line} references {name}. Follow that link to inspect what this file relies on.","第 {line} 行引用了 {name}。沿这条引用可查看当前文件依赖的代码。"));
+                }
+                if !directions.is_empty() {
+                    summary = directions.join(" ");
+                    sections[0].body.clone_from(&summary);
+                    sections[0].evidence.extend(sites.iter().cloned());
+                }
+            }
             if !links.is_empty() {
                 sections.push(ExplanationSection {
                     id: "dependencies".into(),
                     title: reader.t("Indexed dependencies", "已索引的依赖").into(),
                     body: links.join("\n"),
-                    evidence: vec![anchor.primary.clone()],
+                    evidence: if sites.is_empty() {
+                        vec![anchor.primary.clone()]
+                    } else {
+                        sites
+                    },
                 });
             }
         }

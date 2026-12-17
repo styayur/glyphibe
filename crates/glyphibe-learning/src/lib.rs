@@ -118,13 +118,20 @@ struct SpanNode {
     id: String,
 }
 
+#[derive(Clone)]
+struct IndexedDependency {
+    from: String,
+    to: String,
+    site: Option<SourceSpan>,
+}
+
 #[derive(Clone, Default)]
 struct GraphIndex {
     file_nodes: BTreeMap<String, String>,
     spans: BTreeMap<String, Vec<SpanNode>>,
     labels: BTreeMap<String, String>,
     calls: Vec<(String, String)>,
-    dependencies: Vec<(String, String)>,
+    dependencies: Vec<IndexedDependency>,
 }
 
 impl GraphIndex {
@@ -166,9 +173,43 @@ impl GraphIndex {
                 edge.relation,
                 glyphibe_core::Relation::Imports | glyphibe_core::Relation::DependsOn
             ) {
-                index
-                    .dependencies
-                    .push((edge.source.clone(), edge.target.clone()));
+                if edge.stale
+                    || edge.evidence.kind == EvidenceKind::Proposed
+                    || ![&edge.source, &edge.target].iter().all(|id| {
+                        graph.nodes.get(*id).is_some_and(|node| {
+                            node.repository == graph.repository
+                                && node.revision == graph.revision
+                                && node.evidence.kind != EvidenceKind::Proposed
+                                && !matches!(
+                                    node.change,
+                                    glyphibe_core::ChangeStatus::Removed
+                                        | glyphibe_core::ChangeStatus::Ambiguous
+                                )
+                        })
+                    })
+                {
+                    continue;
+                }
+                let site = edge
+                    .evidence
+                    .sources
+                    .first()
+                    .filter(|span| {
+                        matches!(
+                            edge.evidence.kind,
+                            EvidenceKind::Observed | EvidenceKind::Verified
+                        ) && graph.nodes[&edge.source]
+                            .source
+                            .as_ref()
+                            .is_some_and(|origin| origin.path == span.path)
+                            && span.start_line > 0
+                    })
+                    .cloned();
+                index.dependencies.push(IndexedDependency {
+                    from: edge.source.clone(),
+                    to: edge.target.clone(),
+                    site,
+                });
             }
         }
         index
