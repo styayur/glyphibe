@@ -30,6 +30,8 @@ jobs:
       - run: npm ci --prefix apps/desktop
       - run: python scripts/verify-source-backports.py
       - run: python scripts/audit-dependencies.py --fetch-missing-license-texts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: python scripts/audit-dependencies.py --check
       - run: cargo install cargo-audit --version 0.22.2 --locked
       - run: python scripts/refresh-security-audits.py
