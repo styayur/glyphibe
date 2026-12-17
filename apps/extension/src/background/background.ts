@@ -748,7 +748,14 @@ async function handle(request: PanelRequest): Promise<unknown> {
       return changeCredential(async () => {
         if (intent !== credentialIntent) throw new Error("Credential change superseded");
         if (state.token && state.token.fingerprint !== next.fingerprint) await invalidateToken();
+        if (intent !== credentialIntent) throw new Error("Credential change superseded");
         await persistToken(token);
+        // A forget or replacement can arrive while Chrome is writing. The
+        // queue still owns storage here, so no newer write can be erased.
+        if (intent !== credentialIntent) {
+          await invalidateToken();
+          throw new Error("Credential change superseded");
+        }
         authority.rotate();
         state.token = next;
         broadcast({ type: "auth", status: authStatus() });
@@ -847,3 +854,4 @@ async function startup(): Promise<void> {
 
 // Convert rejection to a closed gate even when the worker wakes without a panel.
 const initialized = startup().then(() => true, () => false);
+

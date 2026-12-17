@@ -492,6 +492,7 @@
     "getrandom v0.4.3",
     "cfg-if v1.0.5",
     "libc v0.2.191",
+    "rmcp-macros v3.12.0 (proc-macro) (*)",
     "schemars v1.2.3 (*)",
     "serde v1.0.230 (*)",
     "serde_json v1.0.157 (*)",
