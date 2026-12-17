@@ -12,7 +12,7 @@ pub struct SemanticRequest {
     pub budget: Option<usize>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct SemanticSlice {
     pub schema_version: u32,
     pub snapshot: SourceSnapshot,
@@ -26,21 +26,31 @@ pub struct SemanticSlice {
     pub verification: &'static str,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct Operation {
     pub kind: StatementKind,
     pub span: SourceSpan,
     pub accesses: Vec<Access>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct Access {
     pub kind: &'static str,
     pub span: SourceSpan,
     pub symbol: Option<SymbolRef>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub annotation: Option<TypeAnnotation>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub call_result: Option<&'static str>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
+pub struct TypeAnnotation {
+    pub span: SourceSpan,
+    pub spelling: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct PossibleUse {
     pub symbol_id: String,
     pub origin: SourceSpan,
@@ -48,7 +58,7 @@ pub struct PossibleUse {
     pub confidence: &'static str,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct Transfer {
     pub kind: FlowEdgeKind,
     pub from: SourceSpan,
@@ -57,7 +67,12 @@ pub struct Transfer {
 }
 
 impl LearningEngine {
+    pub fn last_semantic_cache_hit(&self) -> bool {
+        self.last_semantic_cache_hit
+    }
+
     pub fn semantics(&mut self, request: SemanticRequest) -> Result<SemanticSlice> {
+        self.last_semantic_cache_hit = false;
         let SemanticRequest {
             path,
             line,
@@ -82,6 +97,14 @@ impl LearningEngine {
         if config_language(&path).is_some() {
             bail!("configuration has no executable flow");
         }
+        if let Some((prior, cached)) = &self.semantic_cache
+            && *prior == budget
+            && cached.line == line
+            && cached.snapshot == snapshot
+        {
+            self.last_semantic_cache_hit = true;
+            return Ok(cached.clone());
+        }
         self.ensure_syntax(&path)?;
         let file = self.syntax[&path].extract(
             &self.resolver,
@@ -94,7 +117,104 @@ impl LearningEngine {
                 include_imports: false,
             },
         )?;
-        Ok(slice(file, line, budget))
+        let mut result = slice(file, line, budget);
+        let root = self.syntax[&path].root();
+        for access in result.operations.iter_mut().flat_map(|op| &mut op.accesses) {
+            if access.kind == "call" {
+                access.call_result = call_result(root, &access.span);
+            } else if let Some(symbol) = &access.symbol {
+                access.annotation = annotation(root, &self.sources[&path].source, &path, symbol);
+            }
+        }
+        // One recent small projection, scoped to the engine. Never persist this view.
+        self.semantic_cache = (snapshot.byte_len <= 64 * 1024
+            && budget <= 32
+            && result
+                .operations
+                .iter()
+                .map(|op| op.accesses.len())
+                .sum::<usize>()
+                <= 128)
+            .then(|| (budget, result.clone()));
+        Ok(result)
+    }
+}
+
+// Only explicit annotations on the exact declaration. Do not assume a callee's return
+// type or infer a runtime value from a type hint.
+fn annotation(
+    root: glyphibe_parser::SyntaxNode<'_>,
+    source: &str,
+    path: &str,
+    symbol: &SymbolRef,
+) -> Option<TypeAnnotation> {
+    let declaration = symbol.span.as_ref().filter(|s| s.path == path)?;
+    let ident = root.descendant_for_byte_range(declaration.start_byte, declaration.end_byte)?;
+    if ident.byte_range() != (declaration.start_byte..declaration.end_byte) {
+        return None;
+    }
+    let parent = ident.parent()?;
+    if !matches!(
+        parent.kind(),
+        "typed_parameter"
+            | "typed_default_parameter"
+            | "parameter"
+            | "required_parameter"
+            | "optional_parameter"
+            | "let_declaration"
+            | "variable_declarator"
+            | "assignment"
+    ) {
+        return None;
+    }
+    let node = parent.child_by_field_name("type")?;
+    if node.has_error() || node.start_byte() < ident.end_byte() || node.byte_range().len() > 96 {
+        return None;
+    }
+    let spelling = source
+        .get(node.byte_range())?
+        .trim_start_matches(':')
+        .trim();
+    if spelling.is_empty()
+        || !spelling
+            .chars()
+            .all(|c| c.is_alphanumeric() || "_[]<>., :&|?".contains(c))
+    {
+        return None;
+    }
+    Some(TypeAnnotation {
+        span: SourceSpan {
+            path: path.into(),
+            start_line: node.start_position().row + 1,
+            start_column: node.start_position().column + 1,
+            end_line: node.end_position().row + 1,
+            end_column: node.end_position().column + 1,
+            start_byte: node.start_byte(),
+            end_byte: node.end_byte(),
+        },
+        spelling: spelling.to_owned(),
+    })
+}
+
+fn call_result(root: glyphibe_parser::SyntaxNode<'_>, span: &SourceSpan) -> Option<&'static str> {
+    let call = root.descendant_for_byte_range(span.start_byte, span.end_byte)?;
+    if !matches!(call.kind(), "call" | "call_expression")
+        || call.byte_range() != (span.start_byte..span.end_byte)
+    {
+        return None;
+    }
+    let parent = call.parent()?;
+    match parent.kind() {
+        "return_statement" | "return_expression" => Some("returned"),
+        "arguments" | "argument_list" => Some("argument"),
+        "assignment" | "assignment_expression" | "let_declaration" | "variable_declarator"
+            if ["right", "value"]
+                .iter()
+                .any(|field| parent.child_by_field_name(field) == Some(call)) =>
+        {
+            Some("assigned")
+        }
+        _ => None,
     }
 }
 
@@ -147,6 +267,8 @@ fn slice(file: LearningFile, line: usize, budget: usize) -> SemanticSlice {
                         kind,
                         span: span.clone(),
                         symbol: resolved(symbol).cloned(),
+                        annotation: None,
+                        call_result: None,
                     })
                     .collect(),
             }
@@ -250,7 +372,7 @@ fn slice(file: LearningFile, line: usize, budget: usize) -> SemanticSlice {
     control_flow.sort_by_key(|t| t.from.start_line.abs_diff(line));
     truncated |= control_flow.len() > budget;
     control_flow.truncate(budget);
-    limits.push("Local static candidates only. Null symbols are unresolved. Aliases, dynamic dispatch, types, path feasibility and runtime values are unknown.".into());
+    limits.push("Local static candidates only. Null symbols are unresolved. Aliases, dynamic dispatch, runtime types, path feasibility and runtime values are unknown.".into());
     SemanticSlice {
         schema_version: 1,
         snapshot: file.snapshot,

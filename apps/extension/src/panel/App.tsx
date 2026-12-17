@@ -31,6 +31,7 @@ import { detectLanguage, messages } from "../shared/i18n";
 import { KernelClient } from "./kernel-client";
 import { RequestError, connectPanel, request } from "./api";
 import { Empty, Section, Spinner } from "./bits";
+import type { LocalEvidence } from "./LocalFlow";
 import { LearningView } from "./LearningView";
 import { RangeView } from "./RangeView";
 import { StructureView } from "./StructureView";
@@ -918,6 +919,16 @@ export function App() {
               depth={depth} language={language} loading={learning.status === "loading"}
               error={learning.error} notice={learning.notice} source={sourceText} onDepth={depthChange}
               onScale={chooseScale} onOpen={openSpan} onReveal={reveal} onIntent={openIntent} onConcept={openConcept}
+              onFlow={isConfig ? undefined : async anchor => {
+                const { snapshot, primary } = anchor;
+                const result = await selectedKernel.current.call<LocalEvidence>("learning/semantics", {
+                  path: snapshot.path, line: primary.start_line, expected_hash: snapshot.content_hash, budget: 16,
+                });
+                if (result.schema_version !== 1 || result.snapshot.content_hash !== snapshot.content_hash ||
+                    result.snapshot.revision !== snapshot.revision || result.snapshot.repository !== snapshot.repository ||
+                    result.snapshot.path !== snapshot.path || result.line !== primary.start_line) throw Error();
+                return result;
+              }}
               onReferences={(anchor) => selectedKernel.current.call<RelatedObject[]>("learning/related", { anchor, references: true })}
               onImport={importedPaths.length ? expandImport : undefined}>
               {selected && !isConfig && scope === "repo" && hasGraph && !graphLoading && analysis.coverage &&

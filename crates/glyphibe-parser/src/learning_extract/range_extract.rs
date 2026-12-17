@@ -338,6 +338,57 @@ impl Extractor<'_> {
 // lookup unresolved. In particular a matching spelling in another function,
 // an attribute, or an import without its declaration never supplies a target.
 impl Extractor<'_> {
+    // Accept only guard clauses whose entire subtree contains no local binding syntax.
+    // A new grammar construct, assignment, walrus, comprehension or exhausted budget
+    // preserves the conservative unresolved result.
+    fn read_only_guard(&self, guard: Syntax<'_>, remaining: &mut usize) -> bool {
+        let Some(window) = &self.window else {
+            return false;
+        };
+        let mut stack = vec![guard];
+        while let Some(node) = stack.pop() {
+            let cost = node.named_child_count().saturating_add(1);
+            if cost > *remaining || cost > window.binding_budget.get() {
+                return false;
+            }
+            *remaining -= cost;
+            window
+                .binding_budget
+                .set(window.binding_budget.get() - cost);
+            if !matches!(
+                node.kind(),
+                "if_statement"
+                    | "elif_clause"
+                    | "else_clause"
+                    | "block"
+                    | "return_statement"
+                    | "pass_statement"
+                    | "comment"
+                    | "comparison_operator"
+                    | "boolean_operator"
+                    | "binary_operator"
+                    | "unary_operator"
+                    | "not_operator"
+                    | "parenthesized_expression"
+                    | "integer"
+                    | "float"
+                    | "identifier"
+                    | "true"
+                    | "false"
+                    | "none"
+                    | "subscript"
+                    | "attribute"
+                    | "call"
+                    | "argument_list"
+            ) {
+                return false;
+            }
+            let mut cursor = node.walk();
+            stack.extend(node.named_children(&mut cursor));
+        }
+        true
+    }
+
     pub(super) fn focused_binding(
         &self,
         use_node: Syntax<'_>,
@@ -463,6 +514,9 @@ impl Extractor<'_> {
                             record(target, declaration_kind(kind)?);
                         }
                     }
+                    "if_statement"
+                        if self.language == "python"
+                            && self.read_only_guard(child, &mut remaining) => {}
                     "augmented_assignment_expression" if !callable => {}
                     "return_statement" | "return_expression" | "comment" | "line_comment"
                     | "block_comment" | "string" | "pass_statement" | "empty_statement" => {}

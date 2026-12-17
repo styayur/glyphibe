@@ -28,6 +28,14 @@ const focused = { repository: "fixture", revision: "source-revision", file: {
 const opened = call("learning/session/open", focused);
 expect(opened.complete === false && opened.content_hash.length === 64, "learning opens a bound partial snapshot before graph creation");
 throws(() => call("learning/semantics", {path: "active.py", line: 2}), /complete matching source/);
+const doc = (revision, source) => ({source, snapshot: call("learning/session/open", {
+  repository: "fixture", revision, file: {path:"example.py", source, complete:true},
+})});
+const pair = {before: doc("a", "def tax(x): return x * 2"), after: doc("b", "def tax(x): return x * 3")};
+const change = call("learning/semantic_diff", pair);
+deepStrictEqual(change.changes[0].changed, ["body", "returns"]);
+throws(() => call("learning/semantic_diff", {...pair, after:{...pair.after,source:pair.before.source}}), /matching sources/);
+call("learning/session/open", focused);
 const rangeRequest = { path: "active.py", scope: "line_range", start_line: 2, end_line: 2 };
 const selected = call("learning/range", rangeRequest);
 expect(selected.coverage.complete === false && selected.tokens.some(token => token.text === "return"), "graph-free range preserves exact source and partial coverage");

@@ -335,6 +335,10 @@ dt { color: var(--muted); margin-top: .25rem; }
   color: var(--accent-ink);
   border-radius: .35rem;
 }
+.definition-changes section, .local-flow p { margin-block: .45rem; }
+.definition-changes section { padding: .5rem .7rem; background: var(--subtle); border-radius: .4rem; }
+.definition-changes .link { margin-inline-end: .8rem; }
+.local-flow .link { padding-inline: .15rem; }
 .pull-review select { display: block; width: 100%; margin-block: .4rem; }
 .pull-review h4 { margin: .75rem 0 .25rem; }
 .pull-review h4 + p { margin-top: 0; }

@@ -100,6 +100,37 @@ pub struct KnowledgeRequest {
 }
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub struct LocalDiff {
+    pub before: String,
+    pub after: String,
+    pub before_hash: Option<String>,
+    pub after_hash: Option<String>,
+}
+
+/// Compare two repository-relative files without running Git or loading an index.
+pub fn compare_files(
+    root: &std::path::Path,
+    p: LocalDiff,
+) -> Result<glyphibe_learning::SemanticDiff> {
+    let (repository, revision) = glyphibe_parser::repository_identity(root);
+    let load = |path: String, expected: Option<String>| -> Result<_> {
+        let source = glyphibe_parser::read_learning_source(root, &path, 128 * 1024)?;
+        let snapshot = glyphibe_core::SourceSnapshot::new(&repository, &revision, path, &source);
+        if expected.is_some_and(|hash| hash != snapshot.content_hash) {
+            anyhow::bail!("stale comparison source");
+        }
+        Ok(glyphibe_learning::SemanticDocument { snapshot, source })
+    };
+    let before = load(p.before, p.before_hash)?;
+    let after = load(p.after, p.after_hash)?;
+    if glyphibe_parser::repository_identity(root) != (repository, revision) {
+        anyhow::bail!("repository changed during comparison");
+    }
+    glyphibe_learning::semantic_diff(glyphibe_learning::DiffRequest { before, after })
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct SemanticParams {
     pub path: String,
     pub line: usize,
@@ -609,6 +640,17 @@ impl GlyphibeServer {
             .map_err(|_| ErrorData::internal_error("cannot open proposal store", None))?;
         result(store.proposals().map_err(invalid)?)
     }
+    #[tool(
+        description = "Compare named functions in two local files within the selected repository. Optional before_hash and after_hash pin the contents.",
+        annotations(read_only_hint = true, destructive_hint = false)
+    )]
+    fn semantic_diff(
+        &self,
+        Parameters(p): Parameters<LocalDiff>,
+    ) -> std::result::Result<CallToolResult, ErrorData> {
+        result(compare_files(&self.root, p).map_err(invalid)?)
+    }
+
     #[tool(
         description = "Bounded static operations, possible local value origins and branches at a one-based line. Optional expected_hash checks the snapshot. Budget 1..64.",
         annotations(read_only_hint = true, destructive_hint = false)

@@ -29,6 +29,16 @@ fn local_paths_do_not_cross_shadowed_names() {
     )
     .unwrap();
     let slice = engine.semantics(request(7)).unwrap();
+    assert!(!engine.last_semantic_cache_hit());
+    assert_eq!(
+        engine.semantics(request(7)).unwrap().snapshot,
+        slice.snapshot
+    );
+    assert!(engine.last_semantic_cache_hit());
+    let mut forged = request(7);
+    forged.expected_hash = Some("stale".into());
+    assert!(engine.semantics(forged).is_err());
+    assert!(!engine.last_semantic_cache_hit());
     let mut links: Vec<_> = slice
         .data_flow
         .iter()
@@ -41,6 +51,7 @@ fn local_paths_do_not_cross_shadowed_names() {
     let mut limited = request(7);
     limited.budget = Some(1);
     let limited = engine.semantics(limited).unwrap();
+    assert!(!engine.last_semantic_cache_hit());
     assert!(limited.truncated);
     assert_eq!(limited.operations.len(), 1);
     assert_eq!(limited.operations[0].span.start_line, 7);
@@ -87,4 +98,81 @@ fn both_exits_and_loop_are_visible_without_running_code() {
         assert!(engine.semantics(r).is_err());
     }
     assert!(engine.semantics(request(0)).is_err());
+}
+
+#[test]
+fn distinguish_a_pure_guard_from_a_branch_that_can_rebind() {
+    let mut engine = LearningEngine::for_source(
+        "test",
+        "rev",
+        source("def check(x):\n    y = x * 3\n    if y > 10:\n        return y\n    return 0\n"),
+    )
+    .unwrap();
+    let query = engine.semantics(request(2)).unwrap();
+    assert!(
+        query
+            .data_flow
+            .iter()
+            .any(|e| e.origin.start_line == 2 && e.read.start_line == 4)
+    );
+    for edit in ["if x:\n        y = 0", "if (y := x):\n        pass"] {
+        engine
+            .register_source(source(&format!(
+                "def f(x):\n    y = x\n    {edit}\n    return y\n"
+            )))
+            .unwrap();
+        let query = engine.semantics(request(5)).unwrap();
+        assert!(
+            !query
+                .data_flow
+                .iter()
+                .any(|e| e.origin.start_line == 2 && e.read.start_line == 5)
+        );
+    }
+}
+
+#[test]
+fn explicit_types_and_nested_return_consumers_are_cited() {
+    let mut engine = LearningEngine::for_source(
+        "test",
+        "rev",
+        source("def f(x: int):\n    y = inc(x)\n    return wrap(check(y))\n"),
+    )
+    .unwrap();
+    let slice = engine.semantics(request(2)).unwrap();
+    let accesses: Vec<_> = slice
+        .operations
+        .iter()
+        .flat_map(|op| &op.accesses)
+        .collect();
+    let hint = accesses.iter().find_map(|a| a.annotation.as_ref()).unwrap();
+    assert_eq!(hint.spelling, "int");
+    assert_eq!((hint.span.start_byte, hint.span.end_byte), (9, 12));
+    for role in ["assigned", "argument", "returned"] {
+        assert!(accesses.iter().any(|a| a.call_result == Some(role)));
+    }
+}
+
+#[test]
+fn rust_return_has_one_read_even_with_a_semicolon() {
+    let mut file = source("fn f(x: i32) -> i32 {\n    let y = x + 1;\n    return y;\n}\n");
+    file.path = "test.rs".into();
+    let mut engine = LearningEngine::for_source("test", "rev", file).unwrap();
+    let mut r = request(3);
+    r.path = "test.rs".into();
+    let slice = engine.semantics(r).unwrap();
+    assert_eq!(
+        slice
+            .data_flow
+            .iter()
+            .filter(|e| e.read.start_line == 3 && e.origin.start_line == 2)
+            .count(),
+        1
+    );
+    assert!(
+        !slice
+            .control_flow
+            .iter()
+            .any(|e| e.from.start_line == 3 && !e.exits_scope)
+    );
 }

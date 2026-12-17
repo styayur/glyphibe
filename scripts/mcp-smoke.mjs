@@ -104,6 +104,12 @@ try {
     expect(names.has("architecture") && names.has("search"), "tools/list exposes graph tools");
     expect(tools.tools.every((tool) => tool.inputSchema), "every tool publishes an input schema");
 
+    const diff = { name: "semantic_diff", arguments: {before: "main.py", after: "helpers.py"} };
+    const result = (await send("tools/call", diff)).structuredContent;
+    const local = spawnSync(binary, ["--repo", work, "semantic-diff", "main.py", "helpers.py"], {encoding:"utf8"});
+    expect(local.status === 0 && result.changes.length > 0 &&
+      JSON.stringify(result) === JSON.stringify(JSON.parse(local.stdout)), "CLI and MCP agree on both snapshot identities and definition changes");
+    diff.arguments.before_hash = result.before.content_hash;
     const question = {name: "semantics", arguments: {path: "main.py", line: 24}};
     const slice = (await send("tools/call", question)).structuredContent;
     expect(slice?.schema_version === 1 && slice.data_flow.some(link =>
@@ -152,6 +158,7 @@ try {
     expect(rejected !== null, "a forged snapshot anchor is rejected over MCP");
 
     await appendFile(join(work, "main.py"), "\n# edited by the fixture owner\n");
+    expect(await send("tools/call", diff).then(() => false, () => true), "semantic diff rejects a stale input");
     expect(await send("tools/call", question).then(() => false, () => true),
       "semantic queries reject a stale content hash after an edit");
     const edited = await send("tools/call", { name: "learning_evidence", arguments: { anchor } }).then(() => false, () => true);

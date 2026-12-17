@@ -12,7 +12,20 @@ import { Spectrum } from "./Spectrum";
 
 interface Props { context: GitHubContext; language: Language; generation: string }
 interface Reading { line: number; summary: string; path: string; commit: string }
+interface Definition { name: string; span: { path: string; start_line: number } }
+interface DefinitionChange {
+  before: Definition | null;
+  after: Definition | null;
+  relation: string;
+  changed: string[];
+}
+const changes: Record<string, [string, string]> = {
+  header: ["function header", "函数头"], calls: ["calls", "调用"], name: ["name", "名称"],
+  assignments: ["assignments", "赋值"], returns: ["return statements", "返回语句"],
+  conditions: ["conditions", "条件"], location: ["location", "位置"], body: ["body", "函数体"],
+};
 interface Comparison {
+  definitions: DefinitionChange[] | null;
   readings: (Reading | null)[];
   review: { base: string; head: string; patch: string };
   path: string;
@@ -95,23 +108,33 @@ export function PullReview({ context, language, generation }: Props) {
       }
       const lines = checkHunks(file.patch, bundles[0]?.files[0].source ?? "", bundles[1]?.files[0].source ?? "");
       if (!lines) throw Error();
+      const documents: { source: string; snapshot: unknown }[] = [];
       const readings: (Reading | null)[] = [];
       for (const [i, bundle] of bundles.entries()) {
         const line = lines[i];
-        if (!bundle || !line) { readings.push(null); continue; }
+        if (!bundle) { readings.push(null); continue; }
         const path = bundle.files[0].path;
-        await openLearning(kernel, bundle);
+        const snapshot = await openLearning(kernel, bundle);
         signal.throwIfAborted();
+        documents.push({ snapshot, source: bundle.files[0].source });
+        if (!line) { readings.push(null); continue; }
         const anchor = await kernel.call<LearningAnchor>("learning/inspect", { path, scale: "line", line });
         signal.throwIfAborted();
         const explanation = await kernel.call<LearningExplanation>("learning/explain", { anchor, depth: 1, language });
         signal.throwIfAborted();
         readings.push({ path, line, commit: bundle.revision, summary: explanation.summary });
       }
+      let definitions: DefinitionChange[] | null = null;
+      if (documents.length === 2 && documents.every(d => d.source.length <= 128 * 1024)) {
+        const diff = await kernel.call<{ schema_version: number; changes: DefinitionChange[] }>(
+          "learning/semantic_diff", { before: documents[0], after: documents[1] }).catch(() => null);
+        signal.throwIfAborted();
+        if (diff?.schema_version === 1) definitions = diff.changes;
+      }
       kernel.cancel();
       const patch = "--- " + (file.before ? "a/" + file.before : "/dev/null") + "\n+++ " +
         (file.after ? "b/" + file.after : "/dev/null") + "\n" + file.patch + "\n";
-      setComparison({ readings, path: file.after ?? file.before!, review: { base, head, patch } });
+      setComparison({ definitions, readings, path: file.after ?? file.before!, review: { base, head, patch } });
     });
   }
   function impact(change: Comparison) {
@@ -159,6 +182,23 @@ export function PullReview({ context, language, generation }: Props) {
         {item ? <p>{item.summary} <button className="link" onClick={() => open(item.path, item.commit, item.line)}>
           {item.path} · L{item.line}</button></p> : <p>{zh ? "这侧没有改动行。" : "No changed line on this side."}</p>}
       </section>)}
+      {comparison.definitions?.length ? <details className="definition-changes">
+        <summary>{zh ? "哪些函数有变化？" : "Which functions changed?"} ({comparison.definitions.length})</summary>
+        <p className="note">{zh ? "仅比较具名函数。排版也可能导致差异，不能据此断定运行结果。" :
+          "Named functions only. Formatting can count as a change. Check behavior with tests."}</p>
+        {comparison.definitions.map((change, n) => <section key={n}>
+          {([change.before, change.after] as const).map((def, side) => def &&
+            <button key={side} className="link" onClick={() => open(def.span.path,
+              side ? comparison.review.head : comparison.review.base, def.span.start_line)}>
+              {side ? zh ? "新" : "New" : zh ? "旧" : "Old"} {def.name} · L{def.span.start_line}
+            </button>)}
+          <p>{change.relation === "possible_rename_same_body" && (zh ? "可能重命名 · " : "Possible rename · ")}
+            {change.changed.length ? change.changed.map(key => changes[key]?.[zh ? 1 : 0] ?? key).join(zh ? "、" : ", ") :
+              change.before ? zh ? "已删除或无法匹配" : "Removed or unmatched" : zh ? "新增或无法匹配" : "Added or unmatched"}</p>
+        </section>)}
+      </details> : <p className="note">{comparison.definitions
+        ? zh ? "未发现支持范围内的函数变化。" : "No changes found in supported functions."
+        : zh ? "当前无法比较函数。" : "Function comparison unavailable."}</p>}
       {!index && <button className="primary" disabled={busy} onClick={() => impact(comparison)}>
         {zh ? "读取新版本仓库并检查影响" : "Index the new revision and check impact"}</button>}
       {index && <Spectrum kernel={kernel} path={comparison.path} review={comparison.review} language={language}

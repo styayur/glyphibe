@@ -7,6 +7,8 @@ mod explain;
 mod references;
 pub use references::LocalReference;
 mod scope;
+mod semantic_diff;
+pub use semantic_diff::*;
 mod semantics;
 pub use semantics::*;
 
@@ -195,6 +197,8 @@ pub struct LearningEngine {
     focused: BTreeMap<String, RangeOptions>,
     range_cache: BTreeMap<RangeCacheKey, RangeAnalysis>,
     last_range_cache_hit: bool,
+    semantic_cache: Option<(usize, SemanticSlice)>,
+    last_semantic_cache_hit: bool,
     overview_only: BTreeSet<String>,
     graph: GraphIndex,
 }
@@ -220,6 +224,8 @@ impl LearningEngine {
             focused: BTreeMap::new(),
             range_cache: BTreeMap::new(),
             last_range_cache_hit: false,
+            semantic_cache: None,
+            last_semantic_cache_hit: false,
             overview_only: BTreeSet::new(),
             graph: GraphIndex::build(graph),
         };
@@ -296,6 +302,8 @@ impl LearningEngine {
             self.range_cache.clear();
             self.overview_only.clear();
         }
+        self.semantic_cache = None;
+        self.last_semantic_cache_hit = false;
         self.syntax.remove(&value.path);
         self.focused.remove(&value.path);
         self.cache.remove(&value.path);

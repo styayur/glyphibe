@@ -203,6 +203,12 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
             engine.register_source(source)?;
             Ok(json!({"registered": true}))
         }),
+        "learning/semantic_diff" => {
+            let request = serde_json::from_value(payload.clone()).context("invalid diff query")?;
+            Ok(serde_json::to_value(glyphibe_learning::semantic_diff(
+                request,
+            )?)?)
+        }
         "learning/semantics" => with_learning(|engine| {
             let request =
                 serde_json::from_value(payload.clone()).context("invalid semantic query")?;

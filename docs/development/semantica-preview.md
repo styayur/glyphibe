@@ -1,0 +1,62 @@
+# Semantica development preview
+
+This branch still has the Assurance II version number. The public release sequence and the verification ledger are tracked [separately](semantica-progress.md). The preview adds two version 1 responses to the existing Rust engine. It installs no language server, runs no user code and requires no model.
+
+## Follow a value
+
+In a complete file, open a line or block and expand **Where do values come from and what paths can follow?** Each line button reveals the corresponding source location. A link from a write to a read means that a path in the local model can connect them. Test both outcomes before relying on a branch prediction. A missing link can mean that the binding, scope or path is unknown.
+
+![A local example and its possible branches](../images/semantica/flow.png)
+
+| Reader | Local evidence | Two sources |
+| --- | --- | --- |
+| Rust | `LearningEngine::semantics(SemanticRequest)` | `glyphibe_learning::semantic_diff(DiffRequest)` |
+| CLI | `glyphibe --repo tests/fixtures/python semantics main.py --line 24 --budget 16` | `glyphibe --repo my-project semantic-diff old/check.py new/check.py` |
+| MCP | `semantics` with path, line, optional budget and expected_hash | `semantic_diff` with before, after and optional before_hash and after_hash |
+| WASM | `learning/semantics` after opening a complete learning session | `learning/semantic_diff` with before and after, each containing source and its complete snapshot |
+
+For a repeat read, copy the returned content_hash into `--expected-hash`. Diff uses `--before-hash` and `--after-hash`. Glyphibe uses its existing length-prefixed source fingerprint. A release asset checksum has a different purpose. The two local paths must already exist within the selected root. The disk adapters compare working files and report their individual fingerprints and current repository revision. They never check out historical commits. For a PR, the extension supplies the merge base and head as separate, pinned GitHub snapshots.
+
+## Inspect a change
+
+On Files changed, explicitly read the file list, select a path and expand **Which functions changed?** Open the old and new links. Check the signature, assignments, calls, conditions and explicit return statements. Index the head on demand to inspect current users. A disappeared caller in the old version can be missing from that view. The existing paste workflow remains available.
+
+![Function changes in a controlled Chromium review](../images/semantica/semantic-diff.png)
+
+### Analysis boundaries
+
+1. Syntax comes from the cached complete source tree. A selected callable above 128 KiB is rejected. A partial source cannot support a flow query.
+2. Binding uses a resolved symbol and a declaration span. A Python guard can preserve outer bindings only when its entire inspected subtree is within a read-only syntax subset. Comprehensions, assignments in guards and exhausted budgets can leave references unresolved.
+3. Operations carry statement kinds, source spans and reads, writes, declarations and calls. Supported explicit annotations are source observations. The engine does not type-check the program. A null symbol conveys uncertainty.
+4. For each modeled read, search predecessor nodes back to a matching write or parameter. Stop at omitted nodes and the first matching write on each path. Stop after 8,192 predecessor visits per flow graph. The evidence budget is 1–64, default 24, per collection and per statement for accesses. A truncated projection can omit paths.
+5. Branch, loop and exit edges describe structured control. Runtime dispatch, exceptions crossing calls, aliases and branch feasibility remain unknown. The result distinguishes a call used directly as an argument, assignment or return where syntax proves that use.
+6. Repository callers and dependencies still come from Spectrum. Local value links never jump from one function into another on name similarity. General interprocedural value propagation remains NOT_VERIFIED.
+7. Diff validates snapshot identity, size, syntax and fingerprint before comparing named functions with bodies. It limits each file to 128 KiB, 128 definitions, 50,000 visited nodes and 4 MiB of cumulative traversal spans. Unique kind and name are a matching heuristic. A unique unchanged body can suggest a rename. Ambiguous overloads can appear as unmatched. Header changes include formatting, location changes include line shifts and a missing difference cannot prove semantic equivalence.
+8. Explanation reuses the same evidence across the panel, CLI, MCP and Rust. A separate explicit export preview is required for external agent context.
+
+### Reuse and cancellation
+
+One small projection is retained per engine, keyed by the complete snapshot, line and normalized budget. The engine rechecks an expected fingerprint before looking up the entry. It retains only sources up to 64 KiB with budgets up to 32 and up to 128 total accesses. Registering a source clears the retained projection. Replacing source bytes also invalidates resolver and graph evidence. The extension cancels superseded input requests and discards obsolete workers. Persistent semantic storage, fine-grained reverse dependency repair and preemptive scheduling inside one synchronous Rust traversal remain unimplemented.
+
+[192 alternating measurements](../benchmarks/semantica-cache.json) cover the same fixture on two content revisions. All paired results matched and the second source rejected the prior fingerprint. The 186 repeats had a median of 0.365 ms before caching and 0.060 ms after caching. The maximum increased from 2.46 to 5.01 ms. [The harness](../../scripts/semantica-cache.mjs) keeps the first six queries and all tails. These are development kernels on Windows, measured before the later annotation and guard changes. Spectrum 1.4.0 had no such query.
+
+### Optional language server decision
+
+The current implementation launches no server. A future native adapter could consume definition, references, type definition, hover and diagnostic responses from a separately authorized server that advertises those capabilities. See the [LSP specification](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/) and the [workspace trust threat model](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust). Keep browser analysis independent.
+
+Require explicit trust for the server binary, project and allowed roots. Never discover executables via repository configuration or automatically install tools. A server that needs builds, plugins, proc macros or arbitrary scripts would need separate authorization and containment. Limit access to the chosen files, reject edits and command requests, disable network access and treat all replies as untrusted data. Bind every reply to document version, content fingerprint, negotiated position encoding and canonical in-root path. Discard stale or late replies. A failure should leave the deterministic result available. No server capability is included in the current acceptance claims.
+
+## Language probes
+
+[Run the probes](../../scripts/semantica-matrix.mjs) with Node and the built WASM file. Each tiny function takes one argument, computes a local value and returns it explicitly. The second revision changes the assignment. The assertions require exactly two directed links, an exit, the listed annotation, invalidation of the old hash and matching body and assignment changes.
+
+| Grammar | Parameter to assignment to return | Observed annotation | Change probe |
+| --- | --- | --- | --- |
+| Python | PASS | int | PASS |
+| JavaScript | PASS | None in source | PASS |
+| TypeScript | PASS | number | PASS |
+| TSX | PASS | number | PASS |
+| Rust | PASS | i32 | PASS |
+| TOML | NOT_EXECUTED | Configuration fields use the existing reader | Executable flow unsupported |
+
+The first Rust probe returned a duplicate read from the wrapper around a return expression. The wrapper now yields to the return itself. A separate loop probe first failed because a standalone call was absent from the body. Both regressions have dedicated tests. These observations do not establish equivalent precision across languages. TSX was tested on a function without JSX. The matrix does not assess implicit returns, generated code, macros, dynamic dispatch, framework side effects or inference of generic types.

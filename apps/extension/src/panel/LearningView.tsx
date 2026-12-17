@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import { LocalFlow, type LocalEvidence } from "./LocalFlow";
 import { Illustration } from "./Illustration";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -28,6 +29,7 @@ export interface LearningViewProps {
   onIntent: (intent: Intent, direction?: Direction) => void;
   onConcept: (id: string) => void;
   onImport?: () => void;
+  onFlow?: (anchor: LearningAnchor) => Promise<LocalEvidence>;
   onReferences?: (anchor: LearningAnchor) => Promise<RelatedObject[]>;
   children?: ReactNode;
 }
@@ -319,6 +321,8 @@ export function LearningView(props: LearningViewProps) {
           <Actions key={"actions" + anchor.id} {...props} explanation={explanation} />
           {children}
           <ScaleReading key={anchor.id} {...{ language, explanation, onOpen, onReveal, range }} />
+          {props.onFlow && status === "complete" && (anchor.scale === "line" || anchor.scale === "block") &&
+            <LocalFlow key={"flow" + anchor.id} language={language} load={() => props.onFlow!(anchor)} reveal={onReveal} />}
           <Terms key={"terms" + anchor.id} {...{ explanation, language, onConcept }} />
           <SourceEvidence key={"source" + anchor.id} {...{ explanation, language, onOpen, onReveal, range, source }} />
         </>}

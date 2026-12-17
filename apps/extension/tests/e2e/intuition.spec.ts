@@ -46,6 +46,12 @@ test("reads a PR using the merge base, checks both sides, then follows callers",
   await expect(panel.locator("main")).toContainText("aaaaaaaaaa → cccccccccc");
   await expect(panel.locator("section").filter({ hasText: "Before" }).first()).toContainText("2");
   await expect(panel.locator("section").filter({ hasText: "After" }).first()).toContainText("3");
+  const functions = panel.locator(".definition-changes");
+  await functions.locator("summary").click();
+  await expect(functions).toContainText("return statements");
+  await expect(functions).toContainText("New limit · L1");
+  await panel.screenshot({ path: info.outputPath("semantic-diff.png"), fullPage: true });
+  await functions.locator("summary").click();
   await panel.getByRole("button", { name: /Index the new revision/ }).click();
   const report = panel.locator(".spectrum");
   await expect(report).toContainText("Suggested check for total");
@@ -76,6 +82,12 @@ test("changes example inputs and switches to a condition without running the sou
   await slider.press("ArrowRight");
   await expect(panel.locator("output")).toHaveText("3 * 3 → y = 9");
   await panel.screenshot({ path: info.outputPath("integer.png") });
+  const flow = panel.locator(".local-flow");
+  await flow.locator("summary").click();
+  await expect(flow).toContainText("may read this value");
+  await expect(flow).toContainText("If true");
+  await expect(flow).toContainText("If false");
+  await panel.screenshot({ path: info.outputPath("flow.png"), fullPage: true });
   await page.evaluate(() => { location.hash = "L3"; });
   await panel.getByText("When is the condition true?").click();
   await panel.getByRole("button", { name: "10 → Condition false", exact: true }).click();

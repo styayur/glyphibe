@@ -93,6 +93,15 @@ enum Command {
         #[arg(long, default_value = "en")]
         language: String,
     },
+    /// Compare two repository-relative source files using snapshot-bound syntax.
+    SemanticDiff {
+        before: String,
+        after: String,
+        #[arg(long)]
+        before_hash: Option<String>,
+        #[arg(long)]
+        after_hash: Option<String>,
+    },
     /// Show bounded static evidence around a line, including possible local value origins.
     Semantics {
         path: String,
@@ -464,6 +473,20 @@ async fn run(cli: Cli) -> Result<()> {
                 "edges":graph.edges.len(),"stats":graph.stats,"diagnostics":graph.diagnostics}),
             )
         }
+        Command::SemanticDiff {
+            before,
+            after,
+            before_hash,
+            after_hash,
+        } => print_json(serde_json::to_value(glyphibe_mcp::compare_files(
+            &root.canonicalize()?,
+            glyphibe_mcp::LocalDiff {
+                before,
+                after,
+                before_hash,
+                after_hash,
+            },
+        )?)?),
         Command::Semantics {
             path,
             line,
