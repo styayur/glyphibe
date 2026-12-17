@@ -2,12 +2,12 @@
   "schema_version": 1,
   "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
   "lock_sha256": {
-    "Cargo.lock": "785ac648d89a31cc6ce288a3111932c92dd29da40d6d4d71d6e439978302e948",
+    "Cargo.lock": "f78d2036b2585a099f25834bbf8a1aaab4f63165ce516fd6dc7c88e08b9fe00c",
     "apps/desktop/package-lock.json": "ffd7790a74cd9c02829cd34896c97bbb95a82e3ef0b95ffe6923d7cf7436242d"
   },
   "input_sha256": {
     "Cargo.toml": "8dfdb0549c28802c90ffb89adc0bb2930807e5179769fd15414dfaecb817d6f1",
-    "Cargo.lock": "785ac648d89a31cc6ce288a3111932c92dd29da40d6d4d71d6e439978302e948",
+    "Cargo.lock": "f78d2036b2585a099f25834bbf8a1aaab4f63165ce516fd6dc7c88e08b9fe00c",
     "apps/desktop/src-tauri/Cargo.toml": "e89d1490cacac523944bcd09784c310ed6358c5f013ec0b89358f202ea9afe24",
     "apps/desktop/package.json": "9aaf87e9bdcd826fa1dd7a0cf0505c2f1979df499e9ca44dca443a76607559d6",
     "apps/desktop/package-lock.json": "ffd7790a74cd9c02829cd34896c97bbb95a82e3ef0b95ffe6923d7cf7436242d",
@@ -177,13 +177,13 @@
     {
       "ecosystem": "cargo",
       "name": "android_system_properties",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/nical/android_system_properties",
-      "download": "https://crates.io/api/v1/crates/android_system_properties/0.1.6/download",
+      "download": "https://crates.io/api/v1/crates/android_system_properties/0.1.7/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "ae221649c9976a6f6c56ae1facf410f3ddb33cc661c4b7b61020a912d4237fbc"
+        "value": "204ddd8b860c1ff4b89d3cef1d23180caa4d0c34d34c9c2b009bc441ffb94d0f"
       },
       "scopes": [
         "normal"
@@ -197,7 +197,7 @@
       ],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:android_system_properties@0.1.6",
+      "id": "cargo:android_system_properties@0.1.7",
       "notices": [
         {
           "source_file": "LICENSE-APACHE",
@@ -1746,13 +1746,13 @@
     {
       "ecosystem": "cargo",
       "name": "chrono",
-      "version": "0.4.45",
+      "version": "0.4.46",
       "license_declared": "MIT OR Apache-2.0",
       "source": "https://github.com/chronotope/chrono",
-      "download": "https://crates.io/api/v1/crates/chrono/0.4.45/download",
+      "download": "https://crates.io/api/v1/crates/chrono/0.4.46/download",
       "checksum": {
         "algorithm": "SHA256",
-        "value": "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
+        "value": "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
       },
       "scopes": [
         "normal"
@@ -1764,7 +1764,7 @@
       "platform_conditions": [],
       "license_selected": "MIT",
       "license_normalization": "SPDX expression",
-      "id": "cargo:chrono@0.4.45",
+      "id": "cargo:chrono@0.4.46",
       "notices": [
         {
           "source_file": "LICENSE.txt",

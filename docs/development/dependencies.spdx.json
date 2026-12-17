@@ -3,12 +3,12 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Glyphibe locked dependency inventory",
-  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/e1478d9f5f1bff21445ee519026feaa4cd55bb03d50277ca8088c98804d190c3",
+  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/b1463aa5e2eb7d44edb18c69f4e194b2cabb5dd76cb716f32b839bb3dda71f7e",
   "creationInfo": {
     "creators": [
       "Tool: glyphibe-audit-dependencies-1"
     ],
-    "created": "2026-12-16T13:41:20Z"
+    "created": "2026-12-17T03:51:05Z"
   },
   "packages": [
     {
@@ -108,10 +108,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-b7ae4f83f428b536f687c4fb",
+      "SPDXID": "SPDXRef-2172024e582a0f4c4b9004ee",
       "name": "android_system_properties",
-      "versionInfo": "0.1.6",
-      "downloadLocation": "https://crates.io/api/v1/crates/android_system_properties/0.1.6/download",
+      "versionInfo": "0.1.7",
+      "downloadLocation": "https://crates.io/api/v1/crates/android_system_properties/0.1.7/download",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT OR Apache-2.0",
       "licenseConcluded": "MIT",
@@ -120,14 +120,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:cargo/android_system_properties@0.1.6"
+          "referenceLocator": "pkg:cargo/android_system_properties@0.1.7"
         }
       ],
       "comment": "Scope=normal; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "ae221649c9976a6f6c56ae1facf410f3ddb33cc661c4b7b61020a912d4237fbc"
+          "checksumValue": "204ddd8b860c1ff4b89d3cef1d23180caa4d0c34d34c9c2b009bc441ffb94d0f"
         }
       ]
     },
@@ -1188,10 +1188,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-ed90bf70dccef9a660cbd903",
+      "SPDXID": "SPDXRef-8cf9594d289e51c1604ddab0",
       "name": "chrono",
-      "versionInfo": "0.4.45",
-      "downloadLocation": "https://crates.io/api/v1/crates/chrono/0.4.45/download",
+      "versionInfo": "0.4.46",
+      "downloadLocation": "https://crates.io/api/v1/crates/chrono/0.4.46/download",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT OR Apache-2.0",
       "licenseConcluded": "MIT",
@@ -1200,14 +1200,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:cargo/chrono@0.4.45"
+          "referenceLocator": "pkg:cargo/chrono@0.4.46"
         }
       ],
       "comment": "Scope=normal; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
+          "checksumValue": "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
         }
       ]
     },
@@ -18986,7 +18986,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-b7ae4f83f428b536f687c4fb"
+      "relatedSpdxElement": "SPDXRef-2172024e582a0f4c4b9004ee"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -19211,7 +19211,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-ed90bf70dccef9a660cbd903"
+      "relatedSpdxElement": "SPDXRef-8cf9594d289e51c1604ddab0"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -22924,7 +22924,7 @@
       "relatedSpdxElement": "SPDXRef-ec72188af88a71b6401c62a0"
     },
     {
-      "spdxElementId": "SPDXRef-b7ae4f83f428b536f687c4fb",
+      "spdxElementId": "SPDXRef-2172024e582a0f4c4b9004ee",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-933f836951dbd7caa0b79757"
     },
@@ -23294,22 +23294,22 @@
       "relatedSpdxElement": "SPDXRef-e1ade72e97894c545334f292"
     },
     {
-      "spdxElementId": "SPDXRef-ed90bf70dccef9a660cbd903",
+      "spdxElementId": "SPDXRef-8cf9594d289e51c1604ddab0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-082a4bd06239cb5a72693510"
     },
     {
-      "spdxElementId": "SPDXRef-ed90bf70dccef9a660cbd903",
+      "spdxElementId": "SPDXRef-8cf9594d289e51c1604ddab0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-ddfea27c96bc9d3335885333"
     },
     {
-      "spdxElementId": "SPDXRef-ed90bf70dccef9a660cbd903",
+      "spdxElementId": "SPDXRef-8cf9594d289e51c1604ddab0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-3b5a56efc0110bcd47493d76"
     },
     {
-      "spdxElementId": "SPDXRef-ed90bf70dccef9a660cbd903",
+      "spdxElementId": "SPDXRef-8cf9594d289e51c1604ddab0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-698d35e715c4ceb5f2dbf329"
     },
@@ -23496,7 +23496,7 @@
     {
       "spdxElementId": "SPDXRef-0bbd4c016ec6cebee44bcfe7",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-290a37acf9a390bd8cbc126f"
+      "relatedSpdxElement": "SPDXRef-48ac61ee77c7fccb19213e3b"
     },
     {
       "spdxElementId": "SPDXRef-3d4e1be7150b44073147d35d",
@@ -25011,7 +25011,7 @@
     {
       "spdxElementId": "SPDXRef-082a4bd06239cb5a72693510",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-b7ae4f83f428b536f687c4fb"
+      "relatedSpdxElement": "SPDXRef-2172024e582a0f4c4b9004ee"
     },
     {
       "spdxElementId": "SPDXRef-082a4bd06239cb5a72693510",
@@ -27976,7 +27976,7 @@
     {
       "spdxElementId": "SPDXRef-82bd3e65a66b3a5f4dc6be37",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-ed90bf70dccef9a660cbd903"
+      "relatedSpdxElement": "SPDXRef-8cf9594d289e51c1604ddab0"
     },
     {
       "spdxElementId": "SPDXRef-82bd3e65a66b3a5f4dc6be37",

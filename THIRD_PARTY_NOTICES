@@ -36,7 +36,7 @@ cargo:alloc-stdlib@0.3.0
   Scope: normal
   Notice: third-party/licenses/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae.txt (upstream https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/0a81fd6928ea3b33c8cd484aa4575d50ffb98012/LICENSE)
 
-cargo:android_system_properties@0.1.6
+cargo:android_system_properties@0.1.7
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/nical/android_system_properties
   Scope: normal
@@ -345,7 +345,7 @@ cargo:chacha20@0.10.2
   Notice: third-party/licenses/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5.txt (upstream LICENSE-APACHE)
   Notice: third-party/licenses/b8c6939380a400f53e11923d50fcc4dd2fa1ba8339fd9d04cda38a0251b6c9b0.txt (upstream LICENSE-MIT)
 
-cargo:chrono@0.4.45
+cargo:chrono@0.4.46
   Declared: MIT OR Apache-2.0; selected: MIT
   Source: https://github.com/chronotope/chrono
   Scope: normal
