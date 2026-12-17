@@ -1,5 +1,9 @@
 # Release gates
 
+## v1.4.1 Assurance II
+
+[Release hold and candidate evidence](v1.4.1-acceptance.md). The repository workflow merged #68 before the portfolio approval completed. Publication remains blocked pending maintainer resolution and all distribution checks.
+
 ## v1.4.0 Spectrum
 
 The [Spectrum matrix](spectrum-acceptance.md) tracks cross-file accuracy, explanation quality, Chrome, performance and release evidence separately. See the [pre-implementation plan](spectrum-plan.md) for the source readings. See the [v1.4.0 verification ledger](v1.4.0-acceptance.md) for follow-up results and the publication boundary.
