@@ -1528,6 +1528,7 @@ dependencies = [
  "glyphibe-learning",
  "glyphibe-parser",
  "rmcp",
+ "rmcp-macros",
  "schemars 1.2.3",
  "serde",
  "serde_json",
