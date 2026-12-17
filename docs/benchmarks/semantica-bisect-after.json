@@ -1,0 +1,45 @@
+{
+  "revision": "0fb18b02c8ad56299d6a2910be0bab8ad601ef24",
+  "path": "Lib/bisect.py",
+  "source_sha256": "f1cf7b85fc36b5da249813fc5ab97d9464f8cc1bc817f7146206fa2713e35999",
+  "expected": [
+    43,
+    44,
+    46
+  ],
+  "branches": [
+    [
+      43,
+      "true",
+      44
+    ],
+    [
+      43,
+      "false",
+      46
+    ],
+    [
+      41,
+      "loop_body",
+      42
+    ],
+    [
+      41,
+      "loop_exit",
+      54
+    ]
+  ],
+  "results": [
+    {
+      "wasm_sha256": "12764a3e0fe233ef82829611b79bba863300c663e987632e80d2c6c4e36e7f94",
+      "reads": [
+        43,
+        44,
+        46
+      ],
+      "missing": [],
+      "truncated": false,
+      "status": "PASS"
+    }
+  ]
+}

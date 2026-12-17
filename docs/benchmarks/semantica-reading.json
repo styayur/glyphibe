@@ -1,0 +1,248 @@
+[
+  {
+    "name": "Spectrum",
+    "wasm_sha256": "73f85ac82b2c4e4f9bde39e69a6c5814e3a1178442d0408401be5830f92a51c0",
+    "observations": [
+      {
+        "language": "en",
+        "scale": "architecture",
+        "dimension": "impact",
+        "question": "Does the lead identify the importer of helpers.py?",
+        "status": "FAILED"
+      },
+      {
+        "language": "en",
+        "scale": "architecture",
+        "dimension": "citations",
+        "question": "Is the reverse link backed by the import in main.py?",
+        "status": "FAILED"
+      },
+      {
+        "language": "en",
+        "scale": "architecture",
+        "dimension": "relevance",
+        "question": "Does the outgoing direction name helpers.py?",
+        "status": "FAILED"
+      },
+      {
+        "language": "en",
+        "scale": "token",
+        "dimension": "correctness",
+        "question": "Does the declaration select calculate at its exact bytes?",
+        "status": "PASS"
+      },
+      {
+        "language": "en",
+        "scale": "block",
+        "dimension": "completeness",
+        "question": "Are both return lines visible for calculate?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "architecture",
+        "dimension": "impact",
+        "question": "Does the lead identify the importer of helpers.py?",
+        "status": "FAILED"
+      },
+      {
+        "language": "zh",
+        "scale": "architecture",
+        "dimension": "citations",
+        "question": "Is the reverse link backed by the import in main.py?",
+        "status": "FAILED"
+      },
+      {
+        "language": "zh",
+        "scale": "architecture",
+        "dimension": "relevance",
+        "question": "Does the outgoing direction name helpers.py?",
+        "status": "FAILED"
+      },
+      {
+        "language": "zh",
+        "scale": "token",
+        "dimension": "correctness",
+        "question": "Does the declaration select calculate at its exact bytes?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "block",
+        "dimension": "completeness",
+        "question": "Are both return lines visible for calculate?",
+        "status": "PASS"
+      },
+      {
+        "language": "en",
+        "scale": "line",
+        "dimension": "correctness",
+        "question": "Does the midpoint assignment read both bounds and write mid?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "line",
+        "dimension": "correctness",
+        "question": "Does the midpoint assignment read both bounds and write mid?",
+        "status": "PASS"
+      },
+      {
+        "language": "en",
+        "scale": "file",
+        "dimension": "relevance",
+        "question": "Does the lead point to the exported function on line 2?",
+        "status": "FAILED"
+      },
+      {
+        "language": "zh",
+        "scale": "file",
+        "dimension": "relevance",
+        "question": "Does the lead point to the exported function on line 2?",
+        "status": "FAILED"
+      },
+      {
+        "language": "en",
+        "scale": "line",
+        "dimension": "uncertainty",
+        "question": "Does partial coverage produce an explicit warning?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "line",
+        "dimension": "uncertainty",
+        "question": "Does partial coverage produce an explicit warning?",
+        "status": "PASS"
+      },
+      {
+        "dimension": "clarity",
+        "question": "Can a new reader explain and transfer the idea?",
+        "status": "NOT_VERIFIED"
+      }
+    ]
+  },
+  {
+    "name": "development",
+    "wasm_sha256": "53abeda80745e3467ee00ea4617241b3fe29d81b87fe4368ef17aded72f13eae",
+    "observations": [
+      {
+        "language": "en",
+        "scale": "architecture",
+        "dimension": "impact",
+        "question": "Does the lead identify the importer of helpers.py?",
+        "status": "PASS"
+      },
+      {
+        "language": "en",
+        "scale": "architecture",
+        "dimension": "citations",
+        "question": "Is the reverse link backed by the import in main.py?",
+        "status": "PASS"
+      },
+      {
+        "language": "en",
+        "scale": "architecture",
+        "dimension": "relevance",
+        "question": "Does the outgoing direction name helpers.py?",
+        "status": "PASS"
+      },
+      {
+        "language": "en",
+        "scale": "token",
+        "dimension": "correctness",
+        "question": "Does the declaration select calculate at its exact bytes?",
+        "status": "PASS"
+      },
+      {
+        "language": "en",
+        "scale": "block",
+        "dimension": "completeness",
+        "question": "Are both return lines visible for calculate?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "architecture",
+        "dimension": "impact",
+        "question": "Does the lead identify the importer of helpers.py?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "architecture",
+        "dimension": "citations",
+        "question": "Is the reverse link backed by the import in main.py?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "architecture",
+        "dimension": "relevance",
+        "question": "Does the outgoing direction name helpers.py?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "token",
+        "dimension": "correctness",
+        "question": "Does the declaration select calculate at its exact bytes?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "block",
+        "dimension": "completeness",
+        "question": "Are both return lines visible for calculate?",
+        "status": "PASS"
+      },
+      {
+        "language": "en",
+        "scale": "line",
+        "dimension": "correctness",
+        "question": "Does the midpoint assignment read both bounds and write mid?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "line",
+        "dimension": "correctness",
+        "question": "Does the midpoint assignment read both bounds and write mid?",
+        "status": "PASS"
+      },
+      {
+        "language": "en",
+        "scale": "file",
+        "dimension": "relevance",
+        "question": "Does the lead point to the exported function on line 2?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "file",
+        "dimension": "relevance",
+        "question": "Does the lead point to the exported function on line 2?",
+        "status": "PASS"
+      },
+      {
+        "language": "en",
+        "scale": "line",
+        "dimension": "uncertainty",
+        "question": "Does partial coverage produce an explicit warning?",
+        "status": "PASS"
+      },
+      {
+        "language": "zh",
+        "scale": "line",
+        "dimension": "uncertainty",
+        "question": "Does partial coverage produce an explicit warning?",
+        "status": "PASS"
+      },
+      {
+        "dimension": "clarity",
+        "question": "Can a new reader explain and transfer the idea?",
+        "status": "NOT_VERIFIED"
+      }
+    ]
+  }
+]

@@ -132,6 +132,46 @@ fn distinguish_a_pure_guard_from_a_branch_that_can_rebind() {
 }
 
 #[test]
+fn preserve_a_local_across_distinct_branch_targets() {
+    let mut engine = LearningEngine::for_source(
+        "test",
+        "rev",
+        source("def adjust(a, b):\n    point = a + b\n    if point < 0:\n        a = point\n    else:\n        b = point + 1\n    return point\n"),
+    )
+    .unwrap();
+    let slice = engine.semantics(request(2)).unwrap();
+    let mut uses: Vec<_> = slice
+        .data_flow
+        .iter()
+        .filter(|e| e.origin.start_line == 2)
+        .map(|e| e.read.start_line)
+        .collect();
+    uses.sort();
+    assert_eq!(uses, [3, 4, 6, 7]);
+    for body in [
+        "a = point = 0",
+        "point, a = pair",
+        "a = (point := 0)",
+        "ｐoint = 0",
+        "point += 1",
+    ] {
+        engine
+            .register_source(source(&format!(
+                "def adjust(a):\n    point = a\n    if a:\n        {body}\n    return point\n"
+            )))
+            .unwrap();
+        let slice = engine.semantics(request(5)).unwrap();
+        assert!(
+            !slice
+                .data_flow
+                .iter()
+                .any(|e| e.origin.start_line == 2 && e.read.start_line == 5),
+            "{body}"
+        );
+    }
+}
+
+#[test]
 fn explicit_types_and_nested_return_consumers_are_cited() {
     let mut engine = LearningEngine::for_source(
         "test",

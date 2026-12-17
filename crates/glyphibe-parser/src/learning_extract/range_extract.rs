@@ -338,10 +338,15 @@ impl Extractor<'_> {
 // lookup unresolved. In particular a matching spelling in another function,
 // an attribute, or an import without its declaration never supplies a target.
 impl Extractor<'_> {
-    // Accept only guard clauses whose entire subtree contains no local binding syntax.
-    // A new grammar construct, assignment, walrus, comprehension or exhausted budget
-    // preserves the conservative unresolved result.
-    fn read_only_guard(&self, guard: Syntax<'_>, remaining: &mut usize) -> bool {
+    // Inspect the whole guard, including both arms. An ordinary assignment to a
+    // different ASCII name cannot rebind the queried local. Opaque patterns,
+    // normalization ambiguity and exhausted budgets stay unresolved.
+    fn guard_preserves_binding(
+        &self,
+        guard: Syntax<'_>,
+        name: &str,
+        remaining: &mut usize,
+    ) -> bool {
         let Some(window) = &self.window else {
             return false;
         };
@@ -355,9 +360,25 @@ impl Extractor<'_> {
             window
                 .binding_budget
                 .set(window.binding_budget.get() - cost);
+            if node.kind() == "assignment" {
+                let Some(target) = node.child_by_field_name("left") else {
+                    return false;
+                };
+                let assigned = text(target, self.source);
+                if target.kind() != "identifier"
+                    || !name.is_ascii()
+                    || !assigned.is_ascii()
+                    || assigned == name
+                    || node.child_by_field_name("type").is_some()
+                {
+                    return false;
+                }
+            }
             if !matches!(
                 node.kind(),
                 "if_statement"
+                    | "expression_statement"
+                    | "assignment"
                     | "elif_clause"
                     | "else_clause"
                     | "block"
@@ -516,7 +537,7 @@ impl Extractor<'_> {
                     }
                     "if_statement"
                         if self.language == "python"
-                            && self.read_only_guard(child, &mut remaining) => {}
+                            && self.guard_preserves_binding(child, name, &mut remaining) => {}
                     "augmented_assignment_expression" if !callable => {}
                     "return_statement" | "return_expression" | "comment" | "line_comment"
                     | "block_comment" | "string" | "pass_statement" | "empty_statement" => {}

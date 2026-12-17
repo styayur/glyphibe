@@ -26,7 +26,7 @@ On Files changed, explicitly read the file list, select a path and expand **Whic
 ### Analysis boundaries
 
 1. Syntax comes from the cached complete source tree. A selected callable above 128 KiB is rejected. A partial source cannot support a flow query.
-2. Binding uses a resolved symbol and a declaration span. A Python guard can preserve outer bindings only when its entire inspected subtree is within a read-only syntax subset. Comprehensions, assignments in guards and exhausted budgets can leave references unresolved.
+2. Binding uses a resolved symbol and a declaration span. The Python resolver inspects both arms of a guard. A simple assignment to a different ASCII name can preserve the queried binding. Assignments to the same name, unpacking, assignment expressions, comprehensions, unsupported syntax and exhausted budgets can leave references unresolved.
 3. Operations carry statement kinds, source spans and reads, writes, declarations and calls. Supported explicit annotations are source observations. The engine does not type-check the program. A null symbol conveys uncertainty.
 4. For each modeled read, search predecessor nodes back to a matching write or parameter. Stop at omitted nodes and the first matching write on each path. Stop after 8,192 predecessor visits per flow graph. The evidence budget is 1–64, default 24, per collection and per statement for accesses. A truncated projection can omit paths.
 5. Branch, loop and exit edges describe structured control. Runtime dispatch, exceptions crossing calls, aliases and branch feasibility remain unknown. The result distinguishes a call used directly as an argument, assignment or return where syntax proves that use.
@@ -39,6 +39,27 @@ On Files changed, explicitly read the file list, select a path and expand **Whic
 One small projection is retained per engine, keyed by the complete snapshot, line and normalized budget. The engine rechecks an expected fingerprint before looking up the entry. It retains only sources up to 64 KiB with budgets up to 32 and up to 128 total accesses. Registering a source clears the retained projection. Replacing source bytes also invalidates resolver and graph evidence. The extension cancels superseded input requests and discards obsolete workers. Persistent semantic storage, fine-grained reverse dependency repair and preemptive scheduling inside one synchronous Rust traversal remain unimplemented.
 
 [192 alternating measurements](../benchmarks/semantica-cache.json) cover the same fixture on two content revisions. All paired results matched and the second source rejected the prior fingerprint. The 186 repeats had a median of 0.365 ms before caching and 0.060 ms after caching. The maximum increased from 2.46 to 5.01 ms. [The harness](../../scripts/semantica-cache.mjs) keeps the first six queries and all tails. These are development kernels on Windows, measured before the later annotation and guard changes. Spectrum 1.4.0 had no such query.
+
+### Comparison with Spectrum
+
+The public Spectrum kernel and the Windows development kernel at b511c03 carry different digests in the [raw paired observations](../benchmarks/semantica-spectrum.json). The development package still reports version 1.4.1. Run [the query harness](../../scripts/assurance-pairs.mjs) with both WASM paths. All 96 complete reports matched. The first query on the 300-file graph got slower, from 3.16 to 10.20 ms. The table shows warm queries after the first lookup on each graph. All cold samples are in the JSON.
+
+| Files | Query | Pairs | Spectrum median ms | Preview median ms | Spectrum max ms | Preview max ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 10 | Caller file | 30 | 0.252 | 0.252 | 0.683 | 0.402 |
+| 10 | Upstream line | 32 | 0.662 | 0.633 | 2.913 | 8.247 |
+| 300 | Caller file | 15 | 2.570 | 0.322 | 7.045 | 0.587 |
+| 300 | Upstream line | 16 | 5.780 | 3.044 | 11.911 | 6.781 |
+
+These timings cover isolated graph queries. They do not measure panel startup or guarantee a memory plateau. See the [startup and memory observations](../benchmarks/assurance-141.md).
+
+The [reading comparison](../benchmarks/semantica-reading.json) runs eight questions in both English and Chinese. Spectrum met 8 of 16 checks and the preview met 16 of 16. Both passed the token span, return lines, midpoint read and write evidence and incomplete-source warning. The preview added the importer, a citation for the reverse link, the outgoing dependency and a lead for the exported function. Four questions directly probe those additions. The two languages reuse the same examples. These counts cannot measure general accuracy or human comprehension. Run [the script](../../scripts/semantica-reading.mjs) with the published WASM, candidate WASM and the pinned CPython file below. The later guard change preserved every outcome. The [participant protocol](intuition-preview.md#human-comprehension-protocol) remains NOT_EXECUTED.
+
+### Following a real loop variable
+
+The first [CPython probe](../benchmarks/semantica-bisect-before.json) returned the four expected control transfers but missed all three uses of the midpoint in [bisect_right](https://github.com/python/cpython/blob/0fb18b02c8ad56299d6a2910be0bab8ad601ef24/Lib/bisect.py#L41-L46). Assignments to other names in a branch blocked lookup. The [recheck](../benchmarks/semantica-bisect-after.json) connected line 42 to 43, 44 and 46. The CLI gave the same three possible uses. The two writes occur on alternative paths. A run cannot be inferred from the static edges. Bounds modified by the loop remain unresolved in this probe.
+
+Run [the source check](../../scripts/semantica-bisect.mjs) with an unmodified copy of Lib/bisect.py at 0fb18b02c8ad56299d6a2910be0bab8ad601ef24 and the preview WASM. The script verifies the SHA-256 and identifier byte spans, then checks both conditional exits, the loop body and exit, and the complete list of midpoint reads. A missing or additional read fails the check. No CPython code runs.
 
 ### Optional language server decision
 
