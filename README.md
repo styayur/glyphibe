@@ -2,7 +2,7 @@
 
 Select unfamiliar code on GitHub. Glyphibe opens a plain-language explanation in Chrome's side panel. Follow a definition, check who calls a function or see what a change could affect. Every step keeps the source within reach.
 
-**1.4.0 “Spectrum”** · [Install](docs/user-guide/browser-extension.md) · [Approved downloads](https://github.com/styayur/glyphibe/releases) · [中文说明](README.zh-CN.md)
+**1.4.1 “Assurance II”** · [Install](docs/user-guide/browser-extension.md) · [Approved downloads](https://github.com/styayur/glyphibe/releases/tag/v1.4.1) · [中文说明](README.zh-CN.md)
 
 ![GitHub and the native Chrome side panel](docs/images/lucidity/window.png)
 
@@ -22,7 +22,7 @@ Try [line 23 of the Python example](https://github.com/styayur/glyphibe/blob/1dd
 
 Analysis runs locally, with no model, AI key, source upload, telemetry or execution of the code you read. Use ⓘ for English or Chinese, light, dark or system theme and analysis details.
 
-Install on Chrome 116 or newer. At `chrome://extensions`, enable Developer mode and choose **Load unpacked**. Select the extracted `Glyphibe-1.4.0-chrome-extension.zip` folder. See the [extension guide](docs/user-guide/browser-extension.md) and [reading guide](docs/user-guide/learning.md).
+Install on Chrome 116 or newer. At `chrome://extensions`, enable Developer mode and choose **Load unpacked**. Select the extracted `Glyphibe-1.4.1-chrome-extension.zip` folder. See the [extension guide](docs/user-guide/browser-extension.md) and [reading guide](docs/user-guide/learning.md).
 
 ## Desktop, CLI and MCP
 
@@ -39,19 +39,19 @@ Windows x64 release files:
 
 | File | Use |
 |---|---|
-| `Glyphibe-1.4.0-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
-| `Glyphibe_1.4.0_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
-| `Glyphibe-1.4.0-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
-| `Glyphibe-1.4.0-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
+| `Glyphibe-1.4.1-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
+| `Glyphibe_1.4.1_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
+| `Glyphibe-1.4.1-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
+| `Glyphibe-1.4.1-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
 
 Keep the included `licenses` directory. The separate CLI executable should be
-accompanied by `Glyphibe-1.4.0-licenses.zip`. Desktop requires Microsoft
+accompanied by `Glyphibe-1.4.1-licenses.zip`. Desktop requires Microsoft
 WebView2; the CLI requires the
 [Microsoft Visual C++ v14 x64 Runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 Native packages are unsigned and Windows may display publisher/SmartScreen
 warnings. Compare `Get-FileHash FILE -Algorithm SHA256` with the published
 `SHA256SUMS`. See the [installation guide](docs/user-guide/installation.md) and
-release gates. A source version alone does not mean a download has been
+[release evidence](docs/development/v1.4.1-acceptance.md). A source version alone does not mean a download has been
 approved or published.
 
 ## Build from source

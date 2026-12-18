@@ -1,13 +1,14 @@
 # Changelog
 
-## 1.4.1 — Assurance II (candidate)
+## [1.4.1 — Assurance II](https://github.com/styayur/glyphibe/releases/tag/v1.4.1) · 2026-12-18
 
+- Retry failed token removal and private cache cleanup from settings. A failed session write during cache opt-in now restores the disabled preference when storage permits. See the [storage limits](SECURITY.md#browser-extension).
 - Keep GitHub account changes separate from in-flight requests and discard delayed credential validation after Forget. Private rendered source bypasses persistent cache work.
 - Restore focus when leaving settings and announce the selected language. Keep the export preview out of spell checking.
 - Reuse a lazy Spectrum index within a single browser graph. Changing the graph discards the index. The existing one-shot Rust interface and report format remain available.
 - Install the native TypeScript compiler separately from ESLint's TypeScript API under their actual package names.
 
-[Checks and limitations](docs/development/semantica-progress.md)
+[Release checks and limitations](docs/development/v1.4.1-acceptance.md)
 
 ## 1.4.0 — Spectrum
 
