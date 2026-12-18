@@ -243,3 +243,73 @@ it("reports uncertainty when no store can record revocation", async () => {
   expect(await restart()).toMatchObject({ data: { status: { tokenSession: true, scopes: ["old"] } } });
   expect(events).toEqual(["restore", "restore"]);
 });
+
+it.each([true, false])("keeps a partial opt-in closed across restart and reauthorization (prior denial %s)", async (blocked) => {
+  const { send, releaseSession, local, session, restart } = await coldWorker();
+  releaseSession.release();
+  const status = async () => (await send({ type: "auth/status" })).data.status;
+  const toggle = (enabled: boolean) => send({ type: "settings/persistentCache", enabled });
+  const identity = { owner: "sample", repo: "private", revision: "abc", scope: "repo" as const, path: null, contentHash: "stub" };
+  const put = (sourceGeneration: string) => send({ type: "cache/put", identity, visibility: "private",
+    value: { bundle: { private: true, visibleOnly: false, sourceGeneration, files: [{ path: "a.py", source: "a = 1" }] } } });
+  const get = () => send({ type: "cache/get", identity, visibility: "private" });
+  const rows = new Map<string, { key: string }>();
+  let failDelete = false;
+  function transaction() {
+    const tx = {
+      oncomplete: () => {},
+      objectStore: () => ({
+        getAll: () => successfulRequest([...rows.values()]),
+        get: (key: string) => successfulRequest(rows.get(key)),
+        put: (row: { key: string }) => { rows.set(row.key, row); queueMicrotask(() => tx.oncomplete()); },
+        delete: (key: string) => {
+          if (failDelete) throw new Error("cleanup unavailable");
+          rows.delete(key);
+          queueMicrotask(() => tx.oncomplete());
+        },
+      }),
+    };
+    return tx;
+  }
+  vi.stubGlobal("indexedDB", { open: () => successfulRequest({ transaction }) });
+  const original = (await status()).sourceGeneration;
+  expect(await put(original)).toMatchObject({ data: { stored: true } });
+  expect(await get()).toMatchObject({ data: { value: { bundle: { private: true } } } });
+  const stale = [...rows.entries()][0];
+  const clear = vi.spyOn(chrome.storage.session, "set");
+  if (!blocked) clear.mockRejectedValueOnce(new Error("denial unavailable"));
+  expect(await toggle(false)).toMatchObject({ ok: true });
+  expect(session.cacheBlocked).toBe(blocked ? true : undefined);
+  let committed: unknown;
+  clear.mockImplementationOnce(async () => {
+    committed = local.settings;
+    throw new Error("session write failed");
+  });
+  expect(await toggle(true)).toMatchObject({ ok: false });
+  expect(clear).toHaveBeenCalledWith({ cacheBlocked: false });
+  expect(committed).toEqual({ persistentCache: true });
+  expect((await status()).persistentCache).toBe(false);
+  expect(await put((await status()).sourceGeneration)).toMatchObject({ ok: false });
+
+  // Replay a valid same-account row and keep cleanup unavailable through restart.
+  rows.set(...stale);
+  failDelete = true;
+  const hidden = async () => {
+    expect(await get()).toMatchObject({ ok: true, data: { value: null } });
+    expect(await send({ type: "cache/list" })).toMatchObject({ data: { entries: [] } });
+  };
+  await hidden();
+  expect(await restart()).toMatchObject({ data: { status: { tokenSession: true, persistentCache: false } } });
+  await hidden();
+  expect(await toggle(true)).toMatchObject({ ok: false });
+  expect(await send({ type: "auth/set", token: "fixture-restored" })).toMatchObject({ ok: true });
+  await hidden();
+  failDelete = false;
+  expect(await toggle(true)).toMatchObject({ ok: true });
+  expect(rows.size).toBe(0);
+  await hidden();
+  expect(await put(original)).toMatchObject({ ok: false });
+  expect(await put((await status()).sourceGeneration)).toMatchObject({ data: { stored: true } });
+  expect(await restart()).toMatchObject({ data: { status: { persistentCache: true } } });
+  expect(await get()).toMatchObject({ data: { value: { bundle: { private: true } } } });
+});

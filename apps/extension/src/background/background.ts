@@ -75,7 +75,14 @@ async function setPersistence(enabled: boolean) {
     if (!state.settings.persistentCache) await purgePrivateCache();
     await chrome.storage.local.set({ settings: { persistentCache: true } });
     // Only explicit consent after cleanup can lift a failed opt-out.
-    await sessionArea().set({ cacheBlocked: false });
+    try {
+      await sessionArea().set({ cacheBlocked: false });
+    } catch (error) {
+      // A previous opt-out may have saved only the local preference.
+      // Undo the partial grant before a new worker can restore it.
+      await setPersistence(false);
+      throw error;
+    }
     state.settings.persistentCache = true;
     state.retryDisable = false;
     broadcast({ type: "auth", status: authStatus() });
