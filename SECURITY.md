@@ -25,8 +25,11 @@ without authorization and is denied when authorization cannot be verified.
 Public source bundles may be cached in IndexedDB. Private bundles are rejected
 unless the user explicitly enables persistent private cache; disabling it,
 forgetting the token, changing accounts or starting with the setting off purges
-private entries. Cache keys include repository, revision and scope; there is no
-cross-account, cross-repository or cross-commit reuse. See the
+private entries. Disabling persistence invalidates earlier private bundles
+even if persistence is later enabled again. A failed storage operation can
+leave older data or preferences on disk. Retry cleanup before relying on it
+and revoke the credential on GitHub if session removal cannot be confirmed.
+Cache keys include repository, revision and scope. See the
 [extension guide](docs/user-guide/browser-extension.md).
 
 The extension treats all GitHub content, including file names, comments and

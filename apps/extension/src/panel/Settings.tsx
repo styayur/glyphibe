@@ -96,7 +96,7 @@ export function Settings({
             </button>
           </div>
         )}
-        {error && <p className="error-text">{readableError(error, language)}</p>}
+        {error && <p role="alert" className="error-text">{readableError(error, language)}</p>}
       </Section>
 
       <Section title={t.persistentCache}>

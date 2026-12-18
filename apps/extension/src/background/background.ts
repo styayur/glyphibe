@@ -75,11 +75,26 @@ async function persistToken(token: string | null): Promise<void> {
 async function loadSettings(): Promise<void> {
   const stored = await chrome.storage.local.get("settings");
   const settings = stored.settings as Partial<Settings> | undefined;
-  state.settings = { persistentCache: Boolean(settings?.persistentCache) };
+  state.settings = { persistentCache: settings?.persistentCache === true };
 }
 
-async function saveSettings(): Promise<void> {
-  await chrome.storage.local.set({ settings: state.settings });
+async function setPersistence(enabled: boolean) {
+  // Never grant consent until the setting is durable. Revocation takes
+  // effect before either storage operation and still purges on write failure.
+  if (!enabled) {
+    // A bundle fetched before opt-out cannot be saved after a later opt-in.
+    authority.rotate();
+    state.settings.persistentCache = false;
+    broadcast({ type: "auth", status: authStatus() });
+  }
+  try {
+    await chrome.storage.local.set({ settings: { persistentCache: enabled } });
+  } finally {
+    if (!enabled) await purgePrivateCache();
+  }
+  state.settings.persistentCache = enabled;
+  broadcast({ type: "auth", status: authStatus() });
+  return { settings: { persistentCache: enabled } };
 }
 
 async function fingerprintOf(token: string): Promise<string> {
@@ -579,9 +594,10 @@ async function cacheList(): Promise<CachedRepository[]> {
 async function cacheDelete(key: string): Promise<void> {
   const db = await openDb();
   await new Promise<void>((resolve, reject) => {
-    const request = db.transaction("entries", "readwrite").objectStore("entries").delete(key);
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error);
+    const tx = db.transaction("entries", "readwrite");
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? new Error("Cache deletion aborted"));
+    tx.objectStore("entries").delete(key);
   });
 }
 
@@ -616,7 +632,7 @@ async function cacheGet(identity: CacheIdentity, visibility?: "private" | "publi
   return null;
 }
 
-async function cachePut(identity: CacheIdentity, value: unknown, visibility: "public" | "private"): Promise<void> {
+async function cachePut(identity: CacheIdentity, value: unknown, visibility: "public" | "private"): Promise<boolean> {
   if (visibility === "private" && !state.settings.persistentCache) {
     throw new GitHubError(FAILURE("forbidden", "Private results are session-only until persistent cache is enabled"));
   }
@@ -630,7 +646,7 @@ async function cachePut(identity: CacheIdentity, value: unknown, visibility: "pu
     authority.require(bundle.sourceGeneration);
     // A signed-in page and the extension token can represent different people.
     // Only authenticated API reads establish the account for a persistent private bundle.
-    if (bundle.visibleOnly) return;
+    if (bundle.visibleOnly) return false;
   }
   const account = state.token?.fingerprint ?? null;
   const key = await cacheKey(identity, visibility === "private" ? account : null);
@@ -654,13 +670,15 @@ async function cachePut(identity: CacheIdentity, value: unknown, visibility: "pu
   const db = await openDb();
   if (visibility === "private") {
     authority.require(bundle.sourceGeneration);
-    if (!state.settings.persistentCache || state.token?.fingerprint !== account) return;
+    if (!state.settings.persistentCache || state.token?.fingerprint !== account) return false;
   }
   await new Promise<void>((resolve, reject) => {
-    const request = db.transaction("entries", "readwrite").objectStore("entries").put(entry);
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error);
+    const tx = db.transaction("entries", "readwrite");
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? new Error("Cache write aborted"));
+    tx.objectStore("entries").put(entry);
   });
+  return true;
 }
 
 async function purgePrivateCache(): Promise<void> {
@@ -769,11 +787,7 @@ async function handle(request: PanelRequest): Promise<unknown> {
     case "auth/status":
       return { status: authStatus() };
     case "settings/persistentCache":
-      state.settings.persistentCache = request.enabled;
-      await saveSettings();
-      if (!request.enabled) await purgePrivateCache();
-      broadcast({ type: "auth", status: authStatus() });
-      return { settings: state.settings };
+      return changeCredential(() => setPersistence(request.enabled === true));
     case "cache/list":
       return { entries: await cacheList() };
     case "cache/delete":
@@ -785,8 +799,7 @@ async function handle(request: PanelRequest): Promise<unknown> {
     case "cache/get":
       return { value: await cacheGet(request.identity, request.visibility) };
     case "cache/put":
-      await cachePut(request.identity, request.value, request.visibility);
-      return { stored: true };
+      return { stored: await cachePut(request.identity, request.value, request.visibility) };
     default:
       throw new GitHubError(FAILURE("internal", "Unknown request"));
   }
@@ -845,7 +858,8 @@ async function startup(): Promise<void> {
       state.token = await validateToken(stored.token, AbortSignal.timeout(15_000));
       authority.rotate();
     } catch {
-      await persistToken(null);
+      await invalidateToken();
+      return;
     }
   }
   if (!state.settings.persistentCache || !state.token) await purgePrivateCache();

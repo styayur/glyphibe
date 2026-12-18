@@ -93,6 +93,7 @@ function scopeOf(context: GitHubContext): string {
 export function App() {
   const [language, setLanguage] = useState<Language>(() => detectLanguage());
   const [context, setContext] = useState<GitHubContext | null>(null);
+  const authRevision = useRef(0);
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [cache, setCache] = useState<CachedRepository[]>([]);
   const [tab, setTab] = useState<Intent>("explain");
@@ -427,18 +428,22 @@ export function App() {
   useEffect(() => {
     const port = connectPanel();
     let receivedContext = false;
+    const initialRevision = authRevision.current;
     port.onMessage.addListener((event: BackgroundEvent) => {
       if (event.type === "context") {
         receivedContext = true;
         setContext(event.context);
       } else if (event.type === "auth") {
+        authRevision.current++;
+        setCache([]);
         setAuth(event.status);
       } else if (event.type === "cache") {
         setCache(event.entries);
       }
     });
     void request<{ status: AuthStatus }>({ type: "auth/status" })
-      .then(({ status }) => setAuth(status)).catch(() => setSessionFailed(true));
+      .then(({ status }) => { if (authRevision.current === initialRevision) setAuth(status); })
+      .catch(() => { if (authRevision.current === initialRevision) setSessionFailed(true); });
     void request<{ context: GitHubContext | null }>({ type: "context/request" })
       .then(({ context: current }) => { if (!receivedContext) setContext(current); })
       .catch(() => {});
@@ -705,31 +710,51 @@ export function App() {
     readTarget(spanTarget(span, scale));
   }, [reveal, readTarget]);
 
+  const authIntent = useRef(0);
+  // A delayed request reply must not replace a newer port notification.
+  const refreshAuth = useCallback(async () => {
+    const revision = ++authRevision.current;
+    const { status } = await request<{ status: AuthStatus }>({ type: "auth/status" });
+    if (authRevision.current === revision) {
+      setCache([]);
+      setAuth(status);
+    }
+  }, []);
   const saveToken = useCallback((token: string) => {
+    const intent = ++authIntent.current;
     setAuthBusy(true);
     setAuthError(null);
-    void request<{ status: AuthStatus }>({ type: "auth/set", token })
-      .then(({ status }) => setAuth(status))
-      .catch((error: unknown) => setAuthError(error instanceof RequestError ? error.info.message : "Token verification failed"))
-      .finally(() => setAuthBusy(false));
-  }, []);
+    void request({ type: "auth/set", token }).then(refreshAuth)
+      .catch((error: unknown) => {
+        if (intent === authIntent.current) setAuthError(error instanceof RequestError ? error.info.message : "Token verification failed");
+      })
+      .finally(() => { if (intent === authIntent.current) setAuthBusy(false); });
+  }, [refreshAuth]);
 
   const clearToken = useCallback(() => {
-    void request<{ status: AuthStatus }>({ type: "auth/clear" }).then(({ status }) => setAuth(status));
-  }, []);
+    const intent = ++authIntent.current;
+    setAuthBusy(false);
+    setAuthError(null);
+    void request({ type: "auth/clear" }).then(refreshAuth).catch(() => {
+      if (intent === authIntent.current) setAuthError("Session cleanup failed");
+    });
+  }, [refreshAuth]);
 
   const togglePersistent = useCallback((enabled: boolean) => {
-    void request<{ settings: { persistentCache: boolean } }>({ type: "settings/persistentCache", enabled }).then(() => {
-      void request<{ status: AuthStatus }>({ type: "auth/status" }).then(({ status }) => setAuth(status));
-    });
-  }, []);
+    setAuthError(null);
+    void request({ type: "settings/persistentCache", enabled }).then(refreshAuth)
+      .catch(() => setAuthError("Cache update failed"));
+  }, [refreshAuth]);
 
+  const [cacheRefresh, refreshCache] = useState(0);
   const deleteCache = useCallback((key: string) => {
-    void request({ type: "cache/delete", key }).then(() => request<{ entries: CachedRepository[] }>({ type: "cache/list" })).then(({ entries }) => setCache(entries));
+    void request({ type: "cache/delete", key }).then(() => refreshCache((n) => n + 1))
+      .catch(() => setAuthError("Cache update failed"));
   }, []);
 
   const purgeCache = useCallback(() => {
-    void request({ type: "cache/purge" }).then(() => setCache([]));
+    void request({ type: "cache/purge" }).then(() => refreshCache((n) => n + 1))
+      .catch(() => setAuthError("Cache update failed"));
   }, []);
 
   const cancel = useCallback(() => {
@@ -780,7 +805,7 @@ export function App() {
       .then(({ entries }) => { if (!stale) setCache(entries); })
       .catch(() => { if (!stale) setCache([]); });
     return () => { stale = true; };
-  }, [settingsOpen, account]);
+  }, [settingsOpen, auth, cacheRefresh]);
 
   useEffect(() => {
     const anchor = learning.anchor;

@@ -140,6 +140,12 @@ export function readableError(error: string, language: Language) {
   if (/budget|queue is full/i.test(error)) return t.budget;
   if (/outside the observed|not observed|line range|column.*bound/i.test(error)) return t.rangeOutside;
   if (/snapshot changed|authorization changed|stale/i.test(error)) return t.staleDropped;
+  if (error === "Cache update failed") return language === "zh"
+    ? "无法确认缓存更改。请检查存储空间并重试，旧数据可能仍在设备上。"
+    : "Cache change unconfirmed. Check storage and retry. Older data may remain on this device.";
+  if (error === "Session cleanup failed") return language === "zh"
+    ? "无法确认会话清理。请重试，必要时在 GitHub 撤销令牌。"
+    : "Session cleanup unconfirmed. Retry or revoke the token on GitHub.";
   if (/rate limit/i.test(error)) return t.rateLimited;
   if (/expired|revoked|token verification|invalid token/i.test(error)) return t.tokenExpired;
   if (/not public|read-only token|private repository/i.test(error)) return t.authNeeded;

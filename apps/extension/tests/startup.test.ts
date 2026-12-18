@@ -30,12 +30,14 @@ async function coldWorker(pendingWrite?: { started: () => void; resume: Promise<
   }
 
   const events: string[] = [];
+  const save = vi.fn(async (_value: unknown) => {});
+  const scan = vi.fn(() => successfulRequest([]));
   vi.stubGlobal("chrome", {
     runtime: { id, onMessage: { addListener: (listener: Listener) => { receive = listener; } }, onConnect: { addListener: vi.fn() } },
     tabs: { onRemoved: { addListener: vi.fn() } },
     sidePanel: { setPanelBehavior: async () => {} },
     storage: {
-      local: { get: async () => ({ settings: { persistentCache: true } }) },
+      local: { set: save, get: async () => ({ settings: { persistentCache: true } }) },
       session: {
         setAccessLevel: async () => {},
         get: async () => {
@@ -52,7 +54,7 @@ async function coldWorker(pendingWrite?: { started: () => void; resume: Promise<
       },
     },
   });
-  const store = { getAll: () => successfulRequest([]) };
+  const store = { getAll: scan };
   vi.stubGlobal("indexedDB", { open: () => successfulRequest({ transaction: () => ({ objectStore: () => store }) }) });
   vi.stubGlobal("fetch", async (_url: string, options: RequestInit) => {
     const restored = new Headers(options.headers).get("Authorization") === "Bearer fixture-restored";
@@ -62,7 +64,7 @@ async function coldWorker(pendingWrite?: { started: () => void; resume: Promise<
 
   await import("../src/background/background");
   await readingSession.promise;
-  return { send, releaseSession, events };
+  return { send, releaseSession, events, save, scan };
 }
 
 it("restores a cold worker's session before applying an incoming credential change", async () => {
@@ -94,4 +96,48 @@ it("forget supersedes a replacement already waiting for durable storage", async 
   expect(await replacing).toMatchObject({ ok: false });
   expect(await clearing).toMatchObject({ ok: true, data: { status: { tokenSession: false } } });
   expect(await send({ type: "auth/status" })).toMatchObject({ data: { status: { tokenSession: false } } });
+});
+
+it("keeps persistence off when saving consent fails and purges even on failed revocation", async () => {
+  const { send, releaseSession, save, scan } = await coldWorker();
+  releaseSession.release();
+  save.mockRejectedValue(new Error("storage unavailable"));
+  const toggle = (enabled: boolean) => send({ type: "settings/persistentCache", enabled });
+  expect(await toggle(false)).toMatchObject({ ok: false });
+  expect(scan).toHaveBeenCalledTimes(1);
+  expect(await toggle(true)).toMatchObject({ ok: false });
+  expect((await send({ type: "auth/status" })).data.status.persistentCache).toBe(false);
+});
+
+it("queues revocation behind a pending opt-in without exposing uncommitted consent", async () => {
+  const { send, releaseSession, save, scan } = await coldWorker();
+  releaseSession.release();
+  const toggle = (enabled: boolean) => send({ type: "settings/persistentCache", enabled });
+  await toggle(false);
+  const started = deferred();
+  const finish = deferred();
+  save.mockImplementationOnce(async () => { started.release(); await finish.promise; });
+  const enabling = toggle(true);
+  await started.promise;
+  expect((await send({ type: "auth/status" })).data.status.persistentCache).toBe(false);
+  const disabling = toggle(false);
+  finish.release();
+  await Promise.all([enabling, disabling]);
+  expect((await send({ type: "auth/status" })).data.status.persistentCache).toBe(false);
+  expect(scan).toHaveBeenCalledTimes(2);
+});
+
+it("reports transaction abort even after the delete request succeeds", async () => {
+  const { send, releaseSession } = await coldWorker();
+  releaseSession.release();
+  const tx = {
+    error: new Error("aborted"), onabort: () => {},
+    objectStore: () => ({ delete: () => {
+      const request = successfulRequest(undefined);
+      queueMicrotask(() => tx.onabort());
+      return request;
+    } }),
+  };
+  vi.stubGlobal("indexedDB", { open: () => successfulRequest({ transaction: () => tx }) });
+  expect(await send({ type: "cache/delete", key: "synthetic" })).toMatchObject({ ok: false });
 });
