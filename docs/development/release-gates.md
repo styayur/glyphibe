@@ -2,7 +2,7 @@
 
 ## v1.4.1 Assurance II
 
-[Release hold and candidate evidence](v1.4.1-acceptance.md). The repository workflow merged #68 before the portfolio approval completed. Publication remains blocked pending maintainer resolution and all distribution checks.
+[Published on 18 December 2026](https://github.com/styayur/glyphibe/releases/tag/v1.4.1) at `f927e2a`. The [acceptance record](v1.4.1-acceptance.md) covers post-merge authorization, installation, distribution checks and the original hold.
 
 ## v1.4.0 Spectrum
 

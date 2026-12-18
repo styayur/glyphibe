@@ -4,7 +4,7 @@ See [Spectrum](spectrum.md) for repository expansion, patch review and local con
 
 Select a name, an operator or several lines in a GitHub file. The side panel explains the selection locally. It can tell you what a statement reads, where a name is defined or what may depend on a function. No account or model key is needed for public source.
 
-Source version **1.4.0**, manifest version 3, minimum Chrome 116. The package name is `Glyphibe-1.4.0-chrome-extension.zip`; the zip has `manifest.json` at
+Source version **1.4.1**, manifest version 3, minimum Chrome 116. The package name is `Glyphibe-1.4.1-chrome-extension.zip`; the zip has `manifest.json` at
 its root.
 
 ## Install from the release zip
@@ -12,9 +12,9 @@ its root.
 The package is not published in the Chrome Web Store. Install it as an
 unpacked developer-mode extension:
 
-1. Download `Glyphibe-1.4.0-chrome-extension.zip` and `SHA256SUMS` from
-   [Releases](https://github.com/styayur/glyphibe/releases).
-2. Verify with `Get-FileHash .\Glyphibe-1.4.0-chrome-extension.zip -Algorithm SHA256`
+1. Download `Glyphibe-1.4.1-chrome-extension.zip` and `SHA256SUMS` from
+   [Releases](https://github.com/styayur/glyphibe/releases/tag/v1.4.1).
+2. Verify with `Get-FileHash .\Glyphibe-1.4.1-chrome-extension.zip -Algorithm SHA256`
    and compare the full hash with the `SHA256SUMS` entry.
 3. Extract the zip to a folder you keep; do not delete it while the extension is
    loaded.
