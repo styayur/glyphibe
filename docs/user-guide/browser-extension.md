@@ -94,6 +94,12 @@ panel never claims otherwise.
   decrypted private analysis on this device; leave it off on shared machines.
   Disabling it, forgetting the token or changing accounts purges private
   entries. On startup, private entries are purged while the setting is off.
+- If cleanup is unconfirmed, stop reading private sources. Check browser
+  storage and use **Forget token** or **Retry disabling private cache** under
+  ⓘ. Revoke an affected token at GitHub. A restart is not proof of deletion.
+  Old settings or a session can return if the browser could not save any
+  denial. Check the setting before entering another token. See the
+  [storage failure limits](../../SECURITY.md#browser-extension).
 - The extension has no telemetry, analytics, remote configuration or
   third-party requests. Host permissions are limited to `github.com`,
   `api.github.com` and `raw.githubusercontent.com`.

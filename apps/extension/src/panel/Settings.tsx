@@ -88,15 +88,17 @@ export function Settings({
             {t.authSave}
           </button>
         </form>
-        {auth?.tokenSession && (
+        {(auth?.tokenSession || auth?.retryForget || error === "Session cleanup failed") && (
           <div className="auth-row">
-            <span className="account">{auth.accountLabel}</span>
+            <span className="account">{auth?.accountLabel}</span>
             <button type="button" className="link" onClick={onClearToken}>
               {t.authClear}
             </button>
           </div>
         )}
-        {error && <p className="error-text">{readableError(error, language)}</p>}
+        {auth?.retryForget && error !== "Session cleanup failed" &&
+          <p role="alert" className="error-text">{readableError("Session cleanup failed", language)}</p>}
+        {error && <p role="alert" className="error-text">{readableError(error, language)}</p>}
       </Section>
 
       <Section title={t.persistentCache}>
@@ -108,6 +110,13 @@ export function Settings({
           />
           <span>{t.persistentRisk}</span>
         </label>
+        {auth?.retryDisable && <>
+          {error !== "Cache update failed" &&
+            <p role="alert" className="error-text">{readableError("Cache update failed", language)}</p>}
+          <button type="button" onClick={() => onPersistent(false)}>
+            {language === "zh" ? "重试关闭私有缓存" : "Retry disabling private cache"}
+          </button>
+        </>}
       </Section>
 
       <Section title={t.cacheTitle} aside={<button type="button" className="link" onClick={onPurge} disabled={cache.length === 0}>{t.cachePurge}</button>}>

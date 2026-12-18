@@ -1,0 +1,613 @@
+{
+  "base": "d820574750bef7fef652af7ef8040df7bfe6db85",
+  "originalHead": "3ac38f6dcc878c7453ba6092dc85e2517aa8080e",
+  "steps": [
+    {
+      "pr": 68,
+      "from": "b9f850f4b5c581ab2f5ae28ca150ce48ea0ee068",
+      "to": "2bd4a947f8f93b2d1241e5ba828d0c410a3579fe",
+      "patchSha256": "228415b2dfafaca9fe62a59ac30406fac9d8a9abf54a5cebeca037c38c7b0730",
+      "files": [
+        {
+          "path": "CHANGELOG.md",
+          "before": "e05e9692cab43400370cc73fea8a069dfbbcca54",
+          "after": "e5fac56972294e6c8f1d1bb4e5dc5bb7eb30d8a5",
+          "atBase": "e5fac56972294e6c8f1d1bb4e5dc5bb7eb30d8a5",
+          "laterChanges": []
+        },
+        {
+          "path": "Cargo.lock",
+          "before": "a76e8d8d3b33663fab737e73896998482a0c19d7",
+          "after": "679af21089b8d443609980626060431bf3190014",
+          "atBase": "be49fac7487061c6ef1d0ae9f0f8cc1b81b837d4",
+          "laterChanges": [
+            67,
+            71
+          ]
+        },
+        {
+          "path": "Cargo.toml",
+          "before": "6e734a4973368a58e9d19c2bc60e41461fa44b7f",
+          "after": "2938ca8985f69af3fa8e78ddd64952049bce8a16",
+          "atBase": "2938ca8985f69af3fa8e78ddd64952049bce8a16",
+          "laterChanges": []
+        },
+        {
+          "path": "SECURITY.md",
+          "before": "96204cdc3a9d3d861a64d6a6f083c6f51bc6b25c",
+          "after": "a2578a83acea9b0890b7851591785b370fd0aceb",
+          "atBase": "a2578a83acea9b0890b7851591785b370fd0aceb",
+          "laterChanges": []
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES",
+          "before": "92e6932076ec91aee82c43e632aea4143290ff99",
+          "after": "822ab0fa48f7b027c763e88e541e30e76abe288f",
+          "atBase": "c71d713e53ad44df77ee80984c41a11a6af7258f",
+          "laterChanges": [
+            67
+          ]
+        },
+        {
+          "path": "apps/desktop/compiler/package.json",
+          "before": null,
+          "after": "4d0c8b3bbcc4d7338d7846fb0e1a4454e669a3cc",
+          "atBase": "4d0c8b3bbcc4d7338d7846fb0e1a4454e669a3cc",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/desktop/package-lock.json",
+          "before": "22f91ca2b0013339c14ffe13d675ddff721ecaa9",
+          "after": "b6145f7ee6d78a1c8bb487cb4321d08ab1ca784e",
+          "atBase": "b6145f7ee6d78a1c8bb487cb4321d08ab1ca784e",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/desktop/package.json",
+          "before": "e5a390f126e3ff028fc8ae8f89c9338f01e5e203",
+          "after": "0e97a4872c6c82def0bf9d76f38dd8905eca2b83",
+          "atBase": "0e97a4872c6c82def0bf9d76f38dd8905eca2b83",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/desktop/src-tauri/Cargo.toml",
+          "before": "a576645be3897ce01636dbe499b6330a9f67ebf8",
+          "after": "702f91b73d47495a4bcd2bb30f4ae96d7ff2b637",
+          "atBase": "702f91b73d47495a4bcd2bb30f4ae96d7ff2b637",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/desktop/src-tauri/tauri.conf.json",
+          "before": "cbaf66659f4ccf70d3e839a011fc51c0ef3637f6",
+          "after": "38b0c37c240d922f19bc3c7026e902a0ff06cd13",
+          "atBase": "38b0c37c240d922f19bc3c7026e902a0ff06cd13",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/manifest.json",
+          "before": "c3f7764c21f2b07caf6fce1a309ee051f5c91be5",
+          "after": "90ac09870254887b5d867baf64276ec165eb7587",
+          "atBase": "90ac09870254887b5d867baf64276ec165eb7587",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/package-lock.json",
+          "before": "d656d4bbdd17536d729c0aab78393f62e0eea87c",
+          "after": "48ba4eec1e736a83bf1115d7c653c36aef574bf4",
+          "atBase": "48ba4eec1e736a83bf1115d7c653c36aef574bf4",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/package.json",
+          "before": "3704db245ef91b6ab59fcd304980a504222cecd4",
+          "after": "6b3e19d3efb073b170d37e0776ff44fa6decfde1",
+          "atBase": "6b3e19d3efb073b170d37e0776ff44fa6decfde1",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/src/background/background.ts",
+          "before": "c1ae311ad0d2bc976c56551fc681b425aafa61cb",
+          "after": "50b4bee7c0035bea7fc150907fd9e3332039259c",
+          "atBase": "9f8bda59b873ed152c94283756559e7d3c65b10b",
+          "laterChanges": [
+            71
+          ]
+        },
+        {
+          "path": "apps/extension/src/panel/App.tsx",
+          "before": "86ffa722276850818c30933673475c540343a30c",
+          "after": "2f3bc38a37b5c92bae3d314bd86da7841787dd68",
+          "atBase": "2f3bc38a37b5c92bae3d314bd86da7841787dd68",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/src/panel/Settings.tsx",
+          "before": "a5e50d420c9ebc114c7c27b75397fd2e5ee8ca2f",
+          "after": "c4210dbe98cdd39f3b13d7500a0431130568e0ed",
+          "atBase": "c4210dbe98cdd39f3b13d7500a0431130568e0ed",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/src/panel/Spectrum.tsx",
+          "before": "64814fbe88ff060a52ad53e0e29f88fc2ed5425f",
+          "after": "9d8d9cd998b92b9ffffdbc48379a393bd4c312fe",
+          "atBase": "9d8d9cd998b92b9ffffdbc48379a393bd4c312fe",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/src/panel/learning-source.ts",
+          "before": "243eaa1b3dfe57b3ceeb2511de4918e1d7acaa9d",
+          "after": "446aa89559a584d799f2b30a591de05274ab3396",
+          "atBase": "446aa89559a584d799f2b30a591de05274ab3396",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/src/panel/styles.css",
+          "before": "48e4d46b58a9eb4e6d052d6ddb45025285952f05",
+          "after": "069e821eaa1d3bf2fb8f1d8a6a9fffa2fc0788b6",
+          "atBase": "069e821eaa1d3bf2fb8f1d8a6a9fffa2fc0788b6",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/src/shared/i18n.ts",
+          "before": "f60e67161c7667b1eeeae9d1b8284d9f7c6e4f37",
+          "after": "5a8d6480a1c0600adf69c931cc122dd23624fc48",
+          "atBase": "5a8d6480a1c0600adf69c931cc122dd23624fc48",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/tests/e2e/assurance.spec.ts",
+          "before": null,
+          "after": "b302bfdfa4c0379c78a06cef41d51514c7782776",
+          "atBase": "b302bfdfa4c0379c78a06cef41d51514c7782776",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/tests/e2e/lens.spec.ts",
+          "before": "0487338848aff8d606bcd938f45c182abaa6c017",
+          "after": "de7d40cf44c5b2b2e26334b9124aaf33f37b2b2c",
+          "atBase": "de7d40cf44c5b2b2e26334b9124aaf33f37b2b2c",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/tests/e2e/memory.spec.ts",
+          "before": "95a9f20409e0bbcee85123c2293185a5fc57c883",
+          "after": "15338c4aa1c38a3ee3dfb0b865f880ecf6fa0c92",
+          "atBase": "15338c4aa1c38a3ee3dfb0b865f880ecf6fa0c92",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/tests/e2e/paired.spec.ts",
+          "before": "b530b719010f8c783990f2d51379e2f37aff6543",
+          "after": "6ea0f358b82bf8acbea8c02e5fe4ccb575a78009",
+          "atBase": "6ea0f358b82bf8acbea8c02e5fe4ccb575a78009",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/tests/startup.test.ts",
+          "before": "b4a0e865baef5e76c90a3cc6e109fa0edcc70a31",
+          "after": "21a3675cf161638ced47038176bcdb538a9fac78",
+          "atBase": "378a1eb59396d247e854d925067d40a5a4606001",
+          "laterChanges": [
+            71
+          ]
+        },
+        {
+          "path": "crates/glyphibe-browser/src/lib.rs",
+          "before": "9cfd9fb7f38bd3a50319704aec6980310e4ef387",
+          "after": "810bb3e385ad6d25fadd64da596c2b5f5b3a4f45",
+          "atBase": "810bb3e385ad6d25fadd64da596c2b5f5b3a4f45",
+          "laterChanges": []
+        },
+        {
+          "path": "crates/glyphibe-core/src/lib.rs",
+          "before": "2f08cbbb07296145df33db2f19424c353ebae25c",
+          "after": "2b2013130bb42b8ae7bb32fef857c22d9ed7b8da",
+          "atBase": "2b2013130bb42b8ae7bb32fef857c22d9ed7b8da",
+          "laterChanges": []
+        },
+        {
+          "path": "crates/glyphibe-core/src/spectrum.rs",
+          "before": "c71e51ca4d1d438509a3ec3adac0dea132498a00",
+          "after": "a4ec7367d21781ce69c3285ae655039111802899",
+          "atBase": "a4ec7367d21781ce69c3285ae655039111802899",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/benchmarks/assurance-141-config.json",
+          "before": null,
+          "after": "1a3c63abb6d80c21c0dfdaccb80cd4691c52c8e0",
+          "atBase": "1a3c63abb6d80c21c0dfdaccb80cd4691c52c8e0",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/benchmarks/assurance-141-interrupted.json",
+          "before": null,
+          "after": "f59080079ede93b763d5edd05864510d9e2233e3",
+          "atBase": "f59080079ede93b763d5edd05864510d9e2233e3",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/benchmarks/assurance-141-loaded.json",
+          "before": null,
+          "after": "dd66c4c5bfddc05c8fa148c29af44e5c7a2d26b6",
+          "atBase": "dd66c4c5bfddc05c8fa148c29af44e5c7a2d26b6",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/benchmarks/assurance-141-query.json",
+          "before": null,
+          "after": "ac9f3bc3ea6be2366e6662c66f0205d43bb997f8",
+          "atBase": "ac9f3bc3ea6be2366e6662c66f0205d43bb997f8",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/benchmarks/assurance-141-repeat.json",
+          "before": null,
+          "after": "d2cbb363864fac9aab79d2005c2d5247f64f57f4",
+          "atBase": "d2cbb363864fac9aab79d2005c2d5247f64f57f4",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/benchmarks/assurance-141-residency.json",
+          "before": null,
+          "after": "cac183e0c64a085be6147cb3afffcce9fd5d53e3",
+          "atBase": "cac183e0c64a085be6147cb3afffcce9fd5d53e3",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/benchmarks/assurance-141.md",
+          "before": null,
+          "after": "0ba5a50bd3f43871f936155bbce2d7273d815e2f",
+          "atBase": "0ba5a50bd3f43871f936155bbce2d7273d815e2f",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/audits/audit-cli-linux.json",
+          "before": "e9d21bf1f9e16c182a38cd045b14053b90f83de0",
+          "after": "06d60bff419c2689dfd0ab957a9cc1afd4976846",
+          "atBase": "bca9d36bd0a846dce024b08a17887b5b6d3b624c",
+          "laterChanges": [
+            71
+          ]
+        },
+        {
+          "path": "docs/development/audits/audit-cli-macos.json",
+          "before": "4103c9a8c86cb0c093a4d2a7d5cf1b026a7f5738",
+          "after": "58097a2a9cafbc6d8e66972d0013dca1f1025122",
+          "atBase": "3dddd4b95e8543209a2ca59839734397eb2d3636",
+          "laterChanges": [
+            71
+          ]
+        },
+        {
+          "path": "docs/development/audits/audit-cli-windows.json",
+          "before": "f026ba3da3127f42bee6f76b2419065971878a5a",
+          "after": "9d1d4512ed2ae1deadd46aeaf5c9d1cc6088e394",
+          "atBase": "c27bbd1005d54f6e46d4cd49074643d33dcc2d39",
+          "laterChanges": [
+            71
+          ]
+        },
+        {
+          "path": "docs/development/audits/audit-desktop-windows.json",
+          "before": "5e9aa1415ce85bb99402e5ea3f0c542223b175e8",
+          "after": "142f2a2e4febb5718813f1c5f95adce263d3e3a8",
+          "atBase": "e870709ce4711c69392d152bc2e5c5e8291df143",
+          "laterChanges": [
+            71
+          ]
+        },
+        {
+          "path": "docs/development/audits/audit-refresh.json",
+          "before": "9083023ae75974f46f13506704d487553f63fca4",
+          "after": "183babe2df6f91559ac26309ff776629a03ffc06",
+          "atBase": "ccf3d4ffa7d957d4bd10f73f228c0b44d41ead27",
+          "laterChanges": [
+            71
+          ]
+        },
+        {
+          "path": "docs/development/audits/cargo-audit.json",
+          "before": "3642f87a5bfc77b0060dcf5ce36b0f282fd221a1",
+          "after": "83ac1b4bd201f7bb7cef48a8f968ca27bcfa4c35",
+          "atBase": "dbbb8cebb0864970cf0be34bfd94b012ed7f6b2b",
+          "laterChanges": [
+            71
+          ]
+        },
+        {
+          "path": "docs/development/audits/npm-audit.json",
+          "before": "5c6e0b3ba5458456c7e0948332f2e2e845a43a58",
+          "after": "849abe0d0b51162351e57fe43b34f1089d1c020c",
+          "atBase": "849abe0d0b51162351e57fe43b34f1089d1c020c",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/dependencies.spdx.json",
+          "before": "698b75b61ee258af04420eeb9cc61260e6f1412b",
+          "after": "8fad7e3479b1c10b02ef15940691e2800f2032a1",
+          "atBase": "fb40f80be70d40e54f37538e993ecf8fff625ca3",
+          "laterChanges": [
+            67,
+            71
+          ]
+        },
+        {
+          "path": "docs/development/dependency-inventory.json",
+          "before": "c85d945ccabdd16964ec43402faa3c364bb5f08c",
+          "after": "21b6d09e064f9021cb1c43ac78ac2991e159292d",
+          "atBase": "ed4ae3401aa5b5343602c8c0c927ff72d33b2f63",
+          "laterChanges": [
+            67,
+            71
+          ]
+        },
+        {
+          "path": "docs/development/semantica-progress.md",
+          "before": null,
+          "after": "b66379dc6469271e958902f2955a4f4aeb622710",
+          "atBase": "b66379dc6469271e958902f2955a4f4aeb622710",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/semantica-roadmap.md",
+          "before": null,
+          "after": "570fd88576a363f1a460538a4929c0e21d9c548e",
+          "atBase": "570fd88576a363f1a460538a4929c0e21d9c548e",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/images/assurance-ii/frontier-source.png",
+          "before": null,
+          "after": "1f6b219aa8f2b3e6a2dba80f33b91a5b2d4d2606",
+          "atBase": "1f6b219aa8f2b3e6a2dba80f33b91a5b2d4d2606",
+          "laterChanges": []
+        },
+        {
+          "path": "scripts/assurance-config.mjs",
+          "before": null,
+          "after": "51d111741816ad9d3bdf6ac2d9a685ecd68f5fb1",
+          "atBase": "51d111741816ad9d3bdf6ac2d9a685ecd68f5fb1",
+          "laterChanges": []
+        },
+        {
+          "path": "scripts/assurance-pairs.mjs",
+          "before": null,
+          "after": "5842a2f7dab5382b6dd7881e4f36e915a24472b9",
+          "atBase": "5842a2f7dab5382b6dd7881e4f36e915a24472b9",
+          "laterChanges": []
+        },
+        {
+          "path": "scripts/audit-dependencies.py",
+          "before": "97ffd222af2d1dce5f3c951e19572e2aaccf0752",
+          "after": "b362c93afe7edf51307ade97d05fef99424cd27a",
+          "atBase": "b362c93afe7edf51307ade97d05fef99424cd27a",
+          "laterChanges": []
+        }
+      ]
+    },
+    {
+      "pr": 67,
+      "from": "2bd4a947f8f93b2d1241e5ba828d0c410a3579fe",
+      "to": "2de968ce2ada11e8a16aee0ecf42a366f84b6c4c",
+      "patchSha256": "88868a68dbe012586ba881e5e4c7e56105aa6348119467056aceea5e98993480",
+      "files": [
+        {
+          "path": "Cargo.lock",
+          "before": "679af21089b8d443609980626060431bf3190014",
+          "after": "deff506275613cbb224727c3812c8b634b609f33",
+          "atBase": "be49fac7487061c6ef1d0ae9f0f8cc1b81b837d4",
+          "laterChanges": [
+            71
+          ]
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES",
+          "before": "822ab0fa48f7b027c763e88e541e30e76abe288f",
+          "after": "c71d713e53ad44df77ee80984c41a11a6af7258f",
+          "atBase": "c71d713e53ad44df77ee80984c41a11a6af7258f",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/dependencies.spdx.json",
+          "before": "8fad7e3479b1c10b02ef15940691e2800f2032a1",
+          "after": "f7d8e6944c99e6d35371e1409fea1eb6098088d5",
+          "atBase": "fb40f80be70d40e54f37538e993ecf8fff625ca3",
+          "laterChanges": [
+            71
+          ]
+        },
+        {
+          "path": "docs/development/dependency-inventory.json",
+          "before": "21b6d09e064f9021cb1c43ac78ac2991e159292d",
+          "after": "f60473a6f09d80677784c65efd3488b18dce48f6",
+          "atBase": "ed4ae3401aa5b5343602c8c0c927ff72d33b2f63",
+          "laterChanges": [
+            71
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 70,
+      "from": "2de968ce2ada11e8a16aee0ecf42a366f84b6c4c",
+      "to": "ddac25e035e7097cf859162d11f30f61e3919d67",
+      "patchSha256": "9a1c849352e86f9f6c3ae7d52c89647b09feb381498de0e808e94291deb2d352",
+      "files": [
+        {
+          "path": ".github/workflows/native-automerge.yml",
+          "before": "aeaace7754b256e6c2a64f032c4c30592c0720e3",
+          "after": "9d0a566d2955c463d5ff37cce5d92e181820b39f",
+          "atBase": "9d0a566d2955c463d5ff37cce5d92e181820b39f",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/release-gates.md",
+          "before": "de7f2d6a13c0f1c0a1b4420becb3aa9a871d2a86",
+          "after": "c0b7f0f304329dea3abd9371020122752178b60d",
+          "atBase": "c0b7f0f304329dea3abd9371020122752178b60d",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/v1.4.1-acceptance.md",
+          "before": null,
+          "after": "c1461838568d46e4e5f22cbf10e62ca97990d7af",
+          "atBase": "9f262c131b2a5e43110d3d590fd39432b78d5763",
+          "laterChanges": [
+            71
+          ]
+        },
+        {
+          "path": "docs/images/assurance-ii/reinstall.png",
+          "before": null,
+          "after": "058e1279c9cb1bf085c1e8847466bee37e2d19fe",
+          "atBase": "058e1279c9cb1bf085c1e8847466bee37e2d19fe",
+          "laterChanges": []
+        }
+      ]
+    },
+    {
+      "pr": 71,
+      "from": "ddac25e035e7097cf859162d11f30f61e3919d67",
+      "to": "3d7002691c827112e07f06d8caef27b595e0edfa",
+      "patchSha256": "5a10e06259c00b9041a39967537abdbef78e7926993c07aea7fd0285a6b50a48",
+      "files": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "before": "edea5e75ab908d8d73f34c7ed48fcf6ccabd8cb1",
+          "after": "e81802906214fca62eb871b507ab8035943a12ab",
+          "atBase": "e81802906214fca62eb871b507ab8035943a12ab",
+          "laterChanges": []
+        },
+        {
+          "path": "Cargo.lock",
+          "before": "deff506275613cbb224727c3812c8b634b609f33",
+          "after": "be49fac7487061c6ef1d0ae9f0f8cc1b81b837d4",
+          "atBase": "be49fac7487061c6ef1d0ae9f0f8cc1b81b837d4",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/src/background/background.ts",
+          "before": "50b4bee7c0035bea7fc150907fd9e3332039259c",
+          "after": "9f8bda59b873ed152c94283756559e7d3c65b10b",
+          "atBase": "9f8bda59b873ed152c94283756559e7d3c65b10b",
+          "laterChanges": []
+        },
+        {
+          "path": "apps/extension/tests/startup.test.ts",
+          "before": "21a3675cf161638ced47038176bcdb538a9fac78",
+          "after": "378a1eb59396d247e854d925067d40a5a4606001",
+          "atBase": "378a1eb59396d247e854d925067d40a5a4606001",
+          "laterChanges": []
+        },
+        {
+          "path": "crates/glyphibe-mcp/Cargo.toml",
+          "before": "df153b4ca21da2e2fad13d6958f0723b34f26b0e",
+          "after": "c645db8c311eded7e564575ba30031563dc6e5c2",
+          "atBase": "c645db8c311eded7e564575ba30031563dc6e5c2",
+          "laterChanges": []
+        },
+        {
+          "path": "crates/glyphibe-mcp/src/lib.rs",
+          "before": "bdae630daecb3ac5457003acf2f049c3f75abacc",
+          "after": "fbb8fa71c0149b31e8b28580ac76524ad528d5be",
+          "atBase": "fbb8fa71c0149b31e8b28580ac76524ad528d5be",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/audits/audit-cli-linux.json",
+          "before": "06d60bff419c2689dfd0ab957a9cc1afd4976846",
+          "after": "bca9d36bd0a846dce024b08a17887b5b6d3b624c",
+          "atBase": "bca9d36bd0a846dce024b08a17887b5b6d3b624c",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/audits/audit-cli-macos.json",
+          "before": "58097a2a9cafbc6d8e66972d0013dca1f1025122",
+          "after": "3dddd4b95e8543209a2ca59839734397eb2d3636",
+          "atBase": "3dddd4b95e8543209a2ca59839734397eb2d3636",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/audits/audit-cli-windows.json",
+          "before": "9d1d4512ed2ae1deadd46aeaf5c9d1cc6088e394",
+          "after": "c27bbd1005d54f6e46d4cd49074643d33dcc2d39",
+          "atBase": "c27bbd1005d54f6e46d4cd49074643d33dcc2d39",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/audits/audit-desktop-windows.json",
+          "before": "142f2a2e4febb5718813f1c5f95adce263d3e3a8",
+          "after": "e870709ce4711c69392d152bc2e5c5e8291df143",
+          "atBase": "e870709ce4711c69392d152bc2e5c5e8291df143",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/audits/audit-refresh.json",
+          "before": "183babe2df6f91559ac26309ff776629a03ffc06",
+          "after": "ccf3d4ffa7d957d4bd10f73f228c0b44d41ead27",
+          "atBase": "ccf3d4ffa7d957d4bd10f73f228c0b44d41ead27",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/audits/cargo-audit.json",
+          "before": "83ac1b4bd201f7bb7cef48a8f968ca27bcfa4c35",
+          "after": "dbbb8cebb0864970cf0be34bfd94b012ed7f6b2b",
+          "atBase": "dbbb8cebb0864970cf0be34bfd94b012ed7f6b2b",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/dependencies.spdx.json",
+          "before": "f7d8e6944c99e6d35371e1409fea1eb6098088d5",
+          "after": "fb40f80be70d40e54f37538e993ecf8fff625ca3",
+          "atBase": "fb40f80be70d40e54f37538e993ecf8fff625ca3",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/dependency-inventory.json",
+          "before": "f60473a6f09d80677784c65efd3488b18dce48f6",
+          "after": "ed4ae3401aa5b5343602c8c0c927ff72d33b2f63",
+          "atBase": "ed4ae3401aa5b5343602c8c0c927ff72d33b2f63",
+          "laterChanges": []
+        },
+        {
+          "path": "docs/development/v1.4.1-acceptance.md",
+          "before": "c1461838568d46e4e5f22cbf10e62ca97990d7af",
+          "after": "9f262c131b2a5e43110d3d590fd39432b78d5763",
+          "atBase": "9f262c131b2a5e43110d3d590fd39432b78d5763",
+          "laterChanges": []
+        }
+      ]
+    },
+    {
+      "pr": 74,
+      "from": "3d7002691c827112e07f06d8caef27b595e0edfa",
+      "to": "d820574750bef7fef652af7ef8040df7bfe6db85",
+      "patchSha256": "d4978d14e420ce6d74d762b31cf716a995f8da4fadbd6d278f631f6030629a81",
+      "files": [
+        {
+          "path": "AGENTS.md",
+          "before": "f91126bee0b9d6af68a096762e0a6ce31174dfae",
+          "after": "922e37b4a0a04ac35261107539df59963142c5c3",
+          "atBase": "922e37b4a0a04ac35261107539df59963142c5c3",
+          "laterChanges": []
+        },
+        {
+          "path": "README.md",
+          "before": "ac50c3ee7eb7baebdf603697b1ecf6d48e40911b",
+          "after": "0183e337fced1b5f1cc53f74638856b4a21b2c1c",
+          "atBase": "0183e337fced1b5f1cc53f74638856b4a21b2c1c",
+          "laterChanges": []
+        },
+        {
+          "path": "README.zh-CN.md",
+          "before": "93a521975f782d31e1aedcd99fed9fb3bf328af6",
+          "after": "acb0cec445b2341312420b2a5295c465e6d7a2d6",
+          "atBase": "acb0cec445b2341312420b2a5295c465e6d7a2d6",
+          "laterChanges": []
+        }
+      ]
+    }
+  ]
+}

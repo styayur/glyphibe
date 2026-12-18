@@ -133,6 +133,8 @@ describe("Lucidity reading surface", () => {
     expect(term(expansions, "import_context", "zh")).toBe("相关导入");
     expect(readableError("Graph time budget reached", "zh")).toContain("60 秒");
     expect(readableError("Repository analysis requires read-only authorization", "zh")).toContain("授权");
+    expect(readableError("Cache update failed", "zh")).toContain("旧数据");
+    expect(readableError("Session cleanup failed", "en")).toContain("revoke");
     expect(readableError("GitHub API rate limit reached", "zh")).toContain("速率限制");
   });
 });

@@ -25,8 +25,29 @@ without authorization and is denied when authorization cannot be verified.
 Public source bundles may be cached in IndexedDB. Private bundles are rejected
 unless the user explicitly enables persistent private cache; disabling it,
 forgetting the token, changing accounts or starting with the setting off purges
-private entries. Cache keys include repository, revision and scope; there is no
-cross-account, cross-repository or cross-commit reuse. See the
+private entries. Disabling persistence invalidates earlier private bundles
+even if persistence is later enabled again. A failed storage operation can
+leave older data or preferences on disk. Retry cleanup before relying on it
+and revoke the credential on GitHub if session removal cannot be confirmed.
+
+Forget writes a local denial flag before deleting the session token. A worker
+that sees this flag skips validation of the retained value. Only a validated
+replacement after private cleanup can lift the flag. If the flag write and
+removal fail, the worker also attempts to overwrite the session value.
+Cache opt-out sets a separate session denial before writing the preference
+and attempts to remove a stale preference if the write fails. A worker restart
+retains this session denial. A browser session reset loses it along with the
+token. Without a token, private access requires fresh authorization and a
+successful purge. Check the preference before signing in again.
+
+These stores have no shared atomic commit. If all denial and removal paths
+fail or the worker dies before any denial commits, a later worker can see the
+old authorization, preference and rows. A still-valid token could work again.
+An alert means cleanup is unconfirmed. Stop using private sources, revoke
+the token at GitHub and retry cleanup before resuming. Local flags do not
+erase disk copies or invalidate a credential at GitHub.
+
+Cache keys include repository, revision and scope. See the
 [extension guide](docs/user-guide/browser-extension.md).
 
 The extension treats all GitHub content, including file names, comments and
