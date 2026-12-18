@@ -124,7 +124,23 @@ it("queues revocation behind a pending opt-in without exposing uncommitted conse
   finish.release();
   await Promise.all([enabling, disabling]);
   expect((await send({ type: "auth/status" })).data.status.persistentCache).toBe(false);
-  expect(scan).toHaveBeenCalledTimes(2);
+  expect(scan).toHaveBeenCalledTimes(3); // disable, pre-enable cleanup, disable
+});
+
+it("refuses renewed consent or a new session while private cleanup keeps failing", async () => {
+  const { send, releaseSession, scan } = await coldWorker();
+  releaseSession.release();
+  await send({ type: "auth/status" });
+  scan.mockImplementation(() => { throw new Error("database unavailable"); });
+  const toggle = (enabled: boolean) => send({ type: "settings/persistentCache", enabled });
+  expect(await toggle(false)).toMatchObject({ ok: false });
+  expect(await toggle(true)).toMatchObject({ ok: false });
+  expect(await send({ type: "auth/clear" })).toMatchObject({ ok: false });
+  expect(await send({ type: "auth/set", token: "fixture-new" })).toMatchObject({ ok: false });
+  expect((await send({ type: "auth/status" })).data.status).toMatchObject({ persistentCache: false, tokenSession: false });
+  scan.mockImplementation(() => successfulRequest([]));
+  expect(await toggle(true)).toMatchObject({ ok: true });
+  expect(await send({ type: "auth/set", token: "fixture-new" })).toMatchObject({ ok: true });
 });
 
 it("reports transaction abort even after the delete request succeeds", async () => {

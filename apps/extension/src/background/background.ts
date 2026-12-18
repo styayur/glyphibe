@@ -81,6 +81,7 @@ async function loadSettings(): Promise<void> {
 async function setPersistence(enabled: boolean) {
   // Never grant consent until the setting is durable. Revocation takes
   // effect before either storage operation and still purges on write failure.
+  if (enabled && !state.settings.persistentCache) await purgePrivateCache();
   if (!enabled) {
     // A bundle fetched before opt-out cannot be saved after a later opt-in.
     authority.rotate();
@@ -765,7 +766,9 @@ async function handle(request: PanelRequest): Promise<unknown> {
       const next = await validateToken(token, AbortSignal.timeout(15_000));
       return changeCredential(async () => {
         if (intent !== credentialIntent) throw new Error("Credential change superseded");
-        if (state.token && state.token.fingerprint !== next.fingerprint) await invalidateToken();
+        // Forget may have removed the session but failed to delete private rows.
+        if (!state.token) await purgePrivateCache();
+        else if (state.token.fingerprint !== next.fingerprint) await invalidateToken();
         if (intent !== credentialIntent) throw new Error("Credential change superseded");
         await persistToken(token);
         // A forget or replacement can arrive while Chrome is writing. The
