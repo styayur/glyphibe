@@ -740,10 +740,14 @@ export function App() {
     });
   }, [refreshAuth]);
 
+  const persistenceIntent = useRef(0);
   const togglePersistent = useCallback((enabled: boolean) => {
+    const intent = ++persistenceIntent.current;
     setAuthError(null);
     void request({ type: "settings/persistentCache", enabled }).then(refreshAuth)
-      .catch(() => setAuthError("Cache update failed"));
+      .catch(() => {
+        if (intent === persistenceIntent.current) setAuthError("Cache update failed");
+      });
   }, [refreshAuth]);
 
   const [cacheRefresh, refreshCache] = useState(0);

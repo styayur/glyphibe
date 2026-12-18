@@ -30,23 +30,33 @@ async function coldWorker(pendingWrite?: { started: () => void; resume: Promise<
   }
 
   const events: string[] = [];
-  const save = vi.fn(async (_value: unknown) => {});
+  const local: Record<string, unknown> = { settings: { persistentCache: true } };
+  const session: Record<string, unknown> = { token: "fixture-restored" };
+  const save = vi.fn(async (value: object) => { Object.assign(local, value); });
+  const remove = vi.fn(async (key: string) => {
+    expect(key).toBe("token");
+    delete session[key];
+    events.push("cleared");
+  });
+  const removeLocal = vi.fn(async (key: string) => { delete local[key]; });
   const scan = vi.fn(() => successfulRequest([]));
   vi.stubGlobal("chrome", {
     runtime: { id, onMessage: { addListener: (listener: Listener) => { receive = listener; } }, onConnect: { addListener: vi.fn() } },
     tabs: { onRemoved: { addListener: vi.fn() } },
     sidePanel: { setPanelBehavior: async () => {} },
     storage: {
-      local: { set: save, get: async () => ({ settings: { persistentCache: true } }) },
+      local: { set: save, get: async () => ({ ...local }), remove: removeLocal },
       session: {
         setAccessLevel: async () => {},
         get: async () => {
           readingSession.release();
           await releaseSession.promise;
-          return { token: "fixture-restored" };
+          return { ...session };
         },
-        remove: async (key: string) => { expect(key).toBe("token"); events.push("cleared"); },
-        set: async () => {
+        remove,
+        set: async (value: object) => {
+          Object.assign(session, value);
+          if (!("token" in value)) return;
           pendingWrite?.started();
           await pendingWrite?.resume;
           events.push("saved");
@@ -64,7 +74,12 @@ async function coldWorker(pendingWrite?: { started: () => void; resume: Promise<
 
   await import("../src/background/background");
   await readingSession.promise;
-  return { send, releaseSession, events, save, scan };
+  async function restart() {
+    vi.resetModules();
+    await import("../src/background/background");
+    return send({ type: "auth/status" });
+  }
+  return { send, releaseSession, events, save, scan, restart, remove, session, local, removeLocal };
 }
 
 it("restores a cold worker's session before applying an incoming credential change", async () => {
@@ -156,4 +171,75 @@ it("reports transaction abort even after the delete request succeeds", async () 
   };
   vi.stubGlobal("indexedDB", { open: () => successfulRequest({ transaction: () => tx }) });
   expect(await send({ type: "cache/delete", key: "synthetic" })).toMatchObject({ ok: false });
+});
+
+it("never validates a retained token after Forget and database deletion both fail across worker restart", async () => {
+  const { send, releaseSession, remove, scan, restart, events, session } = await coldWorker();
+  releaseSession.release();
+  await send({ type: "auth/status" });
+  remove.mockRejectedValue(new Error("session read-only"));
+  scan.mockImplementation(() => { throw new Error("database unavailable"); });
+  expect(await send({ type: "auth/clear" })).toMatchObject({ ok: false });
+  expect(session.token).toBe("fixture-restored");
+  expect(await restart()).toMatchObject({ ok: true, data: { status: { tokenSession: false, retryForget: true } } });
+  expect(events).toEqual(["restore"]);
+  expect(await send({ type: "auth/set", token: "fixture-new" })).toMatchObject({ ok: false });
+  scan.mockImplementation(() => successfulRequest([]));
+  remove.mockImplementation(async () => { delete session.token; });
+  expect(await send({ type: "auth/clear" })).toMatchObject({ ok: true });
+  expect(session.token).toBeUndefined();
+  expect(await restart()).toMatchObject({ data: { status: { tokenSession: false } } });
+  expect(await send({ type: "auth/set", token: "fixture-new" })).toMatchObject({ ok: true });
+  expect(await restart()).toMatchObject({ data: { status: { tokenSession: true, scopes: ["new"] } } });
+});
+
+it("overrides a stale enabled preference after local storage and database failures across worker restart", async () => {
+  const { send, releaseSession, save, removeLocal, local, scan, restart } = await coldWorker();
+  releaseSession.release();
+  await send({ type: "auth/status" });
+  save.mockRejectedValue(new Error("local read-only"));
+  removeLocal.mockRejectedValue(new Error("local read-only"));
+  scan.mockImplementation(() => { throw new Error("database unavailable"); });
+  const toggle = (enabled: boolean) => send({ type: "settings/persistentCache", enabled });
+  expect(await toggle(false)).toMatchObject({ ok: false });
+  expect(local.settings).toEqual({ persistentCache: true });
+  expect(await restart()).toMatchObject({ ok: true, data: { status: {
+    tokenSession: true, persistentCache: false, retryDisable: true,
+  } } });
+  expect(await toggle(true)).toMatchObject({ ok: false });
+  save.mockImplementation(async (value) => { Object.assign(local, value); });
+  scan.mockImplementation(() => successfulRequest([]));
+  expect(await toggle(false)).toMatchObject({ ok: true });
+  expect(await restart()).toMatchObject({ data: { status: { persistentCache: false } } });
+  expect(await toggle(true)).toMatchObject({ ok: true });
+  expect(await restart()).toMatchObject({ data: { status: { persistentCache: true } } });
+});
+
+it("overwrites a retained credential if the local denial and session removal both fail", async () => {
+  const { send, releaseSession, save, remove, restart, session, events } = await coldWorker();
+  releaseSession.release();
+  await send({ type: "auth/status" });
+  save.mockRejectedValue(new Error("local read-only"));
+  remove.mockRejectedValue(new Error("cannot remove"));
+  expect(await send({ type: "auth/clear" })).toMatchObject({ ok: false });
+  expect(session.token).toBeNull();
+  expect(await restart()).toMatchObject({ data: { status: { tokenSession: false } } });
+  expect(events.filter(event => event === "restore")).toHaveLength(1);
+});
+
+// Characterize the residual risk. A fresh worker cannot distinguish a
+// completely unwritable profile from one where Forget was never requested.
+it("reports uncertainty when no store can record revocation", async () => {
+  const { send, releaseSession, save, remove, restart, scan, events } = await coldWorker();
+  releaseSession.release();
+  await send({ type: "auth/status" });
+  save.mockRejectedValue(new Error("local read-only"));
+  remove.mockRejectedValue(new Error("session read-only"));
+  vi.spyOn(chrome.storage.session, "set").mockRejectedValue(new Error("session read-only"));
+  scan.mockImplementation(() => { throw new Error("database unavailable"); });
+  expect(await send({ type: "auth/clear" })).toMatchObject({ ok: false });
+  expect(await send({ type: "auth/status" })).toMatchObject({ data: { status: { tokenSession: false, retryForget: true } } });
+  // This observation is a release risk, never evidence of successful cleanup.
+  expect(await restart()).toMatchObject({ data: { status: { tokenSession: true, scopes: ["old"] } } });
+  expect(events).toEqual(["restore", "restore"]);
 });

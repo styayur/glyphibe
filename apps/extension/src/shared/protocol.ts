@@ -51,6 +51,8 @@ export interface AuthStatus {
   accountLabel: string | null;
   /** Present only while a token is held for this session. */
   tokenSession: boolean;
+  retryForget?: boolean;
+  retryDisable?: boolean;
   persistentCache: boolean;
   scopes: string[];
   checkedAt: number;

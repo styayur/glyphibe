@@ -56,6 +56,9 @@ interface Settings {
 const authority = new SourceAuthority();
 const state = {
   token: null as TokenState | null,
+  tokenBlocked: false,
+  retryForget: false,
+  retryDisable: false,
   contexts: new Map<number, GitHubContext>(),
   settings: { persistentCache: false } as Settings,
   ports: new Set<chrome.runtime.Port>(),
@@ -67,34 +70,37 @@ function sessionArea(): chrome.storage.StorageArea {
   return chrome.storage.session;
 }
 
-async function persistToken(token: string | null): Promise<void> {
-  if (token) await sessionArea().set({ token });
-  else await sessionArea().remove("token");
-}
-
-async function loadSettings(): Promise<void> {
-  const stored = await chrome.storage.local.get("settings");
-  const settings = stored.settings as Partial<Settings> | undefined;
-  state.settings = { persistentCache: settings?.persistentCache === true };
-}
-
 async function setPersistence(enabled: boolean) {
-  // Never grant consent until the setting is durable. Revocation takes
-  // effect before either storage operation and still purges on write failure.
-  if (enabled && !state.settings.persistentCache) await purgePrivateCache();
-  if (!enabled) {
-    // A bundle fetched before opt-out cannot be saved after a later opt-in.
+  if (enabled) {
+    if (!state.settings.persistentCache) await purgePrivateCache();
+    await chrome.storage.local.set({ settings: { persistentCache: true } });
+    // Only explicit consent after cleanup can lift a failed opt-out.
+    await sessionArea().set({ cacheBlocked: false });
+    state.settings.persistentCache = true;
+    state.retryDisable = false;
+    broadcast({ type: "auth", status: authStatus() });
+  } else {
     authority.rotate();
     state.settings.persistentCache = false;
     broadcast({ type: "auth", status: authStatus() });
+    state.retryDisable = true;
+    try {
+      // Independent of local preference writes. Still try both primary
+      // operations if the fallback store is unavailable.
+      await sessionArea().set({ cacheBlocked: true }).catch(() => {});
+      try {
+        await chrome.storage.local.set({ settings: { persistentCache: false } });
+      } catch (error) {
+        await chrome.storage.local.remove("settings").catch(() => {});
+        throw error;
+      } finally {
+        await purgePrivateCache();
+      }
+      state.retryDisable = false;
+    } finally {
+      broadcast({ type: "auth", status: authStatus() });
+    }
   }
-  try {
-    await chrome.storage.local.set({ settings: { persistentCache: enabled } });
-  } finally {
-    if (!enabled) await purgePrivateCache();
-  }
-  state.settings.persistentCache = enabled;
-  broadcast({ type: "auth", status: authStatus() });
   return { settings: { persistentCache: enabled } };
 }
 
@@ -109,6 +115,8 @@ function authStatus(): AuthStatus {
     mode: state.token ? "token" : "anonymous",
     accountLabel: state.token ? `token-${state.token.fingerprint.slice(0, 8)}` : null,
     tokenSession: Boolean(state.token),
+    retryForget: state.retryForget,
+    retryDisable: state.retryDisable,
     persistentCache: state.settings.persistentCache,
     scopes: state.token?.scopes ?? [],
     checkedAt: state.token?.checkedAt ?? Date.now(),
@@ -129,10 +137,24 @@ async function invalidateToken(): Promise<void> {
   authority.rotate();
   state.token = null;
   broadcast({ type: "auth", status: authStatus() });
+  state.retryForget = true;
   try {
-    await persistToken(null);
+    // Record a denial outside the session before attempting deletion.
+    // Never put a credential or account identifier in local storage.
+    if (!state.tokenBlocked) {
+      state.tokenBlocked = await chrome.storage.local.set({ tokenBlocked: true }).then(() => true, () => false);
+    }
+    try {
+      await sessionArea().remove("token");
+    } catch (error) {
+      if (!state.tokenBlocked) await sessionArea().set({ token: null }).catch(() => {});
+      throw error;
+    } finally {
+      await purgePrivateCache();
+    }
+    state.retryForget = false;
   } finally {
-    await purgePrivateCache();
+    broadcast({ type: "auth", status: authStatus() });
   }
 }
 
@@ -770,13 +792,22 @@ async function handle(request: PanelRequest): Promise<unknown> {
         if (!state.token) await purgePrivateCache();
         else if (state.token.fingerprint !== next.fingerprint) await invalidateToken();
         if (intent !== credentialIntent) throw new Error("Credential change superseded");
-        await persistToken(token);
+        await sessionArea().set({ token });
         // A forget or replacement can arrive while Chrome is writing. The
         // queue still owns storage here, so no newer write can be erased.
         if (intent !== credentialIntent) {
           await invalidateToken();
           throw new Error("Credential change superseded");
         }
+        if (state.tokenBlocked) {
+          await chrome.storage.local.set({ tokenBlocked: false });
+          state.tokenBlocked = false;
+          if (intent !== credentialIntent) {
+            await invalidateToken();
+            throw new Error("Credential change superseded");
+          }
+        }
+        state.retryForget = false;
         authority.rotate();
         state.token = next;
         broadcast({ type: "auth", status: authStatus() });
@@ -851,21 +882,35 @@ chrome.tabs.onRemoved.addListener((tabId) => state.contexts.delete(tabId));
 // ---------- startup ----------
 
 async function startup(): Promise<void> {
-  const [stored] = await Promise.all([
-    sessionArea().setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).then(() => sessionArea().get("token")),
-    loadSettings(),
+  const [stored, local] = await Promise.all([
+    sessionArea().setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).then(() => sessionArea().get(["token", "cacheBlocked"])),
+    chrome.storage.local.get(["settings", "tokenBlocked"]),
     chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {}),
   ]);
-  if (typeof stored.token === "string" && stored.token) {
+  const settings = local.settings as Partial<Settings> | undefined;
+  state.settings.persistentCache = settings?.persistentCache === true && stored.cacheBlocked !== true;
+  state.retryDisable = settings?.persistentCache === true && stored.cacheBlocked === true;
+  state.tokenBlocked = local.tokenBlocked === true;
+  if (state.tokenBlocked) {
+    state.retryForget = Boolean(stored.token);
+  } else if (typeof stored.token === "string" && stored.token) {
     try {
       state.token = await validateToken(stored.token, AbortSignal.timeout(15_000));
       authority.rotate();
     } catch {
-      await invalidateToken();
+      await invalidateToken().catch(() => {});
       return;
     }
   }
-  if (!state.settings.persistentCache || !state.token) await purgePrivateCache();
+  if (!state.settings.persistentCache || !state.token) {
+    // Both reads and writes are gated. Leave cleanup actions reachable.
+    try {
+      await purgePrivateCache();
+    } catch {
+      if (!state.token) state.retryForget = true;
+      if (!state.settings.persistentCache) state.retryDisable = true;
+    }
+  }
   if (state.token) broadcast({ type: "auth", status: authStatus() });
 }
 
