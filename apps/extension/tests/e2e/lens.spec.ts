@@ -170,10 +170,19 @@ test("repository-wide analysis runs, cancels and resumes", async ({ context, ext
   await expect(panel.locator(".toast")).toContainText("cancelled", { timeout: 10_000 });
 
   await panel.getByRole("button", { name: "Retry" }).click();
-  await expect(panel.locator(".object-head h2")).toBeVisible({ timeout: 120_000 });
+  // The reader still shows the selected file while the repository streams.
+  // Wait for that job, then query the index beyond the bounded graph preview.
   await expect(panel.locator(".status")).toContainText("Repository");
+  await expect(cancel).toBeHidden({ timeout: 65_000 });
+  await expect(panel.locator(".error-panel")).toHaveCount(0);
+  await expect(panel.locator(".object-head h2")).toBeVisible();
   await explore(panel, "structure");
-  await expect(panel.locator(".row-label", { hasText: "helpers.py" })).toBeVisible();
+  const structure = panel.locator(".structure");
+  await structure.locator(".search").fill("helpers.py");
+  const results = structure.locator("section").filter({ has: panel.locator("h3", { hasText: "helpers.py" }) });
+  const helper = results.locator(".row-button").filter({ has: panel.locator(".kind-file") });
+  await expect(helper.locator(".row-label")).toContainText("helpers.py");
+  await expect(helper.locator(".row-meta")).toHaveText("tests/fixtures/python/helpers.py");
 });
 
 test("token mode stores the credential outside the DOM and clears it", async ({ context, extensionId }) => {
