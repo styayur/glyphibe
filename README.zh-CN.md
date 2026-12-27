@@ -105,3 +105,5 @@ Verified 要求独立验证。结构社区不能证明业务领域。动态调�
 [多尺度阅读调研记录](docs/research/multiscale-reading.md)。未复制受限制的参考源码。
 另请阅读 [SECURITY.md](SECURITY.md)、[CONTRIBUTING.md](CONTRIBUTING.md)
 和 [SUPPORT.md](SUPPORT.md)。
+
+[指定应用文件的 AGPL 许可选项](APPLICATION-LICENSE.md)

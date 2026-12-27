@@ -111,3 +111,5 @@ their licenses: [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES),
 [multiscale reading research record](docs/research/multiscale-reading.md).
 Restricted reference source was not copied. Read [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md)
 and [SUPPORT.md](SUPPORT.md).
+
+[Additional AGPL option for selected application files](APPLICATION-LICENSE.md)
