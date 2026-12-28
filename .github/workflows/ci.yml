@@ -240,15 +240,22 @@ jobs:
         run: ./scripts/build-windows-release.ps1 -TargetDirectory "${{ github.workspace }}/target"
       - name: Package provenance-bound release candidates
         shell: pwsh
-        run: ./scripts/package-release.ps1 -TargetDirectory "${{ github.workspace }}/target" -OutputDirectory "${{ runner.temp }}/glyphibe-assets"
+        run: ./scripts/package-release.ps1 -TargetDirectory "${{ github.workspace }}/target" -OutputDirectory "${{ github.workspace }}/glyphibe-assets"
+      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          directory: glyphibe-assets
+          inputs: |
+            Cargo.lock
+            apps/desktop/package-lock.json
+            LICENSE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-release-candidate-assets
           path: |
-            ${{ runner.temp }}/glyphibe-assets/*.exe
-            ${{ runner.temp }}/glyphibe-assets/*.zip
-            ${{ runner.temp }}/glyphibe-assets/*.json
-            ${{ runner.temp }}/glyphibe-assets/SHA256SUMS
+            glyphibe-assets/*.exe
+            glyphibe-assets/*.zip
+            glyphibe-assets/*.json
+            glyphibe-assets/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
   glib-backport:
