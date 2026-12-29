@@ -160,3 +160,68 @@ test("an interrupted first credential cannot authorize a replacement worker", as
   expect(await send({ type: "auth/clear" })).toMatchObject({ ok: true });
   expect(await panel.evaluate(() => chrome.storage.session.get("token"))).toEqual({});
 });
+
+test("private pages need a session before any remote lookup while visible text stays local", async ({ context, extensionId }) => {
+  const worker = context.serviceWorkers()[0];
+  await worker.evaluate(() => {
+    let count = 0;
+    globalThis.fetch = async () => {
+      count++;
+      return new Response(null, { status: 404 });
+    };
+    Object.assign(globalThis, { remoteCount: () => count });
+  });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const result = await page.evaluate(async () => {
+    const context = { kind: "file", owner: "sample", repo: "private", path: "hello.py",
+      ref: "main", language: "python", source: null, privateView: true };
+    const read = (scope: string, source: string | null = null) =>
+      chrome.runtime.sendMessage({ type: "source/fetch", scope, context: { ...context, source } });
+    const local = await read("file", "value = 42");
+    const file = await read("file");
+    const repo = await read("repo");
+    const stream = await new Promise<string>((resolve) => {
+      const port = chrome.runtime.connect({ name: "repository" });
+      port.onMessage.addListener(response => { port.disconnect(); resolve(response.error); });
+      port.postMessage({ context });
+    });
+    return { local, file, repo, stream };
+  });
+  expect(result.local).toMatchObject({ ok: true, data: { private: true, visibleOnly: true, files: [{ source: "value = 42" }] } });
+  expect(await worker.evaluate(() => (globalThis as typeof globalThis & { remoteCount(): number }).remoteCount())).toBe(0);
+  for (const response of [result.file, result.repo]) {
+    expect(response).toMatchObject({ ok: false, error: { code: "auth_required" } });
+  }
+  expect(result.stream).toMatch(/authorization/);
+});
+
+test("concurrent public metadata reads share one rate limit and leave local reading available", async ({ context, extensionId }) => {
+  const worker = context.serviceWorkers()[0];
+  await worker.evaluate(() => {
+    let count = 0;
+    globalThis.fetch = async () => {
+      count++;
+      await new Promise(resolve => setTimeout(resolve, 150));
+      return new Response(null, { status: 429, headers: { "retry-after": "60" } });
+    };
+    Object.assign(globalThis, { remoteCount: () => count });
+  });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const result = await page.evaluate(async () => {
+    const context = { kind: "file", owner: "sample", repo: "public", path: "test.py",
+      ref: "main", language: "python", source: null, privateView: false };
+    const fetchRepo = (requestId: string) => chrome.runtime.sendMessage({ type: "source/fetch", scope: "repo", requestId, context });
+    const remote = await Promise.all([fetchRepo("first"), fetchRepo("second")]);
+    remote.push(await fetchRepo("during-cooldown"));
+    const local = await chrome.runtime.sendMessage({ type: "source/fetch", scope: "file", context: { ...context, source: "value = 42" } });
+    return { remote, local };
+  });
+  for (const response of result.remote) {
+    expect(response).toMatchObject({ ok: false, error: { code: "rate_limited" } });
+    expect(response.error.retryAfter).toBeGreaterThan(0);
+  }
+  expect(await worker.evaluate(() => (globalThis as typeof globalThis & { remoteCount(): number }).remoteCount())).toBe(1);
+  expect(result.local).toMatchObject({ ok: true, data: { visibleOnly: true } });
+});

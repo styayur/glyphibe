@@ -74,9 +74,14 @@ suspended background worker.
 
 ## Service worker and content script
 
-- `background.ts` is the only component that talks to GitHub. It owns the
-  session token, validates it against `/user`, fetches repository metadata,
-  recursive trees and file contents, enforces budgets and writes the cache.
+- The service worker owns GitHub network access. `credentials.ts` validates a
+  session against `/user`. `requests.ts` coalesces concurrent metadata requests and
+  reads retry delays. `background.ts` enforces authorization, budgets and
+  cancellation. `storage.ts` owns IndexedDB transactions.
+- Visible text can be analyzed locally without a token. A private page hint
+  denies anonymous remote file, repository and streaming requests before the
+  metadata lookup. The hint cannot grant access. The API must still establish
+  repository visibility before any tree or remote source is fetched.
 - `content.ts` runs on `github.com`. It detects repository, directory and file
   contexts, reads rendered code and line-number columns, maps the current
   selection to a line range and reports context to the service worker. It

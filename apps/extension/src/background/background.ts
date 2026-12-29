@@ -229,11 +229,20 @@ async function github(path: string, init: RequestInit = {}, accept = "applicatio
 }
 
 const repositoryReads = new SharedReads<{ private: boolean; defaultBranch: string }>();
-function repoInfo(owner: string, repo: string, signal?: AbortSignal) {
+function requirePrivateAccess(isPrivate: boolean | null) {
+  if (isPrivate === true && !state.token) {
+    throw new GitHubError(FAILURE("auth_required", "Private source retrieval requires read-only authorization"));
+  }
+}
+
+function repoInfo(owner: string, repo: string, privateView: boolean | null, signal: AbortSignal) {
+  // A positive page hint can deny an anonymous request, never grant one.
+  requirePrivateAccess(privateView);
   const generation = authority.generation;
   return repositoryReads.read(JSON.stringify([generation, owner, repo]), signal, async (shared) => {
     const info = await fetchInfo(owner, repo, shared);
     authority.require(generation);
+    requirePrivateAccess(info.private);
     return info;
   });
 }
@@ -371,7 +380,7 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
   const controller = new AbortController();
   activeReads.set(requestId, controller);
   try {
-  const info = await repoInfo(owner, repo, controller.signal);
+  const info = await repoInfo(owner, repo, context.privateView, controller.signal);
   const ref = context.commit ?? context.ref ?? info.defaultBranch ?? "";
   const diagnostics: SourceBundle["coverage"]["diagnostics"] = [];
   const base = {
@@ -452,8 +461,8 @@ async function* repositoryBatches(
 ): AsyncGenerator<SourceBundle & { done: boolean }> {
   const { owner, repo } = context;
   if (!owner || !repo) throw new GitHubError(FAILURE("not_github", "Open a GitHub repository to start"));
-  const info = metadata ?? await repoInfo(owner, repo, signal);
-  if (info.private && !state.token) throw new GitHubError(FAILURE("auth_required", "Repository analysis requires read-only authorization"));
+  const info = metadata ?? await repoInfo(owner, repo, context.privateView, signal);
+  requirePrivateAccess(info.private);
   const ref = context.commit ?? context.ref ?? info.defaultBranch;
   const tree = await fetchTree(owner, repo, ref, signal);
   const diagnostics: SourceBundle["coverage"]["diagnostics"] = [];

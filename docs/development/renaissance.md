@@ -7,6 +7,7 @@
 | 优先级 | 复核结论 | 措施及边界 |
 | --- | --- | --- |
 | P0 | 原有 Forget 拒绝标志和代际检查已存在。所有存储都拒绝变更且恢复后，旧令牌仍可能被再次验证 | 新增写入前拒绝、恢复可写性检查、同意提交标志、立即撤回和真实 worker 中止测试。全拒绝后恢复的残余风险需维护者决策。真实私仓无授权，BLOCKED |
+| P0 | 页面已明确私有时，匿名请求仍会查询元数据。旧候选在真实 Chromium 中触发 3 次受控请求 | 文件、整库和流式读取共用前置检查，实测 3 次降至 0 次。已显示的源码继续本地阅读。并发 429 测试使用合成响应，不消耗真实配额 |
 | P0 | 旧保护规则未单列扩展、WASM 和 GLib | 保留既有必需检查名，将其改作桌面、扩展、WASM、依赖与 GLib 的汇总检查。关闭所有者自动合并路径。未修改 GitHub 管理规则。独立审查和最终 main 复验仍必需 |
 | P1 | 原 IndexedDB 列举会复制正文 | v2 到 v3 单事务逐行拆分，限制 128 项、64 MiB。模拟数据在 Chromium 中验证升级、命中及双表删除。异常关闭时保留回滚路径 |
 | P1 | 公开仓库分析达到 60 秒后，曾显示 163 / 468 文件却无法搜索 | 停止网络生产者后保留空闲、已发布的索引。活动中的计算仍受硬超时限制。仅在下一次请求中从已完成的输入重建索引。真实仓库曾在计算中断时二次失败，复测可在 163 / 468 个文件中找到 helpers.py。受控测试只恢复前三项，不纳入中断的第四项 |
@@ -46,6 +47,6 @@ Windows x64 上使用最近秩百分位。每格按 p50 / p95 / 最大值排列�
 
 ## 发行约束
 
-[首轮 CI](https://github.com/styayur/glyphibe/actions/runs/52444124350) 暴露类型和旧选择器问题。[第二轮](https://github.com/styayur/glyphibe/actions/runs/52444661704) 仍将旧版本号写死在测试中。[第三轮](https://github.com/styayur/glyphibe/actions/runs/52445432944) 生成中间候选并通过 Windows 作业。中间构建的 14 项扩展不能替代新 16 项构建。旧失败、授权不足和未完成的审查不得用后续单项成功覆盖。
+[首轮 CI](https://github.com/styayur/glyphibe/actions/runs/52444124350) 暴露类型和旧选择器问题。[第二轮](https://github.com/styayur/glyphibe/actions/runs/52444661704) 仍将旧版本号写死在测试中。[第三轮](https://github.com/styayur/glyphibe/actions/runs/52445432944) 生成中间候选并通过 Windows 作业。中间构建的 14 项扩展不能替代新 16 项构建。[后续 macOS 检查](https://github.com/styayur/glyphibe/actions/runs/52448275706) 在系统临时目录的符号链接处失败。只解析测试夹具的临时根目录后，[macOS 作业](https://github.com/styayur/glyphibe/actions/runs/52449325389) 通过两种 MCP 模式。产品路径拒绝规则保持不变。旧失败、授权不足和未完成的审查不得用后续单项成功覆盖。
 
 Windows x64 当前目标为 NSIS、便携版、CLI。Linux 和 macOS 仅有无界面验证路径，桌面需单独处理系统库、签名、公证和真实设备。ARM64 还需目标依赖、原生工具链、运行时与升级测试。Chrome Web Store 和 Edge Add-ons 需要各自的开发者身份、权限披露、隐私说明和审核。独立[中英文站点](../../website/index.html)未部署，只指向已验证的正式下载。
