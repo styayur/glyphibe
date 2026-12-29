@@ -8,6 +8,8 @@
     "core:event:allow-unlisten",
     "core:window:allow-start-dragging",
     "allow-open-repository",
+    "allow-recent-projects",
+    "allow-reopen-project",
     "allow-open-learning-range",
     "allow-startup-repository",
     "allow-cancel-scan",

@@ -64,8 +64,11 @@ async function coldWorker(pendingWrite?: { started: () => void; resume: Promise<
       },
     },
   });
-  const store = { getAll: scan };
-  vi.stubGlobal("indexedDB", { open: () => successfulRequest({ transaction: () => ({ objectStore: () => store }) }) });
+  vi.stubGlobal("indexedDB", { open: () => successfulRequest({ close: vi.fn(), transaction: () => {
+    const tx = { oncomplete: () => {}, abort: vi.fn(), objectStore: () => ({ getAll: scan }) };
+    queueMicrotask(() => queueMicrotask(() => tx.oncomplete()));
+    return tx;
+  } }) });
   vi.stubGlobal("fetch", async (_url: string, options: RequestInit) => {
     const restored = new Headers(options.headers).get("Authorization") === "Bearer fixture-restored";
     events.push(restored ? "restore" : "replace");
@@ -169,7 +172,7 @@ it("reports transaction abort even after the delete request succeeds", async () 
       return request;
     } }),
   };
-  vi.stubGlobal("indexedDB", { open: () => successfulRequest({ transaction: () => tx }) });
+  vi.stubGlobal("indexedDB", { open: () => successfulRequest({ close: vi.fn(), transaction: () => tx }) });
   expect(await send({ type: "cache/delete", key: "synthetic" })).toMatchObject({ ok: false });
 });
 
@@ -235,10 +238,14 @@ it("reports uncertainty when no store can record revocation", async () => {
   await send({ type: "auth/status" });
   save.mockRejectedValue(new Error("local read-only"));
   remove.mockRejectedValue(new Error("session read-only"));
-  vi.spyOn(chrome.storage.session, "set").mockRejectedValue(new Error("session read-only"));
+  const failedWrites = vi.spyOn(chrome.storage.session, "set").mockRejectedValue(new Error("session read-only"));
   scan.mockImplementation(() => { throw new Error("database unavailable"); });
   expect(await send({ type: "auth/clear" })).toMatchObject({ ok: false });
   expect(await send({ type: "auth/status" })).toMatchObject({ data: { status: { tokenSession: false, retryForget: true } } });
+  expect(await restart()).toMatchObject({ data: { status: { tokenSession: false, retryForget: true } } });
+  expect(events).toEqual(["restore"]);
+  // After storage recovers the historical all-stores-denied risk still exists.
+  failedWrites.mockRestore();
   // This observation is a release risk, never evidence of successful cleanup.
   expect(await restart()).toMatchObject({ data: { status: { tokenSession: true, scopes: ["old"] } } });
   expect(events).toEqual(["restore", "restore"]);
@@ -254,28 +261,34 @@ it.each([true, false])("keeps a partial opt-in closed across restart and reautho
     value: { bundle: { private: true, visibleOnly: false, sourceGeneration, files: [{ path: "a.py", source: "a = 1" }] } } });
   const get = () => send({ type: "cache/get", identity, visibility: "private" });
   const rows = new Map<string, { key: string }>();
+  const bodies = new Map<string, { key: string }>();
   let failDelete = false;
   function transaction() {
     const tx = {
       oncomplete: () => {},
-      objectStore: () => ({
-        getAll: () => successfulRequest([...rows.values()]),
-        get: (key: string) => successfulRequest(rows.get(key)),
-        put: (row: { key: string }) => { rows.set(row.key, row); queueMicrotask(() => tx.oncomplete()); },
+      abort: vi.fn(),
+      objectStore: (name: string) => {
+        const table = name === "entries" ? rows : bodies;
+        return {
+        getAll: () => successfulRequest([...table.values()]),
+        get: (key: string) => successfulRequest(table.get(key)),
+        put: (row: { key: string }) => { table.set(row.key, row); },
         delete: (key: string) => {
           if (failDelete) throw new Error("cleanup unavailable");
-          rows.delete(key);
-          queueMicrotask(() => tx.oncomplete());
+          table.delete(key);
         },
-      }),
+      }; },
     };
+    queueMicrotask(() => queueMicrotask(() => tx.oncomplete()));
     return tx;
   }
-  vi.stubGlobal("indexedDB", { open: () => successfulRequest({ transaction }) });
+  vi.stubGlobal("indexedDB", { open: () => successfulRequest({ close: vi.fn(), transaction }) });
   const original = (await status()).sourceGeneration;
   expect(await put(original)).toMatchObject({ data: { stored: true } });
   expect(await get()).toMatchObject({ data: { value: { bundle: { private: true } } } });
   const stale = [...rows.entries()][0];
+  const staleBody = [...bodies.entries()][0];
+  expect(stale[1]).not.toHaveProperty("value");
   const clear = vi.spyOn(chrome.storage.session, "set");
   if (!blocked) clear.mockRejectedValueOnce(new Error("denial unavailable"));
   expect(await toggle(false)).toMatchObject({ ok: true });
@@ -293,6 +306,7 @@ it.each([true, false])("keeps a partial opt-in closed across restart and reautho
 
   // Replay a valid same-account row and keep cleanup unavailable through restart.
   rows.set(...stale);
+  bodies.set(...staleBody);
   failDelete = true;
   const hidden = async () => {
     expect(await get()).toMatchObject({ ok: true, data: { value: null } });
@@ -307,9 +321,34 @@ it.each([true, false])("keeps a partial opt-in closed across restart and reautho
   failDelete = false;
   expect(await toggle(true)).toMatchObject({ ok: true });
   expect(rows.size).toBe(0);
+  expect(bodies.size).toBe(0);
   await hidden();
   expect(await put(original)).toMatchObject({ ok: false });
   expect(await put((await status()).sourceGeneration)).toMatchObject({ data: { stored: true } });
   expect(await restart()).toMatchObject({ data: { status: { persistentCache: true } } });
   expect(await get()).toMatchObject({ data: { value: { bundle: { private: true } } } });
+});
+
+it("denies a session write interrupted before the authorization commit", async () => {
+  const writing = deferred();
+  const resume = deferred();
+  const { send, releaseSession, restart, local, session } = await coldWorker({ started: writing.release, resume: resume.promise });
+  releaseSession.release();
+  const replacement = send({ type: "auth/set", token: "fixture-new" });
+  await writing.promise;
+  expect(local.tokenBlocked).toBe(true);
+  expect(session.token).toBe("fixture-new");
+  expect(await restart()).toMatchObject({ data: { status: { tokenSession: false, retryForget: true } } });
+  resume.release();
+  await replacement;
+});
+
+it("requires a completed consent commit after a worker restart", async () => {
+  const { send, local, restart, releaseSession } = await coldWorker();
+  releaseSession.release();
+  await send({ type: "auth/status" });
+  local.consentPending = true;
+  expect(await restart()).toMatchObject({ data: { status: { persistentCache: false, retryDisable: true } } });
+  expect(await send({ type: "settings/persistentCache", enabled: true })).toMatchObject({ ok: true });
+  expect(local.consentPending).toBe(false);
 });

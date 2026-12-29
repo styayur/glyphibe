@@ -86,8 +86,8 @@ def archive_hashes(path):
 
 
 def verify(directory, version, source_commit, source_root, trusted_sums_sha256):
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise ValueError("invalid stable version")
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-(?:alpha|beta|rc)\.[1-9][0-9]{0,3})?", version):
+        raise ValueError("invalid product version")
     if not re.fullmatch(r"[a-f0-9]{64}", trusted_sums_sha256) or digest(directory / "SHA256SUMS") != trusted_sums_sha256:
         raise ValueError("downloaded checksum manifest differs from trusted local packaging")
     sums = read_sums(directory / "SHA256SUMS")
@@ -164,7 +164,7 @@ def verify_extension(directory, version, source_root, dist):
                 raise ValueError(f"extension build differs for {name}")
         manifest = json.loads(archive.read("manifest.json"))
         reviewed = json.loads((source_root / "apps/extension/manifest.json").read_bytes())
-        if manifest != reviewed or manifest["version"] != version or manifest["manifest_version"] != 3:
+        if manifest != reviewed or manifest.get("version_name", manifest["version"]) != version or manifest["manifest_version"] != 3:
             raise ValueError("downloaded extension manifest differs from reviewed source")
         if archive.read("kernel.wasm")[:8] != b"\x00asm\x01\x00\x00\x00":
             raise ValueError("invalid extension WASM header")

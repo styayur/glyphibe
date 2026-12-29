@@ -3,8 +3,8 @@
 // token, fetches repository data, and keeps private results out of persistent
 // storage unless the user opts in. No telemetry, no third-party requests.
 
+import { API, FAILURE, GitHubError, validateToken, type TokenState } from "./credentials";
 import type {
-  ApiError,
   AuthStatus,
   BackgroundEvent,
   CacheIdentity,
@@ -14,6 +14,8 @@ import type {
   SourceBundle,
 } from "../shared/protocol";
 import { bundleDigest, cacheKey } from "../shared/cache";
+import { allEntries, cacheDelete, readEntry, writeEntry } from "./storage";
+import { retryDelay, SharedReads } from "./requests";
 import { SourceAuthority } from "../shared/authority";
 import { manifestPaths, prioritizeSources } from "../shared/repository";
 import { isRateLimited } from "../shared/github-errors";
@@ -27,9 +29,9 @@ import {
   type StreamOptions,
 } from "../shared/stream";
 
-const API = "https://api.github.com";
+
 const RAW = "https://raw.githubusercontent.com";
-const DB_VERSION = 2;
+
 const SUPPORTED = /\.(py|rs|js|mjs|cjs|jsx|ts|mts|cts|tsx|toml)$/i;
 const LFS_MARKER = "version https://git-lfs.github.com/spec/v1";
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -40,14 +42,6 @@ const FAILURE = (code: ApiError["code"], message: string, retryAfter?: number): 
   message,
   retryAfter,
 });
-
-interface TokenState {
-  token: string;
-  fingerprint: string;
-  login: string;
-  scopes: string[];
-  checkedAt: number;
-}
 
 interface Settings {
   persistentCache: boolean;
@@ -73,10 +67,11 @@ function sessionArea(): chrome.storage.StorageArea {
 async function setPersistence(enabled: boolean) {
   if (enabled) {
     if (!state.settings.persistentCache) await purgePrivateCache();
-    await chrome.storage.local.set({ settings: { persistentCache: true } });
+    await chrome.storage.local.set({ settings: { persistentCache: true }, consentPending: true });
     // Only explicit consent after cleanup can lift a failed opt-out.
     try {
       await sessionArea().set({ cacheBlocked: false });
+      await chrome.storage.local.set({ consentPending: false });
     } catch (error) {
       // A previous opt-out may have saved only the local preference.
       // Undo the partial grant before a new worker can restore it.
@@ -109,11 +104,6 @@ async function setPersistence(enabled: boolean) {
     }
   }
   return { settings: { persistentCache: enabled } };
-}
-
-async function fingerprintOf(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-  return Array.from(new Uint8Array(digest).slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function authStatus(): AuthStatus {
@@ -177,14 +167,12 @@ function broadcast(event: BackgroundEvent): void {
 
 // ---------- GitHub access ----------
 
-class GitHubError extends Error {
-  constructor(readonly info: ApiError) {
-    super(info.message);
-  }
-}
-
+let cooldown: { generation: string; until: number } | undefined;
 async function github(path: string, init: RequestInit = {}, accept = "application/vnd.github+json"): Promise<Response> {
   const generation = authority.generation;
+  if (cooldown?.generation === generation && cooldown.until > Date.now()) {
+    throw new GitHubError(FAILURE("rate_limited", "GitHub API rate limit reached", cooldown.until - Date.now()));
+  }
   const url = new URL(path, API);
   if (url.origin !== API) throw new GitHubError(FAILURE("forbidden", "Unexpected API origin"));
   const headers = new Headers(init.headers);
@@ -202,10 +190,8 @@ async function github(path: string, init: RequestInit = {}, accept = "applicatio
   if (response.ok) return response;
   const remaining = response.headers.get("x-ratelimit-remaining");
   if (isRateLimited(response.status, remaining, response.headers.get("retry-after"))) {
-    const reset = Number(response.headers.get("x-ratelimit-reset"));
-    const retry = Number(response.headers.get("retry-after"));
-    const wait = Number.isFinite(retry) && retry > 0 ? retry * 1000 :
-      Number.isFinite(reset) && reset > 0 ? Math.max(0, reset * 1000 - Date.now()) : undefined;
+    const wait = retryDelay(response.headers);
+    if (wait) cooldown = { generation, until: Math.max(cooldown?.generation === generation ? cooldown.until : 0, Date.now() + wait) };
     throw new GitHubError(FAILURE("rate_limited", "GitHub API rate limit reached", wait));
   }
   if (response.status === 401) {
@@ -238,36 +224,17 @@ async function github(path: string, init: RequestInit = {}, accept = "applicatio
   throw new GitHubError(FAILURE("network", `GitHub responded with ${response.status}`));
 }
 
-async function validateToken(token: string, signal?: AbortSignal): Promise<TokenState> {
-  const response = await fetch(`${API}/user`, {
-    signal,
-    credentials: "omit",
-    redirect: "error",
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${token}`,
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-    cache: "no-store",
+const repositoryReads = new SharedReads<{ private: boolean; defaultBranch: string }>();
+function repoInfo(owner: string, repo: string, signal?: AbortSignal) {
+  const generation = authority.generation;
+  return repositoryReads.read(JSON.stringify([generation, owner, repo]), signal, async (shared) => {
+    const info = await fetchInfo(owner, repo, shared);
+    authority.require(generation);
+    return info;
   });
-  if (!response.ok) {
-    throw new GitHubError(
-      response.status === 401
-        ? FAILURE("auth_invalid", "The token was rejected by GitHub")
-        : FAILURE("network", `GitHub responded with ${response.status}`),
-    );
-  }
-  const user = (await response.json()) as { login?: string };
-  return {
-    token,
-    fingerprint: await fingerprintOf(token),
-    login: user.login ?? "unknown",
-    scopes: (response.headers.get("x-oauth-scopes") ?? "").split(",").map((scope) => scope.trim()).filter(Boolean),
-    checkedAt: Date.now(),
-  };
 }
 
-async function repoInfo(owner: string, repo: string, signal?: AbortSignal): Promise<{ private: boolean; defaultBranch: string }> {
+async function fetchInfo(owner: string, repo: string, signal?: AbortSignal): Promise<{ private: boolean; defaultBranch: string }> {
   const response = await github(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, signal ? { signal } : {});
   const body = (await response.json()) as { private?: boolean; default_branch?: string };
   if (typeof body.private !== "boolean") throw new GitHubError(FAILURE("forbidden", "Repository visibility unavailable"));
@@ -580,64 +547,14 @@ function connectRepository(port: chrome.runtime.Port): void {
 
 // ---------- IndexedDB cache ----------
 
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open("glyphibe", DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      // Version 1 keys were repository-scoped only; recreate the store so a
-      // legacy entry can never be selected for a different file or account.
-      if (db.objectStoreNames.contains("entries")) db.deleteObjectStore("entries");
-      db.createObjectStore("entries", { keyPath: "key" });
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-type StoredEntry = CachedRepository & { value?: { bundle?: SourceBundle } };
-
-async function allEntries(): Promise<StoredEntry[]> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const request = db.transaction("entries", "readonly").objectStore("entries").getAll();
-    request.onsuccess = () => resolve(request.result as StoredEntry[]);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function ownedByCurrentAccount(entry: StoredEntry): boolean {
-  if (entry.visibility !== "private") return true;
+function ownedByCurrentAccount(entry: CachedRepository): boolean {
+  if (entry.visibility !== "private") return entry.visibility === "public" && !entry.account;
   return state.settings.persistentCache && Boolean(state.token) && entry.account === state.token?.fingerprint;
 }
 
 async function cacheList(): Promise<CachedRepository[]> {
   return (await allEntries())
-    .filter((entry) => entry.format === 2 && ownedByCurrentAccount(entry))
-    .map((entry) => {
-      const copy = { ...entry };
-      delete copy.value;
-      return copy;
-    });
-}
-
-async function cacheDelete(key: string): Promise<void> {
-  const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("entries", "readwrite");
-    tx.oncomplete = () => resolve();
-    tx.onabort = () => reject(tx.error ?? new Error("Cache deletion aborted"));
-    tx.objectStore("entries").delete(key);
-  });
-}
-
-async function readEntry(key: string): Promise<StoredEntry | null> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const request = db.transaction("entries", "readonly").objectStore("entries").get(key);
-    request.onsuccess = () => resolve((request.result as StoredEntry | undefined) ?? null);
-    request.onerror = () => reject(request.error);
-  });
+    .filter((entry) => entry.format === 2 && ownedByCurrentAccount(entry));
 }
 
 async function cacheGet(identity: CacheIdentity, visibility?: "private" | "public"): Promise<unknown> {
@@ -648,7 +565,7 @@ async function cacheGet(identity: CacheIdentity, visibility?: "private" | "publi
     const entry = await readEntry(key);
     if (!entry || entry.format !== 2 || (visibility && entry.visibility !== visibility) || !ownedByCurrentAccount(entry)) continue;
     const bundle = entry.value?.bundle;
-    if (!bundle) continue;
+    if (!bundle || bundle.private !== (entry.visibility === "private")) continue;
     // A modified or partially written value is discarded instead of being
     // served as source evidence.
     if ((await bundleDigest(bundle)) !== entry.bundleHash) {
@@ -680,9 +597,9 @@ async function cachePut(identity: CacheIdentity, value: unknown, visibility: "pu
   }
   const account = state.token?.fingerprint ?? null;
   const key = await cacheKey(identity, visibility === "private" ? account : null);
-  const entry: StoredEntry = {
+  const entry = {
     key,
-    format: 2,
+    format: 2 as const,
     owner: identity.owner,
     repo: identity.repo,
     revision: identity.revision,
@@ -692,23 +609,17 @@ async function cachePut(identity: CacheIdentity, value: unknown, visibility: "pu
     bundleHash: await bundleDigest(bundle),
     visibility,
     account: visibility === "private" ? account : null,
-    bytes: JSON.stringify(value).length,
+    bytes: utf8Bytes(JSON.stringify({ bundle })),
     updatedAt: Date.now(),
     persistent: visibility === "public" || state.settings.persistentCache,
     value: { bundle },
   };
-  const db = await openDb();
-  if (visibility === "private") {
-    authority.require(bundle.sourceGeneration);
-    if (!state.settings.persistentCache || state.token?.fingerprint !== account) return false;
-  }
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("entries", "readwrite");
-    tx.oncomplete = () => resolve();
-    tx.onabort = () => reject(tx.error ?? new Error("Cache write aborted"));
-    tx.objectStore("entries").put(entry);
-  });
-  return true;
+  const stored = await writeEntry(entry, () => visibility === "public" || (
+    bundle.sourceGeneration === authority.generation && state.settings.persistentCache &&
+    state.token?.fingerprint === account
+  ));
+  if (visibility === "private") authority.require(bundle.sourceGeneration);
+  return stored;
 }
 
 async function purgePrivateCache(): Promise<void> {
@@ -799,7 +710,18 @@ async function handle(request: PanelRequest): Promise<unknown> {
         if (!state.token) await purgePrivateCache();
         else if (state.token.fingerprint !== next.fingerprint) await invalidateToken();
         if (intent !== credentialIntent) throw new Error("Credential change superseded");
-        await sessionArea().set({ token });
+        // A worker killed after the session write must not authorize a pending token.
+        if (!state.tokenBlocked) {
+          await chrome.storage.local.set({ tokenBlocked: true });
+          state.tokenBlocked = true;
+        }
+        if (intent !== credentialIntent) throw new Error("Credential change superseded");
+        try {
+          await sessionArea().set({ token });
+        } catch (error) {
+          await invalidateToken().catch(() => {});
+          throw error;
+        }
         // A forget or replacement can arrive while Chrome is writing. The
         // queue still owns storage here, so no newer write can be erased.
         if (intent !== credentialIntent) {
@@ -807,7 +729,12 @@ async function handle(request: PanelRequest): Promise<unknown> {
           throw new Error("Credential change superseded");
         }
         if (state.tokenBlocked) {
-          await chrome.storage.local.set({ tokenBlocked: false });
+          try {
+            await chrome.storage.local.set({ tokenBlocked: false });
+          } catch (error) {
+            await invalidateToken().catch(() => {});
+            throw error;
+          }
           state.tokenBlocked = false;
           if (intent !== credentialIntent) {
             await invalidateToken();
@@ -823,6 +750,11 @@ async function handle(request: PanelRequest): Promise<unknown> {
     }
     case "auth/clear":
       credentialIntent++;
+      // Revoke access immediately even when storage is queued behind another transition.
+      state.token = null;
+      authority.rotate();
+      state.retryForget = true;
+      broadcast({ type: "auth", status: authStatus() });
       await changeCredential(invalidateToken);
       return { status: authStatus() };
     case "auth/status":
@@ -891,17 +823,20 @@ chrome.tabs.onRemoved.addListener((tabId) => state.contexts.delete(tabId));
 async function startup(): Promise<void> {
   const [stored, local] = await Promise.all([
     sessionArea().setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).then(() => sessionArea().get(["token", "cacheBlocked"])),
-    chrome.storage.local.get(["settings", "tokenBlocked"]),
+    chrome.storage.local.get(["settings", "tokenBlocked", "consentPending"]),
     chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {}),
   ]);
   const settings = local.settings as Partial<Settings> | undefined;
-  state.settings.persistentCache = settings?.persistentCache === true && stored.cacheBlocked !== true;
-  state.retryDisable = settings?.persistentCache === true && stored.cacheBlocked === true;
+  const denied = stored.cacheBlocked === true || local.consentPending === true;
+  state.settings.persistentCache = settings?.persistentCache === true && !denied;
+  state.retryDisable = settings?.persistentCache === true && denied;
   state.tokenBlocked = local.tokenBlocked === true;
   if (state.tokenBlocked) {
     state.retryForget = Boolean(stored.token);
   } else if (typeof stored.token === "string" && stored.token) {
     try {
+      // Refuse restoration when this worker cannot record even a session denial.
+      await sessionArea().set({ workerGeneration: authority.generation });
       state.token = await validateToken(stored.token, AbortSignal.timeout(15_000));
       authority.rotate();
     } catch {

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-reopen-project"
+description = "Enables the reopen_project command without any pre-configured scope."
+commands.allow = ["reopen_project"]
+
+[[permission]]
+identifier = "deny-reopen-project"
+description = "Denies the reopen_project command without any pre-configured scope."
+commands.deny = ["reopen_project"]

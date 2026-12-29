@@ -18,7 +18,11 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Export schema, public query contract and binary bindings evolve independently.
 pub const SCHEMA_VERSION: u32 = 1;
+pub const INDEX_LAYOUT_VERSION: u32 = 1;
+pub const QUERY_API_VERSION: u32 = 1;
+pub const WASM_ABI_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

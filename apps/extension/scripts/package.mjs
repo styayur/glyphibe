@@ -12,7 +12,7 @@ const project = resolve(root, "../..");
 const manifest = JSON.parse(await readFile(join(root, "dist/manifest.json"), "utf8"));
 const artifacts = join(root, "artifacts");
 const stage = join(artifacts, "stage");
-const target = join(artifacts, `Glyphibe-${manifest.version}-chrome-extension.zip`);
+const target = join(artifacts, `Glyphibe-${manifest.version_name}-chrome-extension.zip`);
 await mkdir(artifacts, { recursive: true });
 await rm(stage, { recursive: true, force: true });
 await rm(target, { force: true });

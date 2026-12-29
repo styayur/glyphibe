@@ -77,7 +77,7 @@ jobs:
           cargo run --locked -p glyphibe-cli -- --repo tests/fixtures/python --index "${RUNNER_TEMP}/glyphibe.sqlite" search run
   frontend:
     if: github.event_name != 'workflow_dispatch' || !inputs.refresh_inventory
-    name: Frontend and graph E2E
+    name: Desktop frontend and graph tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -173,6 +173,36 @@ jobs:
           path: |
             apps/extension/test-results
           retention-days: 7
+      - run: npm run package
+        working-directory: apps/extension
+        env:
+          SEVEN_ZIP: 7z
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tested-extension
+          path: |
+            apps/extension/artifacts/Glyphibe-*-chrome-extension.zip
+            apps/extension/dist/
+          if-no-files-found: error
+          retention-days: 14
+  required-frontend:
+    # Preserve the required context and fail explicitly on skipped dependencies.
+    name: Frontend and graph E2E
+    if: always() && (github.event_name != 'workflow_dispatch' || !inputs.refresh_inventory)
+    needs: [frontend, browser-extension, glib-backport, dependencies]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require frontend, kernel and security regressions
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = {k: v["result"] for k, v in json.loads(os.environ["RESULTS"]).items()}
+          print(results)
+          if set(results) != {"frontend", "browser-extension", "glib-backport", "dependencies"} or set(results.values()) != {"success"}:
+              raise SystemExit("Missing, skipped or unsuccessful required regression")
+          PY
   dependencies:
     if: github.event_name != 'workflow_dispatch' || !inputs.refresh_inventory
     name: Dependency and license audit
@@ -188,6 +218,7 @@ jobs:
       - run: cargo install cargo-audit --version 0.22.2 --locked
       - run: python scripts/verify-source-backports.py
       - run: python scripts/audit-dependencies.py --check
+      - run: python scripts/check-version.py
       - run: python scripts/audit-native-notices.py
       - run: python -m unittest discover -s tests -p 'test_*.py'
       - run: npm ci
@@ -211,10 +242,18 @@ jobs:
             cli-linux-audit.json
           if-no-files-found: warn
   desktop:
-    if: github.event_name != 'workflow_dispatch' || !inputs.refresh_inventory
+    needs: browser-extension
+    if: always() && (github.event_name != 'workflow_dispatch' || !inputs.refresh_inventory)
     name: Windows desktop build
     runs-on: windows-latest
     steps:
+      - name: Require tested extension
+        if: needs.browser-extension.result != 'success'
+        run: exit 1
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: tested-extension
+          path: ${{ runner.temp }}/tested-extension
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Isolate native source cache from private path prefixes
         shell: pwsh
@@ -237,16 +276,18 @@ jobs:
       - run: cargo test --locked -p glyphibe-desktop
       - name: Build path-remapped Windows release candidates
         shell: pwsh
-        run: ./scripts/build-windows-release.ps1 -TargetDirectory "${{ github.workspace }}/target"
+        run: ./scripts/build-windows-release.ps1 -Candidate -TargetDirectory "${{ github.workspace }}/target"
       - name: Package provenance-bound release candidates
         shell: pwsh
-        run: ./scripts/package-release.ps1 -TargetDirectory "${{ github.workspace }}/target" -OutputDirectory "${{ github.workspace }}/glyphibe-assets"
+        run: ./scripts/package-release.ps1 -Candidate -ExtensionDirectory "${{ runner.temp }}/tested-extension" -TargetDirectory "${{ github.workspace }}/target" -OutputDirectory "${{ github.workspace }}/glyphibe-assets"
       - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           directory: glyphibe-assets
           inputs: |
             Cargo.lock
             apps/desktop/package-lock.json
+            apps/extension/package-lock.json
+            apps/extension/manifest.json
             LICENSE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -549,7 +549,7 @@ export default function GraphCanvas({
               width={size.width}
               height={size.height}
               graphData={data3D}
-              backgroundColor={state.theme === "dark" ? "#171d26" : "#e6edf1"}
+              backgroundColor={state.theme === "dark" ? "#181b1e" : "#fafaf9"}
               nodeLabel={(node) => escapeMarkup(String(node.name))}
               nodeColor={(node) =>
                 node.id === state.selected

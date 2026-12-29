@@ -2,7 +2,9 @@
 param(
   [Parameter(Mandatory=$true)][string]$TargetDirectory,
   [Parameter(Mandatory=$true)][string]$OutputDirectory,
-  [string]$Version
+  [string]$Version,
+  [switch]$Candidate,
+  [Parameter(Mandatory=$true)][string]$ExtensionDirectory
 )
 $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -10,7 +12,10 @@ if (-not $Version) {
   $cargo=(Get-Content -LiteralPath (Join-Path $project 'Cargo.toml') -Raw)
   if ($cargo -match '(?ms)^\[workspace\.package\].*?^version\s*=\s*"([^"]+)"') {$Version=$Matches[1]}
 }
-if (-not $Version -or $Version -notmatch '^\d+\.\d+\.\d+$') {throw 'A stable numeric version is required'}
+$versionArgs = @('--expected', $Version)
+if (-not $Candidate) { $versionArgs += '--stable' }
+& python (Join-Path $PSScriptRoot 'check-version.py') @versionArgs
+if ($LASTEXITCODE -ne 0) {throw 'Product version is inconsistent or not eligible for publication'}
 $target=[IO.Path]::GetFullPath($TargetDirectory)
 $output=[IO.Path]::GetFullPath($OutputDirectory)
 $sourceCommit=(& git -C $project rev-parse HEAD | Out-String).Trim()
@@ -49,8 +54,13 @@ foreach($kind in @('portable','cli')){
 Compress-Archive -LiteralPath (Join-Path $output 'stage-cli\licenses') -DestinationPath (Join-Path $output "Glyphibe-${Version}-licenses.zip")
 Copy-Item -LiteralPath (Join-Path $project 'docs\development\dependencies.spdx.json') -Destination (Join-Path $output 'dependencies.spdx.json')
 Copy-Item -LiteralPath $provenancePath -Destination (Join-Path $output 'build-provenance.json')
+$extension = "Glyphibe-${Version}-chrome-extension.zip"
+$extensionSource = Join-Path $ExtensionDirectory ('artifacts/' + $extension)
+& python (Join-Path $PSScriptRoot 'verify-extension.py') $ExtensionDirectory $Version
+if ($LASTEXITCODE -ne 0) {throw 'Extension differs from the tested distribution'}
+Copy-Item -LiteralPath $extensionSource -Destination (Join-Path $output $extension)
 $files=@(Get-ChildItem -LiteralPath $output -File | Sort-Object Name)
-$records=@($files | ForEach-Object { [ordered]@{file=$_.Name;bytes=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant();platform='Windows';architecture='x64';signed=$false} })
+$records=@($files | ForEach-Object { [ordered]@{file=$_.Name;bytes=$_.Length;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant();platform=$(if($_.Name -eq $extension){'Chromium'}else{'Windows'});architecture=$(if($_.Name -eq $extension){'wasm32'}else{'x64'});signed=$false} })
 $payloads=@($cli,$desktop) | ForEach-Object { [ordered]@{file=(Split-Path -Leaf $_);sha256=(Get-FileHash -LiteralPath $_).Hash.ToLowerInvariant();signature_status=(Get-AuthenticodeSignature -LiteralPath $_).Status.ToString()} }
 [ordered]@{version=$Version;source_commit=$sourceCommit;assets=$records;payloads=@($payloads);notes='Staging directories are local packaging inputs, not release assets. Upload only top-level files.'} | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $output 'asset-manifest.json') -Encoding utf8
 Get-ChildItem -LiteralPath $output -File | Sort-Object Name | ForEach-Object { "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" } | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS') -Encoding ascii

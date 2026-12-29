@@ -383,7 +383,10 @@ async fn run(cli: Cli) -> Result<()> {
         Command::Doctor => {
             return print_json(
                 json!({"name":"glyphibe","version":env!("CARGO_PKG_VERSION"),
-            "schema_version":glyphibe_core::SCHEMA_VERSION,"core":"local deterministic","llm_required":false,
+            "schema_version":glyphibe_core::SCHEMA_VERSION,
+            "index_layout":glyphibe_core::INDEX_LAYOUT_VERSION,
+            "query_api":glyphibe_core::QUERY_API_VERSION,
+            "wasm_abi":glyphibe_core::WASM_ABI_VERSION,"core":"local deterministic","llm_required":false,
             "api_key_required":false,"gui_required":false,"languages":["python","rust","javascript","typescript","tsx"],
             "dynamic_calls":"unresolved unless statically proven","knowledge_license":"MPL-2.0 original entries"}),
             );

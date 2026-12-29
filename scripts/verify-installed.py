@@ -62,8 +62,8 @@ def main():
     args = parser.parse_args()
     if os.name != "nt":
         parser.error("installed Windows payload validation requires Windows")
-    if not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
-        parser.error("expected a stable numeric version")
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-(?:alpha|beta|rc)\.[1-9][0-9]{0,3})?", args.version):
+        parser.error("expected a product version")
     output = report_path(args.assets, args.output)
     report_path(args.installed, output)
     report = verify(args.assets, args.installed, args.version)

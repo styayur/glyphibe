@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ReaderHeader } from "./ReaderHeader";
+import { useSymbolSearch } from "./useSymbolSearch";
+import { closeCommands, trackSystemTheme } from "../../../design/commands";
 import type {
   AuthStatus,
   BackgroundEvent,
@@ -104,7 +107,7 @@ export function App() {
   const [sourceAttempt, setSourceAttempt] = useState(0);
   const [repositoryIndexStatus, setRepositoryIndexStatus] = useState<"idle" | "indexing" | "partial" | "ready">("idle");
   const [analysis, setAnalysis] = useState<AnalysisState>(emptyAnalysis);
-  const [theme, setTheme] = useState<Theme>("system");
+  const [theme, setTheme] = useState<Theme>("light");
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [rangeOpen, setRangeOpen] = useState(true);
   const origin = useRef<LearningTarget | null>(null);
@@ -120,8 +123,7 @@ export function App() {
   const [traceLoading, setTraceLoading] = useState(false);
   const [traceError, setTraceError] = useState(false);
   const [query, setQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<GraphNode[]>([]);
-  const [searching, setSearching] = useState(false);
+  useEffect(() => trackSystemTheme(), []);
   const infoButton = useRef<HTMLButtonElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [conceptQuery, setConceptQuery] = useState("");
@@ -447,7 +449,8 @@ export function App() {
     void request<{ context: GitHubContext | null }>({ type: "context/request" })
       .then(({ context: current }) => { if (!receivedContext) setContext(current); })
       .catch(() => {});
-    setVersion(chrome.runtime.getManifest().version);
+    const manifest = chrome.runtime.getManifest();
+    setVersion(manifest.version_name ?? manifest.version);
     return () => port.disconnect();
   }, []);
 
@@ -461,7 +464,7 @@ export function App() {
     origin.current = null;
     setRangeOpen(target?.startLine == null);
     setNotice(null);
-    setSearchResults([]);
+    closeCommands();
     setQuery("");
     setLearningPath({ path: [], concepts: [] });
     setSelectedExtra(null);
@@ -595,29 +598,9 @@ export function App() {
     };
   }, [tab, selectedId, direction, hops, analysis.status, analysis.graph, graphKernel]);
 
-  useEffect(() => {
-    if (!query.trim() || analysis.status !== "ready") {
-      setSearchResults([]);
-      return;
-    }
-    let cancelled = false;
-    setSearching(true);
-    const timer = setTimeout(() => {
-      void graphKernel
-        .call<{ nodes: GraphNode[] }>("search", { query: query.trim(), limit: 60 })
-        .then(({ nodes }) => {
-          if (!cancelled) setSearchResults(nodes);
-        })
-        .catch(() => undefined)
-        .finally(() => {
-          if (!cancelled) setSearching(false);
-        });
-    }, 160);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [query, analysis.status, analysis.graph, graphKernel]);
+  const { searchResults, searching, searchFailed } = useSymbolSearch(
+    graphKernel, analysis.status === "ready" ? analysis.graph : null, query,
+  );
 
   useEffect(() => {
     if (!conceptQuery.trim()) {
@@ -792,7 +775,7 @@ export function App() {
   useEffect(() => {
     void chrome.storage.local.get(["language", "depth", "theme"]).then((stored) => {
       if (stored.language === "zh" || stored.language === "en") setLanguage(stored.language);
-      if (stored.theme === "light" || stored.theme === "dark") setTheme(stored.theme);
+      if (stored.theme === "light" || stored.theme === "dark" || stored.theme === "system") setTheme(stored.theme);
       setDepth(preferredDepth(stored.depth));
     }).catch(() => undefined).finally(() => setPreferencesReady(true));
   }, []);
@@ -873,16 +856,23 @@ export function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <strong>{t.appName}</strong>
-        <span className="breadcrumb" title={context?.owner ? `${context.owner}/${context.repo}/${headerPath ?? ""}` : undefined}>
-          {headerPath ?? context?.repo}
-        </span>
-        <button ref={infoButton} type="button" className="info" onClick={() => setSettingsOpen(!settingsOpen)}
-          aria-expanded={settingsOpen} aria-label={t.settings} title={t.settings}>
-          {settingsOpen ? "×" : "ⓘ"}
-        </button>
-      </header>
+      <ReaderHeader language={language} path={headerPath ?? context?.repo}
+        repository={context?.owner ? context.owner + "/" + context.repo : undefined}
+        infoButton={infoButton} settingsOpen={settingsOpen} toggleSettings={() => setSettingsOpen(!settingsOpen)}
+        actions={context?.kind === "file" || hasGraph ? [
+          ...(selected ? [{ label: t.source, detail: selected.primary.path + "#" + selected.primary.start_line,
+            run: () => { openIntent("explain"); reveal(selected.primary); } }] : []),
+          { label: t.browse, run: () => { setQuery(""); openIntent("structure"); } },
+          ...(!isConfig ? [
+            { label: t.callers, run: () => openIntent("trace", "upstream") },
+            { label: t.callees, run: () => openIntent("trace", "downstream") },
+            { label: t.impact, run: () => openIntent("impact") },
+          ] : []),
+          { label: t.termGuide, run: () => openIntent("learn") },
+          { label: t.expandRepo, run: expandRepository },
+          { label: t.settings, run: () => setSettingsOpen(true) },
+        ] : []}
+        search={term => { setQuery(term); openIntent("structure"); }} />
 
       {sessionFailed && !auth && <p role="alert" className="error-panel">{t.sessionFailed}</p>}
       {settingsOpen ? (
@@ -1008,6 +998,8 @@ export function App() {
               </details>
             )}
           </>}
+          {tab === "structure" && searchFailed &&
+            <p role="alert">{language === "zh" ? "查询失败，请更新搜索词或重试分析。" : "Search failed. Edit the query or retry analysis."}</p>}
           {tab === "structure" && analysis.graph && hasGraph && (
             <StructureView summary={analysis.graph.summary} currentPath={context.path} language={language}
               results={searchResults} searching={searching} query={query} onQuery={setQuery}

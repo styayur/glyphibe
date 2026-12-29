@@ -162,16 +162,18 @@ impl IndexStore {
         Ok(())
     }
     pub fn load_graph(&self) -> Result<Option<Graph>> {
-        let json: Option<String> = self
+        // Borrow SQLite's text while the statement is alive instead of allocating a
+        // second full JSON snapshot alongside the decoded graph.
+        let mut statement = self
             .connection
-            .query_row("SELECT json FROM graphs WHERE id=1", [], |r| r.get(0))
-            .optional()?;
-        json.map(|j| {
-            let graph: Graph = serde_json::from_str(&j)?;
-            graph.validate()?;
-            Ok(graph)
-        })
-        .transpose()
+            .prepare("SELECT json FROM graphs WHERE id=1")?;
+        let mut rows = statement.query([])?;
+        let Some(row) = rows.next()? else {
+            return Ok(None);
+        };
+        let graph: Graph = serde_json::from_str(row.get_ref(0)?.as_str()?)?;
+        graph.validate()?;
+        Ok(Some(graph))
     }
     pub fn save_graph(&self, graph: &Graph) -> Result<()> {
         graph.validate()?;
