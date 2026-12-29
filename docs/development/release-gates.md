@@ -2,7 +2,21 @@
 
 ## Renaissance
 
-[PR 81](https://github.com/styayur/glyphibe/pull/81) requires R4 approval. The published [Latest](https://github.com/styayur/glyphibe/releases/latest) remains the download authority during review. The [candidate record](renaissance.md) distinguishes local and hosted tests. A fresh head needs independent review. Require the [current controlled authorization matrix](private-repository-validation.md), including total storage refusal and recovery. Real account integration is OUT_OF_SCOPE_BY_MAINTAINER. Require independent R4 review and authorization for the actual base, head and diff, alongside the native ruleset and protected branch checks. The retired portfolio gate cannot confer approval. The [upgrade guide](calver.md) and [release procedure](releasing.md) apply before publishing.
+On 29 December 2026 UTC the repository owner authorized option B for
+[PR 81](https://github.com/styayur/glyphibe/pull/81) and this release only.
+Independent AI security, engineering and supply chain reviews replace the
+independent human R4 review. No human review is claimed. Record the final
+reviewed base, head and binary diff digest on the PR before merging.
+GitHub rulesets, required checks and conversation resolution remain mandatory.
+The retired portfolio gate grants no approval.
+
+The owner accepted the existing five-hour runs, waived the balance of the
+24-hour requirement and accepted unsigned Windows packages. Real accounts and
+private repositories remain OUT_OF_SCOPE_BY_MAINTAINER. Monitor panel JS heap
+growth and investigate any confirmed severe leak before publication.
+See the [decision and matrix](renaissance.md), [controlled authorization
+tests](private-repository-validation.md), [upgrade guide](calver.md) and
+[release procedure](releasing.md). Only publish verified main artifacts.
 
 ## v1.4.1 Assurance II
 

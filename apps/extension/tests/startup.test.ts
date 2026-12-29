@@ -74,7 +74,8 @@ async function coldWorker() {
   }
   const grant = (token = "synthetic") => send({ type: "auth/set", token });
   const forget = () => send({ type: "auth/clear" });
-  const toggle = (enabled: boolean) => send({ type: "settings/persistentCache", enabled });
+  const toggle = async (enabled: boolean) => send({ type: "settings/persistentCache", enabled,
+    sourceGeneration: enabled ? (await status()).sourceGeneration : undefined });
   const identity = { owner: "sample", repo: "private", revision: "abc", scope: "repo" as const, path: null, contentHash: "stub" };
   const put = (sourceGeneration: string) => send({ type: "cache/put", identity, visibility: "private",
     value: { bundle: { repository: "sample/private", revision: "abc", private: true, visibleOnly: false,
@@ -84,6 +85,44 @@ async function coldWorker() {
   return { send, grant, forget, toggle, status, session, local, restart, fetch, scan, put, get, rows, bodies, del,
     abort: () => { abortCommit = true; }, untrusted: (url: string) => receive({ type: "auth/clear" }, { id, url }, vi.fn()) };
 }
+
+it("rejects delayed cache consent after a switch, but always permits opt-out", async () => {
+  const w = await coldWorker();
+  const old = (await w.grant()).data.status.sourceGeneration;
+  await w.grant("replacement");
+  const stale = { type: "settings/persistentCache" as const, sourceGeneration: old };
+  expect((await w.send({ ...stale, enabled: true })).ok).toBe(false);
+  expect((await w.send({ type: stale.type, enabled: true })).ok).toBe(false);
+  expect((await w.status()).persistentCache).toBe(false);
+  expect((await w.toggle(true)).ok).toBe(true);
+  expect((await w.send({ ...stale, enabled: false })).ok).toBe(true);
+  expect((await w.status()).persistentCache).toBe(false);
+});
+
+it("aborts sibling downloads when a repository batch fails", async () => {
+  const w = await coldWorker();
+  await w.grant();
+  const resume = deferred();
+  const signals: AbortSignal[] = [];
+  w.fetch.mockImplementation(async (url, options) => {
+    if (url.endsWith("/sample/private")) return Response.json({ private: true });
+    if (url.includes("/git/trees/")) return Response.json({
+      tree: ["a.py", "b.py", "c.py"].map(path => ({ path, type: "blob" })),
+    });
+    if (url.includes("/contents/a.py")) return new Response(null, { status: 403 });
+    signals.push(options.signal!);
+    await resume.promise;
+    return new Response("value = 1");
+  });
+  const result = await w.send({ type: "source/fetch", scope: "repo", context: {
+    kind: "repository", owner: "sample", repo: "private", ref: "main", commit: null, path: null,
+    startLine: null, endLine: null, source: null, language: null, signedIn: null, privateView: true,
+    url: "https://github.com/sample/private", discoveredAt: 0,
+  } });
+  resume.release();
+  expect(result.ok).toBe(false);
+  expect(signals.map(signal => signal.aborted)).toEqual([true, true]);
+});
 
 it("starts anonymous, never reads legacy grants and never stores a replacement", async () => {
   const w = await coldWorker();

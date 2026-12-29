@@ -241,6 +241,33 @@ class ReleaseBoundaryTests(unittest.TestCase):
                     path.write_bytes(value)
                     archive.writestr(name, value)
             self.assertEqual(verifier.verify_extension(root, version, root, dist)["members"], 16)
+            stable = "2026.12.0"
+            stable_manifest = json.dumps(dict(manifest_version=3, version_name=stable, version="2026.12.0.65535")).encode()
+            for path in (dist, source):
+                (path / "manifest.json").write_bytes(stable_manifest)
+            stable_members = {**members, "manifest.json": stable_manifest}
+            notice = "third-party/licenses/notice.txt"
+            for name in ("PLATFORM_NOTICES", notice, "third-party/toolchain-licenses/rust/NOTICE.txt"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"original\r\n")
+                stable_members[name] = path.read_bytes()
+            def pack():
+                with zipfile.ZipFile(root / f"Glyphibe-{stable}-chrome-extension.zip", "w") as archive:
+                    for name, value in stable_members.items():
+                        archive.writestr(name, value)
+            pack()
+            self.assertEqual(verifier.verify_extension(root, stable, root, dist)["legal_files"], 5)
+            stable_members[notice] = b"original\n"
+            pack()
+            with self.assertRaisesRegex(ValueError, "notice differs"):
+                verifier.verify_extension(root, stable, root, dist)
+            del stable_members[notice]
+            pack()
+            with self.assertRaisesRegex(ValueError, "member set"):
+                verifier.verify_extension(root, stable, root, dist)
+            for path in (dist, source):
+                (path / "manifest.json").write_bytes(manifest)
             (dist / "chunks/GraphView.js").write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "build differs"):
                 verifier.verify_extension(root, version, root, dist)

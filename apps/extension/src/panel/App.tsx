@@ -776,11 +776,11 @@ export function App() {
   const togglePersistent = useCallback((enabled: boolean) => {
     const intent = ++persistenceIntent.current;
     setAuthError(null);
-    void request({ type: "settings/persistentCache", enabled }).then(refreshAuth)
+    void request({ type: "settings/persistentCache", enabled, sourceGeneration: auth?.sourceGeneration }).then(refreshAuth)
       .catch(() => {
         if (intent === persistenceIntent.current) setAuthError("Cache update failed");
       });
-  }, [refreshAuth]);
+  }, [auth?.sourceGeneration, refreshAuth]);
 
   const [cacheRefresh, refreshCache] = useState(0);
   const deleteCache = useCallback((key: string) => {

@@ -777,8 +777,7 @@ fn analyze_internal(
     }
     if let Some(store) = store.as_mut() {
         store.prune_files(&cached_paths)?;
-        // save_graph validates the final graph before any replacement.
-        store.save_graph(&graph)?;
+        store.save_graph_unless_cancelled(&graph, || cancelled(options))?;
     } else {
         graph.validate()?;
     }

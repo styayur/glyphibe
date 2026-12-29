@@ -1,13 +1,16 @@
 # Changelog
 
-## Renaissance 2026.12.0 · release preparation
+## [2026.12.0 — Renaissance](https://github.com/styayur/glyphibe/releases/tag/v2026.12.0)
 
 - Reauthorize after each extension worker restart. Forget immediately ends local access. Retry unconfirmed legacy credential and private data cleanup in settings.
 - Publish one completed CLI or desktop graph per successful scan. Preserve the prior graph if enrichment is cancelled or invalid.
 - Keep compact focus hints outside the 2D drawing surface. Restore keyboard focus on exit. Ctrl+K focuses progress while a new graph is loading.
 - Hide private repository details in the storage list. Distinguish read failures from empty storage and clear cache metadata and bodies in one transaction.
 
-[Candidate evidence and limits](docs/development/renaissance.md)
+- Stop sibling downloads on a failed batch. Reject private cache consent from a stale panel and reject a conflicting repository binding even during simultaneous first use.
+- Include original license texts in the unpacked extension. Windows x64 packages remain unsigned.
+
+[Release decision, evidence and limits](docs/development/renaissance.md)
 
 ## [1.4.1 — Assurance II](https://github.com/styayur/glyphibe/releases/tag/v1.4.1) · 2026-12-18
 

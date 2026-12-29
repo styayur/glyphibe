@@ -13,7 +13,8 @@ retrieval remains a separate check.
 | --- | --- | --- |
 | Worker starts, updates or restarts | Anonymous, consent off | Remove legacy data, never submit a saved token. Retry incomplete cleanup. |
 | Verify or switch | Revoke old generation and abort validation and reads | After cleanup, verify the explicit submission. Commit only the current, unexpired attempt. |
-| Enable cache | Closed until authenticated and cleaned | Bind metadata and body to this worker generation. Consent expires with the worker. |
+| Enable cache | Require the generation displayed by the panel, authentication and successful cleanup | Reject delayed consent from a previous account. Bind metadata and body to this worker generation. Consent expires with the worker. |
+| Repository batch fails | Abort sibling downloads on both request and port paths | A failed batch cannot fetch later files with replacement credentials. |
 | Disable cache | Rotate source generation and deny reads and writes | Attempt preference removal and both IndexedDB stores. Retry on failure. |
 | Forget or current 401 | Drop the credential, consent and in-flight work | Remove legacy data and private entries. Retry failed steps. Only GitHub can revoke remote access. |
 | 403, 404, 429 or failed permission check | Deny the requested resource | Preserve status and rate limits. Never serve a private body as fallback. |

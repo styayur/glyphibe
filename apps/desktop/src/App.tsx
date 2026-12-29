@@ -352,8 +352,13 @@ export default function App() {
     setProgress(key ? text("Refreshing index…", "正在刷新索引…") : text("Choose a repository folder…", "选择代码仓库目录…"));
     try {
       const result = key ? await invoke<CodeGraph>("reopen_project", { key }) : await invoke<CodeGraph | null>("open_repository");
-      if (operations.current.current(operation) && result)
+      if (operations.current.current(operation) && result) {
+        // Rust already committed this snapshot. If parsing fails, never
+        // send queries from the previous graph to the new native session.
+        setNativeGraph(false);
+        setRecent([]);
         load(parseGraph(result), true);
+      }
     } catch (e) {
       if (operations.current.current(operation)) setError(String(e));
     } finally {

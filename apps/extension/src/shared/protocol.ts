@@ -138,7 +138,7 @@ export type PanelRequest =
   | { type: "auth/set"; token: string }
   | { type: "auth/clear" }
   | { type: "auth/status" }
-  | { type: "settings/persistentCache"; enabled: boolean }
+  | { type: "settings/persistentCache"; enabled: boolean; sourceGeneration?: string }
   | { type: "cache/list" }
   | { type: "cache/delete"; key: string }
   | { type: "cache/purge" }

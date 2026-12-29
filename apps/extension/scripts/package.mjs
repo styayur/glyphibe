@@ -17,8 +17,12 @@ await mkdir(artifacts, { recursive: true });
 await rm(stage, { recursive: true, force: true });
 await rm(target, { force: true });
 await cp(join(root, "dist"), stage, { recursive: true });
-await copyFile(join(project, "LICENSE"), join(stage, "LICENSE"));
-await copyFile(join(project, "THIRD_PARTY_NOTICES"), join(stage, "THIRD_PARTY_NOTICES"));
+for (const file of ["LICENSE", "THIRD_PARTY_NOTICES", "PLATFORM_NOTICES"]) {
+  await copyFile(join(project, file), join(stage, file));
+}
+for (const folder of ["third-party/licenses", "third-party/toolchain-licenses"]) {
+  await cp(join(project, folder), join(stage, folder), { recursive: true });
+}
 const sevenZip = process.env.SEVEN_ZIP ?? "C:\\Program Files\\7-Zip\\7z.exe";
 execFileSync(sevenZip, ["a", "-tzip", "-mx=9", target, "."], { cwd: stage, stdio: "inherit" });
 await rm(stage, { recursive: true, force: true });

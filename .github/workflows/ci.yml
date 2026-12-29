@@ -149,7 +149,8 @@ jobs:
       - run: cargo fetch --locked
       - name: Install wasi-sdk
         run: |
-          curl -sSL https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz -o "${RUNNER_TEMP}/wasi-sdk.tar.gz"
+          curl -fsSL --retry 3 https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz -o "${RUNNER_TEMP}/wasi-sdk.tar.gz"
+          echo "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4  ${RUNNER_TEMP}/wasi-sdk.tar.gz" | sha256sum --check -
           mkdir -p "${RUNNER_TEMP}/wasi-sdk"
           tar -xzf "${RUNNER_TEMP}/wasi-sdk.tar.gz" -C "${RUNNER_TEMP}/wasi-sdk" --strip-components=1
           echo "WASI_SDK_PATH=${RUNNER_TEMP}/wasi-sdk" >> "$GITHUB_ENV"

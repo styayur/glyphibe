@@ -1,8 +1,22 @@
 # Renaissance 发行验证记录
 
-## 2026.12.0 待审源码
+## 2026.12.0 发行决定与验收矩阵
 
-本版采用 [CalVer](calver.md)，Chrome 数字版本为 `2026.12.0.65535`。可公开安装的版本以 [Latest](https://github.com/styayur/glyphibe/releases/latest) 为准。[PR 81](https://github.com/styayur/glyphibe/pull/81) 的审查需绑定实际基线、提交和差异摘要。跨月时须重新定版、构建和审查。正式标签、主线构建、Draft 和公开复验均按[发行流程](releasing.md)执行。
+本版采用 [CalVer](calver.md)，Chrome 数字版本为 `2026.12.0.65535`。正式资产、主线提交与下载校验记录以 [GitHub Release](https://github.com/styayur/glyphibe/releases/tag/v2026.12.0) 为准。跨月须重新定版、构建和验证。
+
+2026 年 12 月 29 日 UTC，仓库所有者批准本次发行采用方案 B。独立人类 R4 审批豁免，由三个独立 AI 分别复审安全、工程和发行供应链。维护者接受下表列明的剩余风险。该决定仅适用于本次发行，不构成人类审查记录，也不豁免 GitHub 保护规则。完整的最终提交和差异摘要在 [PR 81](https://github.com/styayur/glyphibe/pull/81) 合并前记录。
+
+初审范围为 `5eda4ccb9bdc4d85de1f57d7f50be9da09b8a5e2` 至 `6e22a4aa547ad22c779641d26ab92ba5f7adb877`，共 11 次提交、116 个文件。完整二进制差异的 SHA-256 为 `4c7de162e886e8a213dcc50bc3441c0544ebfee5285458d02de075da814e0daf`。原始证据包 SHA-256 为 `dbb5a82cd909144dad4c222e13d97f01e7d05a70bc1bce5bca9f767ef5030871`，已核对 438 项记录。时长、性能和旧安装数据均归属该送审版本。
+
+| 验收项 | 决定与复验方式 |
+| --- | --- |
+| 凭据与私有缓存 | 授权仅在当前 worker 内存有效。开启缓存须匹配侧栏看到的授权代际，关闭随时允许。批量读取首错中止并发请求。按[受控矩阵](private-repository-validation.md)验证，存储拒绝时仍可能残留磁盘数据。真实凭据和私仓为 `OUT_OF_SCOPE_BY_MAINTAINER`。 |
+| SQLite 与桌面 | 两个连接竞争同一空索引时仅允许同一根目录使用。图谱事务提交前观察到取消即回滚，提交完成后桌面加载已提交结果。更换工程时丢弃旧刷新目标。 |
+| 供应链 | WASI SDK 解压前核对固定摘要，WASM 按锁文件构建。扩展随附第三方许可正文。对比实际测试目录、许可原件、SPDX、构建回执和下载字节。 |
+| 长测 | 桌面 5:02:10.910，完成 74 轮。Chromium 5:02:42.253，切换 8,016 次，恢复 worker 101 次。两端达到维护者要求的连续四小时。原 24 小时任务均在操作间中止并以 1 退出，剩余时长 `WAIVED`。 |
+| 内存 | 面板 JS 堆首尾 13.62 和 48.15 MiB，进程组工作集首尾 977.71 和 757.25 MiB。未确认严重泄漏，保留增长趋势供跟踪。 |
+| 分发 | 本次 Windows x64 文件未签名，可能遇到发布者或 SmartScreen 警告。校验和不能证明发布者身份。Chrome 扩展解压加载。无商店审核或其他平台桌面支持声明。 |
+| 主线与生产 | 依照[发行流程](releasing.md)分别核验主线 CI、安装升级、注释标签、Draft 回读、公开 Latest 和双语站点。最终状态及摘要见发行说明，不能沿用候选构建。 |
 
 在 rc.2 的基础上，私有缓存列表只向设置页提供删除用的键、大小和可见性。读取失败与确认为空分别显示。全部删除使用单个 IndexedDB 事务覆盖两张表，包含孤立正文。重新加载工程时，桌面命令快捷键会定位到进度区，避免对即将替换的符号表执行命令。
 
@@ -20,7 +34,7 @@
 
 当时的源码标识为 `2026.12.0-rc.1`。正式下载仍为 [v1.4.1 Assurance II](https://github.com/styayur/glyphibe/releases/tag/v1.4.1)。[PR 81](https://github.com/styayur/glyphibe/pull/81) 基于 [main 5eda4cc](https://github.com/styayur/glyphibe/commit/5eda4ccb9bdc4d85de1f57d7f50be9da09b8a5e2)，包含 [PR 80](https://github.com/styayur/glyphibe/pull/80) 的原始提交。阅读[升级和回滚指南](calver.md)及[发行门禁](release-gates.md)。
 
-## 复核矩阵
+## rc.1 历史复核矩阵
 
 | 优先级 | 复核结论 | 措施及边界 |
 | --- | --- | --- |
@@ -67,4 +81,4 @@ Windows x64 上使用最近秩百分位。每格按 p50 / p95 / 最大值排列�
 
 [首轮 CI](https://github.com/styayur/glyphibe/actions/runs/52444124350) 暴露类型和旧选择器问题。[第二轮](https://github.com/styayur/glyphibe/actions/runs/52444661704) 仍将旧版本号写死在测试中。[第三轮](https://github.com/styayur/glyphibe/actions/runs/52445432944) 生成中间候选并通过 Windows 作业。中间构建的 14 项扩展不能替代新 16 项构建。[后续 macOS 检查](https://github.com/styayur/glyphibe/actions/runs/52448275706) 在系统临时目录的符号链接处失败。只解析测试夹具的临时根目录后，[macOS 作业](https://github.com/styayur/glyphibe/actions/runs/52449325389) 通过两种 MCP 模式。产品路径拒绝规则保持不变。旧失败、授权不足和未完成的审查不得用后续单项成功覆盖。
 
-Windows x64 当前目标为 NSIS、便携版、CLI。Linux 和 macOS 仅有无界面验证路径，桌面需单独处理系统库、签名、公证和真实设备。ARM64 还需目标依赖、原生工具链、运行时与升级测试。Chrome Web Store 和 Edge Add-ons 需要各自的开发者身份、权限披露、隐私说明和审核。独立[中英文站点](../../website/index.html)未部署，只指向已验证的正式下载。
+Windows x64 当前目标为 NSIS、便携版、CLI。Linux 和 macOS 仅有无界面验证路径，桌面需单独处理系统库、签名、公证和真实设备。ARM64 还需目标依赖、原生工具链、运行时与升级测试。Chrome Web Store 和 Edge Add-ons 需要各自的开发者身份、权限披露、隐私说明和审核。[中英文站点模板](../../website/index.html)保留前版链接。发布时用已核验的正式资产生成站点。

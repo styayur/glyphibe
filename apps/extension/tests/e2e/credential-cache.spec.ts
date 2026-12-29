@@ -21,8 +21,9 @@ test("closing Chromium cancels an opt-in even with the same profile and extensio
         const send = (message: object) => panel.evaluate(m => chrome.runtime.sendMessage(m), message);
         if (first) {
           await worker.evaluate(() => { globalThis.fetch = async () => Response.json({ login: "synthetic" }); });
-          expect((await send({ type: "auth/set", token: crypto.randomUUID() })).ok).toBe(true);
-          expect((await send({ type: "settings/persistentCache", enabled: true })).ok).toBe(true);
+          const auth = await send({ type: "auth/set", token: crypto.randomUUID() });
+          expect(auth.ok).toBe(true);
+          expect((await send({ type: "settings/persistentCache", enabled: true, sourceGeneration: auth.data.status.sourceGeneration })).ok).toBe(true);
           const { status } = (await send({ type: "auth/status" })).data;
           expect(status).toMatchObject({ mode: "token", persistentCache: true });
           generation = status.sourceGeneration;
@@ -97,7 +98,8 @@ test("opting back in cannot persist a private bundle from the previous consent p
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
   const send = (msg: object) => panel.evaluate((m) => chrome.runtime.sendMessage(m), msg);
   const consent = async (enabled: boolean) => {
-    expect(await send({ type: "settings/persistentCache", enabled })).toMatchObject({ ok: true });
+    const { sourceGeneration } = (await send({ type: "auth/status" })).data.status;
+    expect(await send({ type: "settings/persistentCache", enabled, sourceGeneration })).toMatchObject({ ok: true });
   };
   const auth = await send({ type: "auth/set", token: "fixture-account" });
   expect(auth.ok).toBe(true);
@@ -124,7 +126,7 @@ test("Forget remains effective across a Chromium worker restart with a retained 
   const send = (msg: object) => panel.evaluate((m) => chrome.runtime.sendMessage(m), msg);
   const auth = await send({ type: "auth/set", token: "fixture-account" });
   expect(auth.ok).toBe(true);
-  expect((await send({ type: "settings/persistentCache", enabled: true })).ok).toBe(true);
+  expect((await send({ type: "settings/persistentCache", enabled: true, sourceGeneration: auth.data.status.sourceGeneration })).ok).toBe(true);
   const identity = { owner: "sample", repo: "private", revision: "abc", scope: "repository", contentHash: "stub" };
   const bundle = { repository: "sample/private", revision: "abc", private: true, visibleOnly: false,
     sourceGeneration: auth.data.status.sourceGeneration, files: [{ path: "a.py", source: "value = 1" }] };
@@ -166,7 +168,7 @@ test("failed opt-out hides an existing private row and offers a safe retry", asy
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
   const send = (msg: object) => panel.evaluate((m) => chrome.runtime.sendMessage(m), msg);
   const auth = await send({ type: "auth/set", token: "fixture-account" });
-  expect((await send({ type: "settings/persistentCache", enabled: true })).ok).toBe(true);
+  expect((await send({ type: "settings/persistentCache", enabled: true, sourceGeneration: auth.data.status.sourceGeneration })).ok).toBe(true);
   const identity = { owner: "sample", repo: "private", revision: "abc", scope: "repository", contentHash: "stub" };
   const bundle = { repository: "sample/private", revision: "abc", private: true, visibleOnly: false,
     sourceGeneration: auth.data.status.sourceGeneration, files: [{ path: "a.py", source: "value = 1" }] };
@@ -311,7 +313,7 @@ test("a revoked network response and a cache transaction cannot publish after Fo
     };
   });
   const auth = await send({ type: "auth/set", token: crypto.randomUUID() });
-  expect((await send({ type: "settings/persistentCache", enabled: true })).ok).toBe(true);
+  expect((await send({ type: "settings/persistentCache", enabled: true, sourceGeneration: auth.data.status.sourceGeneration })).ok).toBe(true);
   const identity = { owner: "sample", repo: "private", revision: "abc", scope: "file", path: "a.py", contentHash: "stub" };
   const reading = send({ type: "source/fetch", scope: "file", context: { ...identity, ref: "abc", privateView: true, language: "python" } });
   await expect.poll(() => worker.evaluate(() => !!(globalThis as Probe).resumeBody)).toBe(true);
@@ -368,8 +370,9 @@ test("private cache reads require live Contents access for the exact revision", 
     return route.fulfill({ status: result, json: { tree: [] } });
   });
   const send = (message: object) => panel.evaluate(m => chrome.runtime.sendMessage(m), message);
-  expect((await send({ type: "auth/set", token })).ok).toBe(true);
-  expect((await send({ type: "settings/persistentCache", enabled: true })).ok).toBe(true);
+  const auth = await send({ type: "auth/set", token });
+  expect(auth.ok).toBe(true);
+  expect((await send({ type: "settings/persistentCache", enabled: true, sourceGeneration: auth.data.status.sourceGeneration })).ok).toBe(true);
   const identity = { owner: "demo", repo: "fixture", path: "a.py", revision, scope: "file", contentHash: "test" };
   const fetched = await send({ type: "source/fetch", scope: "file", context: { ...identity, commit: revision, language: "python", privateView: true } });
   expect(fetched.ok).toBe(true);

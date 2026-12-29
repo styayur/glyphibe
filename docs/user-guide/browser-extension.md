@@ -31,7 +31,8 @@ unpacked developer-mode extension:
    open the side panel. Chrome 116+ also opens it from the side-panel picker.
 
 Chrome can disable developer-mode extensions at startup. Re-enable or reload the
-extension from `chrome://extensions`; the analysis cache survives reloads.
+extension from `chrome://extensions`. Public cache entries can survive reloads.
+Private caching requires fresh authorization and consent after a restart.
 
 ## Start with a question
 

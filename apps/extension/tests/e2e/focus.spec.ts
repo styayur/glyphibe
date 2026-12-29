@@ -94,7 +94,7 @@ test("private API results stay with the credential generation that fetched them"
     const target = { kind: "file", owner: "sample", repo: "private", commit: revision, path: "a.py", language: "python",
       url: "https://github.com/sample/private/blob/main/a.py", source: null, privateView: true };
     const auth = await send({ type: "auth/set", token: "fixture-account-A" });
-    const enabled = await send({ type: "settings/persistentCache", enabled: true });
+    const enabled = await send({ type: "settings/persistentCache", enabled: true, sourceGeneration: auth.data.status.sourceGeneration });
     const fetched = await send({ type: "source/fetch", scope: "file", context: target });
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("value = 1"));
     const identity = { owner: "sample", repo: "private", revision, scope: "file", path: "a.py",

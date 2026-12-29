@@ -302,9 +302,14 @@ fn load(root: &Path, index: &Path) -> Result<Graph> {
     }
     let store = IndexStore::open(index)?;
     store.bind_repository(root)?;
-    store
+    let graph = store
         .load_graph()?
-        .context("empty index: run glyphibe analyze first")
+        .context("empty index: run glyphibe analyze first")?;
+    let canonical = root.canonicalize()?;
+    if graph.repository != glyphibe_core::stable_id(&["repository", &canonical.to_string_lossy()]) {
+        bail!("indexed graph belongs to another repository");
+    }
+    Ok(graph)
 }
 fn print_json(value: Value) -> Result<()> {
     writeln!(

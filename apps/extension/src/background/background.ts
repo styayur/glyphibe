@@ -452,6 +452,9 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
   }
   return { ...latest, files };
   } finally {
+    // Promise.all rejects on the first error. Retire sibling reads before
+    // removing this batch from the credential revocation set.
+    controller.abort();
     if (activeReads.get(requestId) === controller) activeReads.delete(requestId);
   }
 }
@@ -555,7 +558,10 @@ function connectRepository(port: chrome.runtime.Port): void {
       authority.require(generation);
       if (!controller.signal.aborted && !item.done) port.postMessage({ batch: { ...item.value, sourceGeneration: generation } });
     } catch (error) {
-      if (controller.signal.aborted && !(error instanceof GitHubError)) port.disconnect();
+      const wasAborted = controller.signal.aborted;
+      controller.abort();
+      streams.delete(controller);
+      if (wasAborted && !(error instanceof GitHubError)) port.disconnect();
       else port.postMessage({ error: error instanceof GitHubError ? error.info.message : "Source retrieval failed" });
     } finally {
       pending = false;
@@ -751,6 +757,7 @@ async function handle(request: PanelRequest): Promise<unknown> {
       return { status: authStatus() };
     case "settings/persistentCache": {
       const enabled = request.enabled === true;
+      if (enabled) authority.require(request.sourceGeneration);
       if (!enabled) {
         denyPersistence();
         broadcast({ type: "auth", status: authStatus() });

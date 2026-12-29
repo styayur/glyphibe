@@ -187,9 +187,7 @@ async fn scan_root(
     .await
     .map_err(|e| e.to_string())?
     .map_err(|e| e.to_string())?;
-    if session.cancel.load(Ordering::SeqCst) {
-        return Err("Analysis cancelled.".into());
-    }
+    // A late cancel cannot undo a committed graph. Keep the session in sync.
     let _ = app.emit(
         "scan-progress",
         Progress {
