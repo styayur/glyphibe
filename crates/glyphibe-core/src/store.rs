@@ -307,9 +307,14 @@ pub struct Proposal {
 mod tests {
     use super::*;
 
+    fn tempdir() -> tempfile::TempDir {
+        // macOS can expose its temporary root through a system symlink.
+        tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap()
+    }
+
     #[test]
     fn concurrent_first_binders_cannot_share_an_index_across_roots() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = tempdir();
         let index = dir.path().join("shared.sqlite");
         let roots = ["a", "b"].map(|name| dir.path().join(name));
         for root in &roots {
@@ -339,7 +344,7 @@ mod tests {
 
     #[test]
     fn cancellation_just_before_commit_rolls_back_the_snapshot() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = tempdir();
         let store = IndexStore::open(&dir.path().join("index.sqlite")).unwrap();
         let old = Graph::new("repo", "old");
         let new = Graph::new("repo", "new");
