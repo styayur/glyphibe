@@ -34,7 +34,8 @@ const common = {
 };
 
 const entries = [
-  { ...common, entryPoints: [join(root, "src/panel/sidepanel.tsx")], outfile: join(dist, "sidepanel.js"), format: "esm", jsx: "automatic" },
+  { ...common, entryPoints: [join(root, "src/panel/sidepanel.tsx")], outdir: dist, format: "esm", jsx: "automatic",
+    splitting: true, chunkNames: "chunks/[name]" },
   { ...common, entryPoints: [join(root, "src/background/background.ts")], outfile: join(dist, "background.js"), format: "esm" },
   { ...common, entryPoints: [join(root, "src/content/content.ts")], outfile: join(dist, "content.js"), format: "iife" },
   { ...common, entryPoints: [join(root, "src/worker/kernel.worker.ts")], outfile: join(dist, "kernel.worker.js"), format: "esm" },

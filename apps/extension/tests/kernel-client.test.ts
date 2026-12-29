@@ -32,3 +32,34 @@ it("terminates a busy graph query at its wall-time budget and drops the abandone
   expect(await next).toEqual(3);
   graph.cancel();
 });
+
+it("keeps a published index searchable on a network deadline and drops it during replacement", async () => {
+  vi.stubGlobal("chrome", { runtime: { getURL: () => "worker.js" } });
+  vi.stubGlobal("Worker", FakeWorker);
+  const graph = new KernelClient();
+  const answer = async (method: string) => {
+    const response = graph.call(method);
+    await Promise.resolve();
+    await Promise.resolve();
+    const worker = FakeWorker.instances[0];
+    worker.onmessage!({ data: { id: worker.calls.at(-1)!.id, ok: true, data: method, ms: 1 } });
+    return response;
+  };
+  await answer("graph");
+  await answer("session/add");
+  expect(graph.stopAtDeadline()).toBe(true);
+  expect(await answer("search")).toBe("search");
+  expect(FakeWorker.instances).toHaveLength(1);
+  await answer("session/new");
+  expect(graph.stopAtDeadline()).toBe(false);
+  expect(FakeWorker.instances[0].terminate).toHaveBeenCalledTimes(1);
+  await answerOnReplacement();
+
+  async function answerOnReplacement() {
+    const busy = graph.call("session/checkpoint");
+    await Promise.resolve();
+    expect(graph.stopAtDeadline()).toBe(false);
+    await expect(busy).rejects.toThrow("time budget");
+    expect(FakeWorker.instances[1].terminate).toHaveBeenCalledTimes(1);
+  }
+});

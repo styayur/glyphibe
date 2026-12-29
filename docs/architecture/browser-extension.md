@@ -94,7 +94,7 @@ IndexedDB database `glyphibe` uses layout 3. Store `entries` holds only metadata
 
 The key binds owner, repository, revision, scope, path, content digest, optional policy and private account fingerprint. Repository entries require an immutable revision. Sign-in on a page is insufficient to persist a private bundle. The extension requires separately validated API access, current source generation and explicit consent. Forget, account changes, revoked consent and startup with persistence off trigger private cleanup. See the [recovery limits](../../SECURITY.md) for storage loss and interrupted commits.
 
-Concurrent metadata reads share a request within one authority generation. Aborting one subscriber detaches it. The last subscriber aborts the request. A rate-limit response with Retry-After or a reset time gates later requests until the indicated time. The UI requests the advanced graph only when needed.
+Concurrent metadata reads share a request within one authority generation. Aborting one subscriber detaches it. The last subscriber aborts the request. A rate-limit response with Retry-After or a reset time gates later requests until the indicated time. The UI requests the advanced graph renderer only when needed. On a network deadline an idle worker keeps its published graph. If WASM is busy it is terminated. The next query can rebuild just the most recent published checkpoint from its existing inputs under a new query timeout. It does not fetch the interrupted batch. Cancelling or invalidating the worker drops the deferred replay. An incomplete graph always displays its coverage.
 
 ## Security checks
 

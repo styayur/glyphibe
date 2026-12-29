@@ -153,6 +153,11 @@ def verify_extension(directory, version, source_root, dist):
         "content.js", "kernel.wasm", "kernel.worker.js", "LICENSE", "THIRD_PARTY_NOTICES",
         *(f"icons/icon{size}.png" for size in (16, 32, 48, 128)),
     }
+    if int(version.split(".")[0]) >= 2000:
+        expected.update({"chunks/GraphView.js", "chunks/chunk.js"})
+        built = {path.relative_to(dist).as_posix() for path in dist.rglob("*") if path.is_file()}
+        if built != expected - {"LICENSE", "THIRD_PARTY_NOTICES"}:
+            raise ValueError("unexpected or missing file in the tested browser build")
     if set(received) != expected:
         raise ValueError("extension member set differs from the reviewed package layout")
     with zipfile.ZipFile(archive_path) as archive:

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { icons, closeCommands, showCommands, trackSystemTheme, type Command } from "../../design/commands";
 import { version } from "../package.json";
-import { preferences, remember, searchCommands, symbolIndex } from "./workspace";
+import { graphTerm, preferences, remember, searchCommands, symbolIndex } from "./workspace";
 import PanelSize from "./PanelSize";
 import type { ReactNode } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -263,6 +263,7 @@ export default function App() {
     (en: string, zh: string) => (view.locale === "zh" ? zh : en),
     [view.locale],
   );
+  const term = (key: string) => graphTerm(key, view.locale);
   const update = useCallback(
     <K extends keyof ViewState>(key: K, value: ViewState[K]) =>
       setView((s) => ({ ...s, [key]: value })),
@@ -977,7 +978,7 @@ export default function App() {
                       }
                     >
                       <span>{n.label}</span>
-                      <small>{n.kind}</small>
+                      <small>{term(n.kind)}</small>
                     </button>
                   ))}
                 </div>
@@ -1054,7 +1055,7 @@ export default function App() {
             {view.mode === "Galaxy" &&
               ` · ${text("3D rendering cap", "三维绘制上限")}: ${effectiveView.galaxyCap}${view.graphicsPolicy === "auto" && graphicsReason ? ` (${graphicsReason})` : ""}`}
             {graph.diagnostics.length > 0 &&
-              ` · ${graph.diagnostics.length} diagnostics`}
+              ` · ${graph.diagnostics.length} ${text("diagnostics", "条诊断")}`}
           </div>
           {projection.nodes.length === 0 && (
             <p className="canvas-empty">
@@ -1068,7 +1069,7 @@ export default function App() {
             <Island className="detail" title={text("Node details", "节点详情")}>
               <div className="panel-heading">
                 <span className={`evidence ${node.evidence.kind}`}>
-                  {node.evidence.kind}
+                  {term(node.evidence.kind)}
                 </span>
                 <button
                   aria-label="Close details"
@@ -1079,7 +1080,7 @@ export default function App() {
               </div>
               <h2>{node.label}</h2>
               <p className="muted">
-                L{node.level} / {node.kind} / {node.change}
+                L{node.level} / {term(node.kind)} / {term(node.change)}
               </p>
               <div className="tabs" role="tablist">
                 {(["Evidence", "Source", "Learn", "Knowledge"] as const).map(
@@ -1177,7 +1178,7 @@ export default function App() {
                             .slice(0, 50)
                             .map((b) => (
                               <p key={`${b.edge_id}:${b.step}`}>
-                                {graph.nodes[b.source]?.label} {b.relation}{" "}
+                                {graph.nodes[b.source]?.label} {term(b.relation)}{" "}
                                 {graph.nodes[b.target]?.label}
                                 <small>
                                   {" "}
@@ -1281,17 +1282,17 @@ export default function App() {
                         onClick={() => select(n.id)}
                         title={
                           edge.source === node.id
-                            ? `${node.label} ${edge.relation} ${n.label}`
-                            : `${n.label} ${edge.relation} ${node.label}`
+                            ? `${node.label} ${term(edge.relation)} ${n.label}`
+                            : `${n.label} ${term(edge.relation)} ${node.label}`
                         }
                       >
                         <span>
                           {edge.source === node.id ? "→ " : "← "}
-                          {edge.relation}
+                          {term(edge.relation)}
                           {edge.stale ? " (stale)" : ""}
                         </span>
                         <strong>{n.label}</strong>
-                        <small>{edge.evidence.kind}</small>
+                        <small>{term(edge.evidence.kind)}</small>
                       </button>
                     ))}
                   </div>
@@ -1318,7 +1319,7 @@ export default function App() {
                         {relationships.filter(({node: target}) => !!target.source).map(({edge, node: target}) =>
                           <button key={edge.id} onClick={() => select(target.id)}>
                             <strong>{edge.source === node.id ? "→ " : "← "}{target.label}</strong>
-                            <small>{edge.relation} · {target.source?.path}:{target.source?.start_line}</small>
+                            <small>{term(edge.relation)} · {target.source?.path}:{target.source?.start_line}</small>
                           </button>)}
                       </div>
                     </>

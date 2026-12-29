@@ -5,7 +5,10 @@
 
 import { panelRange, type RangeAnalysis } from "../shared/learning";
 
+import type { GraphCheckpoint } from "../panel/kernel-client";
+
 interface KernelRequest {
+  replay?: GraphCheckpoint;
   id: number;
   method: string;
   payload: unknown;
@@ -89,6 +92,17 @@ self.onmessage = async (event: MessageEvent<KernelRequest>) => {
     });
   try {
     await load();
+    // A new, independently bounded query may need the preceding completed checkpoint.
+    // Never refetch sources, append the interrupted batch or continue an abandoned job.
+    const replay = event.data.replay;
+    if (replay) {
+      call("session/new", { repository: replay.repository, revision: replay.revision });
+      for (let offset = 0; offset < replay.files.length; offset += 32) {
+        call("session/add", { files: replay.files.slice(offset, offset + 32) });
+      }
+      call(replay.learning ? "session/finish" : "session/checkpoint",
+        { ...replay.limits, learning: replay.learning });
+    }
     const data = call(method, payload);
     respond({ ok: true, data: method === "learning/range" ? panelRange(data as RangeAnalysis) : data });
   } catch (error) {

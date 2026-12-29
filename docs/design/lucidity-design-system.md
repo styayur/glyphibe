@@ -1,4 +1,14 @@
-# Lucidity side panel
+# Glyphibe reading surfaces
+
+## Renaissance
+
+Use [shared tokens](../../apps/design/tokens.css) for text, surfaces, relation and evidence colors, typography, focus and motion. Light is the first-run default. A system preference follows changes while the app is open. Localized labels and code paths must wrap or expose their full value. Keep semantic disclosure controls, replace their markers with chevrons, and honor reduced motion.
+
+The [shared command dialog](../../apps/design/commands.ts) uses a native modal, a labelled combobox and a listbox. Ctrl+K or ⌘K opens it. Arrow keys change the active option. Enter runs the selection and Escape dismisses the modal. Insert project, filename and symbol labels as text. Close the dialog if a project or account changes.
+
+Keep source and its evidence together. The side panel opens the graph renderer only on explicit request. On desktop, adjustable rails leave the central canvas for the current question. Use the command menu to return to a symbol or change density. The ⓘ control groups language, theme, version and diagnostics. Verify native surfaces separately from document tests.
+
+## Lucidity side panel
 
 A reader who selects a name should see its meaning and the role it plays in this code without opening another control. The GitHub file is the source of truth. A small excerpt is available when the reader wants to check the evidence without losing their place.
 

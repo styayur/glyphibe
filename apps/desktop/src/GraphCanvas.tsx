@@ -590,8 +590,8 @@ export default function GraphCanvas({
             ? "结构集群布局 · 最近的已记录成员关系 · 未分配节点保持未分配"
             : "Structural community layout · nearest recorded memberships · unassigned stays unassigned"
           : state.mode === "Galaxy"
-            ? "Drag to rotate · Scroll to zoom"
-            : "Drag to pan · Scroll to zoom · Select a node"}
+            ? state.locale === "zh" ? "拖动旋转 · 滚轮缩放" : "Drag to rotate · Scroll to zoom"
+            : state.locale === "zh" ? "拖动平移 · 滚轮缩放 · 选择节点" : "Drag to pan · Scroll to zoom · Select a node"}
       </div>
     </div>
   );

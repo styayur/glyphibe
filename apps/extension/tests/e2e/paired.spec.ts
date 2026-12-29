@@ -21,7 +21,10 @@ async function launch(directory: string) {
     args: ["--disable-extensions-except=" + directory, "--load-extension=" + directory, "--enable-precise-memory-info"],
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
-  const version = await worker.evaluate(() => chrome.runtime.getManifest().version);
+  const version = await worker.evaluate(() => {
+    const manifest = chrome.runtime.getManifest();
+    return manifest.version_name ?? manifest.version;
+  });
   const panelUrl = "chrome-extension://" + new URL(worker.url()).host + "/sidepanel.html";
   const wasm = await readFile(join(directory, "kernel.wasm"));
   const wasmSHA256 = createHash("sha256").update(wasm).digest("hex");
@@ -196,8 +199,9 @@ async function sample(app: Awaited<ReturnType<typeof launch>>, python: string, t
 
 test("interleaves matched Focus and Lucidity reading tasks", async ({}, info) => {
   const { GLYPHIBE_FOCUS, GLYPHIBE_LUCIDITY, GLYPHIBE_CALLIGRA } = process.env;
+  const renaissance = process.env.GLYPHIBE_RENAISSANCE;
   const assurance = process.env.GLYPHIBE_ASSURANCE;
-  const spectrum = assurance ?? process.env.GLYPHIBE_SPECTRUM;
+  const spectrum = renaissance ?? assurance ?? process.env.GLYPHIBE_SPECTRUM;
   test.skip((!GLYPHIBE_FOCUS && !spectrum) || !GLYPHIBE_LUCIDITY || !GLYPHIBE_CALLIGRA, "Requires both archives and the pinned Calligra file");
   test.setTimeout(900_000);
   const python = await readFile("../../tests/fixtures/python/main.py", "utf8");
@@ -213,13 +217,17 @@ test("interleaves matched Focus and Lucidity reading tasks", async ({}, info) =>
     for (let i = 0; i < 30; i++) {
       const results: Record<string, unknown> = {};
       for (const app of ((i + Number(lucidityFirst)) % 2 ? [lucidity, focus] : [focus, lucidity])) {
-        results[!assurance && spectrum && app === focus ? "spectrum" : app.version] = await sample(app, python, toml);
+        results[!renaissance && !assurance && spectrum && app === focus ? "spectrum" : app.version] = await sample(app, python, toml);
       }
       console.log(i + 1, JSON.stringify(results));
       pairs.push(results);
       await writeFile(info.outputPath("pairs.json"), JSON.stringify({ pythonUrl, tomlUrl, meta, lucidityFirst, pairs }, null, 2) + "\n");
     }
-    if (assurance) {
+    if (renaissance) {
+      const product = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8"));
+      expect([focus.version, lucidity.version]).toEqual([product.version, "1.4.1"]);
+      expect(focus.wasmSHA256).not.toBe(lucidity.wasmSHA256);
+    } else if (assurance) {
       expect([focus.version, lucidity.version]).toEqual(["1.4.1", "1.4.0"]);
       expect(focus.wasmSHA256).not.toBe(lucidity.wasmSHA256);
     } else if (spectrum) {

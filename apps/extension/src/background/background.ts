@@ -59,28 +59,37 @@ function sessionArea(): chrome.storage.StorageArea {
   return chrome.storage.session;
 }
 
-async function setPersistence(enabled: boolean) {
+let consentRevocation = 0;
+function denyPersistence() {
+  authority.rotate();
+  state.settings.persistentCache = false;
+  state.retryDisable = true;
+  broadcast({ type: "auth", status: authStatus() });
+}
+
+async function setPersistence(enabled: boolean, revocation = consentRevocation) {
   if (enabled) {
     if (!state.settings.persistentCache) await purgePrivateCache();
+    if (revocation !== consentRevocation) throw new Error("Consent superseded");
     await chrome.storage.local.set({ settings: { persistentCache: true }, consentPending: true });
     // Only explicit consent after cleanup can lift a failed opt-out.
     try {
+      if (revocation !== consentRevocation) throw new Error("Consent superseded");
       await sessionArea().set({ cacheBlocked: false });
+      if (revocation !== consentRevocation) throw new Error("Consent superseded");
       await chrome.storage.local.set({ consentPending: false });
     } catch (error) {
       // A previous opt-out may have saved only the local preference.
       // Undo the partial grant before a new worker can restore it.
-      await setPersistence(false);
+      if (revocation === consentRevocation) await setPersistence(false);
       throw error;
     }
+    if (revocation !== consentRevocation) throw new Error("Consent superseded");
     state.settings.persistentCache = true;
     state.retryDisable = false;
     broadcast({ type: "auth", status: authStatus() });
   } else {
-    authority.rotate();
-    state.settings.persistentCache = false;
-    broadcast({ type: "auth", status: authStatus() });
-    state.retryDisable = true;
+    if (!state.retryDisable || state.settings.persistentCache) denyPersistence();
     try {
       // Independent of local preference writes. Still try both primary
       // operations if the fallback store is unavailable.
@@ -754,8 +763,16 @@ async function handle(request: PanelRequest): Promise<unknown> {
       return { status: authStatus() };
     case "auth/status":
       return { status: authStatus() };
-    case "settings/persistentCache":
-      return changeCredential(() => setPersistence(request.enabled === true));
+    case "settings/persistentCache": {
+      const enabled = request.enabled === true;
+      if (!enabled) {
+        // Deny reads and invalidate pending grants before waiting behind a storage write.
+        consentRevocation++;
+        denyPersistence();
+      }
+      const revocation = consentRevocation;
+      return changeCredential(() => setPersistence(enabled, revocation));
+    }
     case "cache/list":
       return { entries: await cacheList() };
     case "cache/delete":

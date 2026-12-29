@@ -48,7 +48,18 @@ foreach($kind in @('portable','cli')){
   Copy-Item -LiteralPath (Join-Path $project 'LICENSE'),(Join-Path $project 'THIRD_PARTY_NOTICES'),(Join-Path $project 'PLATFORM_NOTICES') -Destination $legal
   Copy-Item -LiteralPath (Join-Path $project 'third-party\licenses') -Destination (Join-Path $legal 'third-party') -Recurse
   Copy-Item -LiteralPath (Join-Path $project 'third-party\toolchain-licenses') -Destination (Join-Path $legal 'third-party') -Recurse
-  "Glyphibe $Version`nSource: https://github.com/styayur/glyphibe/tree/v$Version`nUnsigned Windows x64 build. Desktop requires WebView2; CLI requires Microsoft Visual C++ v14 x64 Runtime. See licenses/THIRD_PARTY_NOTICES and the release notes for verification and limits.`nCLI: glyphibe --help`nMCP: glyphibe --repo PATH mcp serve" | Set-Content -LiteralPath (Join-Path $stage 'README.txt') -Encoding utf8
+  $instructions = @(
+    "Glyphibe $Version"
+    "https://github.com/styayur/glyphibe/tree/$sourceCommit"
+    "Unsigned Windows x64 build. Verify SHA256SUMS before use."
+    "Keep the extracted folder together. See licenses/THIRD_PARTY_NOTICES."
+    "CLI requires Microsoft Visual C++ v14 x64 Runtime."
+    ".\glyphibe.exe --help"
+    ".\glyphibe.exe --repo PATH mcp serve"
+  )
+  if ($kind -eq 'portable') { $instructions += "Open glyphibe-desktop.exe with Microsoft WebView2 installed." }
+  if ($Version.Contains('-')) { $instructions += "Prerelease for testing. Back up indexes before use." }
+  $instructions | Set-Content -LiteralPath (Join-Path $stage 'README.txt') -Encoding utf8
   Compress-Archive -Path (Join-Path $stage '*') -DestinationPath (Join-Path $output "Glyphibe-${Version}-windows-x64-${kind}.zip")
 }
 Compress-Archive -LiteralPath (Join-Path $output 'stage-cli\licenses') -DestinationPath (Join-Path $output "Glyphibe-${Version}-licenses.zip")

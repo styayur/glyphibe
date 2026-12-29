@@ -1,0 +1,534 @@
+{
+  "lines": 20000,
+  "samples": [
+    {
+      "requests": 1,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 1
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19660800,
+      "resident": {
+        "sampledWorkingSet": 910770176,
+        "largestProcessPeakWorkingSet": 226267136,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 33,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 33
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19660800,
+      "resident": {
+        "sampledWorkingSet": 991428608,
+        "largestProcessPeakWorkingSet": 226267136,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 65,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 973807616,
+        "largestProcessPeakWorkingSet": 233795584,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 97,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 984014848,
+        "largestProcessPeakWorkingSet": 239329280,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 129,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 989540352,
+        "largestProcessPeakWorkingSet": 244645888,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 161,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 991350784,
+        "largestProcessPeakWorkingSet": 249917440,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 193,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 978735104,
+        "largestProcessPeakWorkingSet": 255610880,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 225,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 986787840,
+        "largestProcessPeakWorkingSet": 255610880,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 257,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 991903744,
+        "largestProcessPeakWorkingSet": 255610880,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 289,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1011036160,
+        "largestProcessPeakWorkingSet": 267993088,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 321,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1008721920,
+        "largestProcessPeakWorkingSet": 271695872,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 353,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1011961856,
+        "largestProcessPeakWorkingSet": 275963904,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 385,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 993361920,
+        "largestProcessPeakWorkingSet": 276414464,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 417,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1005465600,
+        "largestProcessPeakWorkingSet": 276414464,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 449,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1018748928,
+        "largestProcessPeakWorkingSet": 276414464,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 481,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 998686720,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 513,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1003593728,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 545,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1009799168,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 577,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1007022080,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 609,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1005236224,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 641,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1003057152,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 673,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 995119104,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 705,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1003155456,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 737,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 999514112,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 769,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1002819584,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 801,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1006383104,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 833,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1011978240,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 865,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1002999808,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 897,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1007124480,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 929,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1012670464,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 961,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1006952448,
+        "largestProcessPeakWorkingSet": 277639168,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 993,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 998555648,
+        "largestProcessPeakWorkingSet": 279379968,
+        "observedProcesses": 9
+      }
+    },
+    {
+      "requests": 1025,
+      "cache": {
+        "learningFiles": 1,
+        "preparedSources": 1,
+        "ranges": 64
+      },
+      "live": 1,
+      "peakWorkers": 1,
+      "sampledPeakBytes": 19922944,
+      "resident": {
+        "sampledWorkingSet": 1000845312,
+        "largestProcessPeakWorkingSet": 279379968,
+        "observedProcesses": 9
+      }
+    }
+  ],
+  "afterGraphCancellationWorkers": 1
+}

@@ -111,6 +111,7 @@ jobs:
           cargo run --locked -p glyphibe-cli -- --repo tests/fixtures --index "${RUNNER_TEMP}/fixture.sqlite" export --output "${RUNNER_TEMP}/fixture-graph.json"
       - run: npx playwright install --with-deps chromium
         working-directory: apps/desktop
+      - run: node scripts/check-site.mjs
       - run: npm run test:e2e
         working-directory: apps/desktop
         env:

@@ -175,6 +175,8 @@ test("repository-wide analysis runs, cancels and resumes", async ({ context, ext
   // Wait for that job, then query the index beyond the bounded graph preview.
   await expect(panel.locator(".status")).toContainText("Repository");
   await expect(cancel).toBeHidden({ timeout: 65_000 });
+  // This fixture uses only a public repository. Keep coverage and the reason for a partial answer.
+  console.log("Public repository progress", await panel.locator(".status, .error-panel").allTextContents());
   await expect(panel.locator(".error-panel")).toHaveCount(0);
   await expect(panel.locator(".object-head h2")).toBeVisible();
   await explore(panel, "structure");

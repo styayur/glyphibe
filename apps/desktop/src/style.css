@@ -699,7 +699,11 @@ pre {
   .controls:not(.island-collapsed) { width: min(680px, var(--free) - 32px); }
   .status { left: calc(var(--l, 0px) + 12px); bottom: 8px; background: transparent; box-shadow: none; border: 0; padding: 0; max-width: calc(var(--free) - 24px); }
   .controls { bottom: 38px; }
-  .graph-caption { bottom: 166px; }
+  .graph-caption {
+    bottom: 154px; max-width: calc(var(--free) - 32px);
+    white-space: normal; text-align: center; background: var(--bg); padding-inline: 5px;
+  }
+  .compact .graph-caption { bottom: 140px; }
   .modes button { padding-inline: 11px; }
   .modes .panel-heading button { padding-inline: 4px; }
   .control-grid { gap: 14px; }

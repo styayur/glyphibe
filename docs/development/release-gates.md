@@ -1,5 +1,9 @@
 # Release gates
 
+## Renaissance
+
+[PR 81](https://github.com/styayur/glyphibe/pull/81) is an R4 source preview. Keep v1.4.1 as the approved download. The [candidate record](renaissance.md) distinguishes local and hosted tests. A fresh head needs independent review. Recovery when all storage mutations fail needs a maintainer decision. The [upgrade guide](calver.md) and [release procedure](releasing.md) apply before publishing.
+
 ## v1.4.1 Assurance II
 
 [Published on 18 December 2026](https://github.com/styayur/glyphibe/releases/tag/v1.4.1) at `f927e2a`. The [acceptance record](v1.4.1-acceptance.md) covers post-merge authorization, installation, distribution checks and the original hold.

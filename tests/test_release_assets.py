@@ -218,6 +218,36 @@ class ReleaseBoundaryTests(unittest.TestCase):
                 archive.writestr("licenses/LICENSE", "original terms")
             self.assertEqual(set(verifier.archive_hashes(path)), {"licenses/LICENSE"})
 
+    def test_calver_extension_binds_lazy_chunks_to_exercised_files(self):
+        version = "2026.12.0-rc.1"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "apps/extension"
+            dist = source / "dist"
+            dist.mkdir(parents=True)
+            manifest = json.dumps(dict(manifest_version=3, version_name=version, version="2026.12.0.20001")).encode()
+            (source / "manifest.json").write_bytes(manifest)
+            members = {name: b"fixture" for name in (
+                "LICENSE", "THIRD_PARTY_NOTICES", "sidepanel.css", "sidepanel.html",
+                "sidepanel.js", "background.js", "content.js", "kernel.worker.js",
+                "chunks/GraphView.js", "chunks/chunk.js", "icons/icon16.png", "icons/icon32.png",
+                "icons/icon48.png", "icons/icon128.png",
+            )}
+            members.update({"manifest.json": manifest, "kernel.wasm": bytes.fromhex("0061736d01000000")})
+            with zipfile.ZipFile(root / f"Glyphibe-{version}-chrome-extension.zip", "w") as archive:
+                for name, value in members.items():
+                    path = (root if name in {"LICENSE", "THIRD_PARTY_NOTICES"} else dist) / name
+                    path.parent.mkdir(exist_ok=True)
+                    path.write_bytes(value)
+                    archive.writestr(name, value)
+            self.assertEqual(verifier.verify_extension(root, version, root, dist)["members"], 16)
+            (dist / "chunks/GraphView.js").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "build differs"):
+                verifier.verify_extension(root, version, root, dist)
+            (dist / "extra.js").write_bytes(b"unexpected")
+            with self.assertRaisesRegex(ValueError, "unexpected or missing"):
+                verifier.verify_extension(root, version, root, dist)
+
     def test_cli_execution_requires_a_separately_trusted_hash(self):
         with tempfile.TemporaryDirectory() as directory:
             binary = Path(directory) / "never-execute.exe"

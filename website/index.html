@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Glyphibe · Read code with evidence</title>
+  <link rel="alternate" hreflang="zh-CN" href="zh.html">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header>
+  <strong>Glyphibe</strong>
+  <nav aria-label="Navigation"><a href="#downloads">Downloads</a><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/docs/user-guide/installation.md">Guide</a><a href="zh.html" lang="zh-CN">中文</a></nav>
+</header>
+<main>
+  <section class="example">
+    <div>
+      <h1>Who calls this function?</h1>
+      <p>Pick a name on GitHub or open a local folder. Follow a call to its definition, read the source, and check how far the analysis reached.</p>
+      <a class="primary" href="#downloads">Get Glyphibe ↓</a>
+    </div>
+    <figure>
+      <figcaption><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L4-L24">main.py</a> · Python</figcaption>
+      <a class="line" href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L22"><span>22</span><code>def pipeline(value):</code></a>
+      <a class="line" href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L23"><span>23</span><code>  base = <b>calculate</b>(value)</code></a>
+      <p class="evidence">↳ Defined on line 4</p>
+      <a class="line" href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L4"><span>4</span><code>def <b>calculate</b>(value: int) -&gt; int:</code></a>
+      <a class="line" href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L5"><span>5</span><code>  if value &gt; 0:</code></a>
+      <a class="line" href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L6"><span>6</span><code>    return double(value)</code></a>
+    </figure>
+  </section>
+  <section id="downloads">
+    <h2>Downloads <a href="https://github.com/styayur/glyphibe/releases/tag/v1.4.1">1.4.1 · Assurance II</a></h2>
+    <a class="asset" href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/Glyphibe-1.4.1-chrome-extension.zip"><strong>Chrome side panel</strong><span>Chrome 116+ · Load unpacked</span><small>ZIP ↓</small></a>
+    <a class="asset" href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/Glyphibe_1.4.1_x64-setup.exe"><strong>Desktop installer</strong><span>Windows x64 · WebView2</span><small>EXE ↓</small></a>
+    <a class="asset" href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/Glyphibe-1.4.1-windows-x64-portable.zip"><strong>Portable desktop</strong><span>Windows x64 · WebView2</span><small>ZIP ↓</small></a>
+    <a class="asset" href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/Glyphibe-1.4.1-windows-x64-cli.zip"><strong>CLI + MCP</strong><span>Windows x64 · Terminal</span><small>ZIP ↓</small></a>
+    <p>Windows builds are unsigned. Check the SHA-256 digest before opening. The extension requires developer mode.</p>
+    <p class="links"><a href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/SHA256SUMS">SHA256SUMS</a><a href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/dependencies.spdx.json">SBOM</a><a href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/build-provenance.json">Provenance</a><a href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/Glyphibe-1.4.1-licenses.zip">Licenses</a></p>
+  </section>
+  <section>
+    <h2>Where does the code go?</h2>
+    <p>Desktop analysis runs locally. The extension can fetch source from GitHub and analyzes it in the browser. Private persistence is off by default. Local MCP clients can query a selected project through stdio.</p>
+    <p class="links"><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/docs/user-guide/browser-extension.md">Side panel</a><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/docs/user-guide/desktop.md">Desktop</a><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/docs/user-guide/cli-and-mcp.md">CLI + MCP</a></p>
+  </section>
+</main>
+<footer><a href="https://github.com/styayur/glyphibe">GitHub</a><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/SECURITY.md">Security</a><a href="https://github.com/styayur/glyphibe/releases/tag/v1.4.1">Release notes</a></footer>
+</body>
+</html>

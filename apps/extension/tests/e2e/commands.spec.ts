@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { expect, test } from "./fixtures";
+import { expect, explore, test } from "./fixtures";
 
 test("commands search the current file on demand and return to reading", async ({ context, extensionId }) => {
   const page = await context.newPage();
@@ -21,4 +21,17 @@ test("commands search the current file on demand and return to reading", async (
   await expect(panel.locator(".search")).toHaveValue("calculate");
   await panel.keyboard.press("Escape");
   await expect(panel.locator(".lead")).toBeVisible();
+  // Extension resources are omitted from Resource Timing in Chromium.
+  // Debugger.enable enumerates the scripts already parsed and reports future parses.
+  const cdp = await context.newCDPSession(panel);
+  const parsed: string[] = [];
+  cdp.on("Debugger.scriptParsed", ({ url }) => parsed.push(url));
+  await cdp.send("Debugger.enable");
+  const count = (name: string) => parsed.filter(url => url.endsWith("/" + name)).length;
+  expect(count("sidepanel.js")).toBe(1);
+  expect(count("chunks/GraphView.js")).toBe(0);
+  await explore(panel, "graph");
+  await expect(panel.locator(".graph-view canvas").first()).toBeVisible();
+  expect(count("chunks/GraphView.js")).toBe(1);
+  await cdp.detach();
 });

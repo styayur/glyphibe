@@ -42,3 +42,16 @@ export function searchCommands(actions: Command[], index: ReturnType<typeof symb
   }
   return [...exact, ...results, ...others];
 }
+
+const vocabulary = new Map(Object.entries({
+  domain: "领域", cluster: "集群", component: "组件", file: "文件", class: "类", function: "函数",
+  block: "代码块", statement: "语句", expression: "表达式", concept: "概念", explanation: "解释",
+  observed: "已观察", inferred: "推断", proposed: "提议", verified: "已验证",
+  unchanged: "未变更", added: "新增", modified: "修改", removed: "删除", ambiguous: "有歧义",
+  calls: "调用", imports: "导入", references: "引用", depends_on: "依赖", implements: "实现",
+  contains: "包含", maps_to: "映射到", has_concept: "关联概念", verified_by: "验证来源",
+}));
+
+export function graphTerm(key: string, locale: ViewState["locale"]) {
+  return locale === "zh" ? vocabulary.get(key) ?? key : key;
+}

@@ -140,7 +140,9 @@ it("queues revocation behind a pending opt-in without exposing uncommitted conse
   expect((await send({ type: "auth/status" })).data.status.persistentCache).toBe(false);
   const disabling = toggle(false);
   finish.release();
-  await Promise.all([enabling, disabling]);
+  const [superseded, revoked] = await Promise.all([enabling, disabling]);
+  expect(superseded.ok).toBe(false);
+  expect(revoked.ok).toBe(true);
   expect((await send({ type: "auth/status" })).data.status.persistentCache).toBe(false);
   expect(scan).toHaveBeenCalledTimes(3); // disable, pre-enable cleanup, disable
 });

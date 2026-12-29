@@ -58,9 +58,14 @@ function open(): Promise<IDBDatabase> {
         item.continue();
       };
     };
-    request.onblocked = () => reject(new Error("Close older Glyphibe panels and retry the cache upgrade"));
+    let blocked = false;
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error("Close older Glyphibe panels and retry the cache upgrade"));
+    };
     request.onsuccess = () => {
       const db = request.result;
+      if (blocked) return db.close();
       db.onversionchange = () => db.close();
       resolve(db);
     };

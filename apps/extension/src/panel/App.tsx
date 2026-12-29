@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ReaderHeader } from "./ReaderHeader";
 import { useSymbolSearch } from "./useSymbolSearch";
 import { closeCommands, trackSystemTheme } from "../../../design/commands";
@@ -11,7 +11,7 @@ import type {
   GitHubContext,
   SourceBundle,
 } from "../shared/protocol";
-import { buildGraph, type Scope } from "./graph-analysis";
+import { buildGraph, graphBudget as limits, type Scope } from "./graph-analysis";
 import { declarationContext, importCandidates } from "./import-source";
 import { loadSource, openLearning } from "./learning-source";
 import type { ConceptRecord, GraphNode, Impact, IndexedGraph, Projection, SourceSpan } from "../shared/graph";
@@ -31,7 +31,7 @@ import type {
 } from "../shared/learning";
 import type { Language } from "../shared/i18n";
 import { detectLanguage, messages } from "../shared/i18n";
-import { KernelClient } from "./kernel-client";
+import { KernelClient, type GraphCheckpoint } from "./kernel-client";
 import { RequestError, connectPanel, request } from "./api";
 import { Empty, Section, Spinner } from "./bits";
 import { LearningView } from "./LearningView";
@@ -43,7 +43,7 @@ import { LearnView } from "./LearnView";
 import { Settings } from "./Settings";
 
 // Keep graphology and the WebGL renderer uninitialized until the user opens the graph.
-const GraphView = lazy(() => import("./GraphView").then(({ GraphView }) => ({ default: GraphView })));
+type GraphComponent = typeof import("./GraphView").GraphView;
 
 interface AnalysisState {
   status: "idle" | "loading" | "ready" | "error";
@@ -116,6 +116,10 @@ export function App() {
   const [learning, setLearning] = useState<LearningState>(emptyLearning);
   const [depth, setDepth] = useState(1);
   const [showGraph, setShowGraph] = useState(false);
+  const [showPartial, setShowPartial] = useState(false);
+  const [traceOpen, setTraceOpen] = useState(false);
+  const [GraphView, setGraphView] = useState<GraphComponent | null>(null);
+  const [viewFailed, setViewFailed] = useState(false);
   const [graphMode, setGraphMode] = useState<Projection>("frontier");
   const [impact, setImpact] = useState<Impact | null>(null);
   const [direction, setDirection] = useState<"upstream" | "downstream" | "both">("upstream");
@@ -351,6 +355,8 @@ export function App() {
       graphKernel.cancel();
       const controller = new AbortController();
       graphJob.current = controller;
+      setShowPartial(false);
+      setTraceOpen(false);
       const started = performance.now();
       setScope(nextScope);
       setAnalysis({ ...emptyAnalysis, key, status: "loading", visibleOnly: nextScope === "file" });
@@ -359,22 +365,27 @@ export function App() {
       setImpact(null);
       setSelectedId(null);
       setSelectedExtra(null);
+      let checkpoint: GraphCheckpoint | undefined;
       const deadline = setTimeout(() => {
         if (token !== generation.current) return;
         controller.abort();
-        graphKernel.cancel();
+        const retained = graphKernel.stopAtDeadline(checkpoint);
         setRepositoryIndexStatus(nextScope === "repo" ? "partial" : "idle");
         setAnalysis((state) => {
           const message = "60 s graph budget reached";
           const coverage = state.coverage && { ...state.coverage, complete: false,
             diagnostics: [...state.coverage.diagnostics, { code: "budget", message }] };
-          return { ...state, status: state.graph ? "ready" : "error", coverage, error: message };
+          return retained && state.graph
+            ? { ...state, status: "ready", coverage, error: message }
+            : { ...state, status: "error", graph: null, bundle: null, coverage, error: message };
         });
       }, 60000);
       try {
         await buildGraph(graphKernel, target, nextScope, sourceBundle.current, includeExternal, controller.signal, (frame) => {
           if (token !== generation.current) return;
           const graph = indexGraph(frame.summary);
+          const { repository, revision, files } = frame.bundle;
+          checkpoint = { repository, revision, files, limits, learning: frame.learning };
           const line = target.startLine ?? 1;
           const node = anchorRef.current ? graphFocus(graph, anchorRef.current)
             : target.path && nodeAt(graph, target.path, line, target.endLine ?? line);
@@ -849,8 +860,17 @@ export function App() {
   const headerPath = selected?.primary.path ?? context?.path;
   const graphFocusId = useMemo(() => selected && analysis.graph ?
     graphFocus(analysis.graph, selected)?.id ?? null : selectedId, [selected, analysis.graph, selectedId]);
+  // Start downloading the renderer with the index request. Neither needs the other's result.
+  const loadRenderer = () => {
+    setViewFailed(false);
+    void import("./GraphView").then(module => setGraphView(() => module.GraphView))
+      .catch(() => setViewFailed(true));
+  };
   const graphAction = () => {
-    if (!showGraph) ensureGraph();
+    if (!showGraph) {
+      if (!GraphView) loadRenderer();
+      ensureGraph();
+    }
     setShowGraph((shown) => !shown);
   };
 
@@ -910,7 +930,9 @@ export function App() {
             {/* Keep the pointer target before the changing progress count. */}
             {graphLoading && <button type="button" className="link" onClick={cancel}>{t.cancel}</button>}
             {graphLoading && <Spinner label={repositoryIndexStatus === "indexing" ? t.indexing : t.analyzing} />}
-            {analysis.coverage && (graphLoading || !reader) && <span>{analysis.coverage.analyzedFiles} / {analysis.coverage.requestedFiles} {t.structureFiles}</span>}
+            {analysis.coverage && (graphLoading || !reader || graphLimited) && <span>{analysis.coverage.analyzedFiles} / {analysis.coverage.requestedFiles} {t.structureFiles}</span>}
+            {analysis.error && hasGraph && !graphLoading &&
+              <button type="button" className="link" onClick={() => void runAnalysis(context, scope)}>{t.retry}</button>}
             {graphLimited && <p role="status" className="warning">
               {analysis.error && hasGraph ? readableError(analysis.error, language) : graphBudget ? t.budget : t.incomplete}
             </p>}
@@ -936,17 +958,22 @@ export function App() {
               onReferences={(anchor) => selectedKernel.current.call<RelatedObject[]>("learning/related", { anchor, references: true })}
               onImport={importedPaths.length ? expandImport : undefined}>
               {selected && !isConfig && scope === "repo" && hasGraph && !graphLoading && analysis.coverage &&
-                <Spectrum key={selected.id} kernel={graphKernel} path={selected.primary.path}
+                (analysis.error && !showPartial
+                  ? <button className="link" onClick={() => setShowPartial(true)}>
+                      {language === "zh" ? "查看已完成批次的证据" : "Inspect the last completed batch"}
+                    </button>
+                  : <Spectrum key={selected.id} kernel={graphKernel} path={selected.primary.path}
                   line={["file", "architecture"].includes(selected.scale) ? undefined : selected.primary.start_line}
-                  coverage={analysis.coverage} language={language} reveal={reveal} />}
+                  coverage={analysis.coverage} language={language} reveal={reveal} />)}
               {selected?.scale === "architecture" && !isConfig && scope !== "repo" &&
                 <button className="link" onClick={expandRepository}>{t.expandRepo}</button>}
               {selected?.scale === "architecture" && hasGraph && analysis.graph &&
-                <details><summary>{t.traceRelations}</summary>
-                  <TraceView mode="map" kernel={graphKernel} summary={analysis.graph.summary}
+                <details open={traceOpen} onToggle={event => setTraceOpen(event.currentTarget.open)}>
+                  <summary>{t.traceRelations}</summary>
+                  {traceOpen && <TraceView mode="map" kernel={graphKernel} summary={analysis.graph.summary}
                     node={graphFocusId ? analysis.graph.summary.nodes[graphFocusId] : null}
                     impact={null} loading={false} direction="both" hops={1} language={language}
-                    onDirection={setDirection} onHops={setHops} onSelect={selectNode} />
+                    onDirection={setDirection} onHops={setHops} onSelect={selectNode} />}
                 </details>}
             </LearningView>
             {isConfig && !learning.explanation?.presentation && <p className="note">{t.configNotice}</p>}
@@ -1046,10 +1073,11 @@ export function App() {
                 </select>
               </label>
               {graphMode === "cluster" && <p className="note">{t.clusterNote}</p>}
-              <Suspense fallback={<Spinner label={t.analyzing} />}>
+              {GraphView ?
                 <GraphView summary={analysis.graph.summary} focusId={graphMode === "cluster" ? null : graphFocusId ?? null}
                   mode={graphMode} language={language} onSelect={selectNode} />
-              </Suspense>
+                : viewFailed ? <p role="alert">{t.unavailable} <button onClick={loadRenderer}>{t.retry}</button></p>
+                  : <Spinner label={t.analyzing} />}
             </section>}
           {context.privateView && !auth?.tokenSession && <p className="warning">{t.authNeeded}</p>}
           {notice && <button type="button" className="toast" onClick={() => setNotice(null)}>
