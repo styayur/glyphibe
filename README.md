@@ -12,6 +12,8 @@ Try [line 23 of the Python example](https://github.com/styayur/glyphibe/blob/1dd
 
 [Trace calls, inspect a diff and export cited context](docs/user-guide/spectrum.md)
 
+**Renaissance source preview** · Press Ctrl+K to find a symbol or a command. Open ⓘ for language, theme and diagnostics. The workspace follows [CalVer and independent data versions](docs/development/calver.md). [Roadmap](ROADMAP.md) · [Browser architecture](docs/architecture/browser-extension.md) · [Analysis pipeline](docs/architecture/analysis-pipeline.md)
+
 ## Start with a question
 
 - **What does this do?** Select one or more lines to see operations, reads, writes and calls. Enter a range if nothing is selected. Use **Source** to highlight the evidence.

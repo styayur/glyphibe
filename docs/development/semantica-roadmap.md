@@ -1,13 +1,14 @@
-# Semantica release sequence
+# Program comprehension milestones
 
-Start from the verified Spectrum release at c65e31eb0fe7d599bb40ee8157194c6c5fc5b6d4. Keep each release on its own branch. Review the [progress ledger](semantica-progress.md) and [publication procedure](releasing.md) before resuming. Each stage needs protected merge, final main CI, tested candidate hashes, independent draft downloads and public readback. A source version is not evidence of publication.
+The [roadmap](../../ROADMAP.md) names product goals. CalVer follows the actual publication date. The previous baseline is [Assurance II](v1.4.1-acceptance.md). Keep [historical progress](semantica-progress.md) and the [release procedure](releasing.md) with their original evidence.
 
-| Milestone | Product question | Required evidence |
+| Milestone | Question | Evidence required |
 | --- | --- | --- |
-| 1.4.1 Assurance II | Can I safely switch accounts and keep reading? | Independent Spectrum baseline, credential races and cache isolation, keyboard and visual access, cold and repeated reading, memory, dependency and Windows checks |
-| 1.5.0 Intuition | How does this selection work and what changed? | Five distinct scales, bounded illustrative interactions, expandable relationships, read-only GitHub PR and offline review, independent source questions and human study protocol |
-| 1.6.0 Semantica | How does a value move and what could break? | Snapshot-bound binding, type, control and value flow, interprocedural evidence, semantic diff, cancellation and invalidation, language matrix and versioned Rust, CLI, MCP and WASM parity |
+| Renaissance | Can I follow a question from source to evidence on either surface? | Compatible upgrade, real Chromium and WebView2, authorization interruptions, independent review, artifact readback |
+| Intuition | How does this selection work and what changed? | Five scales, illustrative interactions, expandable relations, offline and read-only PR review, independent questions and user studies |
+| Semantica | How does a value move and what could break? | Snapshot-bound semantic IR, binding, type, control and value flow, interprocedural evidence, semantic diff, cancellation and invalidation |
+| Scalability | How much work must a one-file edit repeat? | Proven dependency invalidation, atomic incremental index, reversible backfill, large-corpus tail performance and memory |
+| Polyglot | Where does a call cross a language boundary? | Language capability matrix, source-boundary fixtures and explicit uncertainty for unsupported edges |
+| Cognition | Can a person and an agent reproduce the same answer? | Versioned read-only queries, source spans, confidence, coverage and Rust, CLI, MCP and WASM parity |
 
-Reuse the Rust kernel. Keep inference separate from source observations. Never run a project to illustrate a conclusion. Preserve optional local operation without a language server, model, account or network. No remote signing or private repository use is implied.
-
-At each head, capture the portfolio risk, diff identity and independent review. Follow the applicable human review protocol for R3/R4. Any new commits require re-evaluation. Retain failed samples, unsigned Windows disclosure and unknown learning outcomes.
+Reuse the local Rust kernel. Keep inference separate from observations. Do not run a project to illustrate a conclusion. Preserve operation without an account, language server or model. Re-evaluate the base, head, complete diff and independent review after each change. Retain failed samples, unsigned Windows disclosure and unknown learning outcomes.

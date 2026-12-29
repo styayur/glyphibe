@@ -90,13 +90,11 @@ suspended background worker.
 
 ## Cache layout
 
-IndexedDB database `glyphibe`, store `entries`, key path `key`. Keys are
-`owner/repo@revision#scope`; entries record owner, repo, revision, visibility,
-bytes, update time and persistence. Public bundles may be written after a
-successful analysis (under 16 MiB source). Private bundles are rejected unless
-persistent private cache is explicitly enabled. Token change, token clear,
-cache purge, disabling persistence and startup with persistence off remove
-private entries. There is no cross-account reuse.
+IndexedDB database `glyphibe` uses layout 3. Store `entries` holds only metadata. Store `bodies` holds the source bundle with the same key. A v2 upgrade walks one cursor and moves bodies in the upgrade transaction. Failure rolls it back. Layout 1 lacks file and account identity and retains the existing invalidation rule. Listing reads metadata only. A hit loads one pair and verifies the stored digest. One read/write transaction evicts older writes and updates both stores. The limit is 128 entries and 64 MiB of serialized bundle bytes, excluding metadata and database overhead.
+
+The key binds owner, repository, revision, scope, path, content digest, optional policy and private account fingerprint. Repository entries require an immutable revision. Sign-in on a page is insufficient to persist a private bundle. The extension requires separately validated API access, current source generation and explicit consent. Forget, account changes, revoked consent and startup with persistence off trigger private cleanup. See the [recovery limits](../../SECURITY.md) for storage loss and interrupted commits.
+
+Concurrent metadata reads share a request within one authority generation. Aborting one subscriber detaches it. The last subscriber aborts the request. A rate-limit response with Retry-After or a reset time gates later requests until the indicated time. The UI requests the advanced graph only when needed.
 
 ## Security checks
 

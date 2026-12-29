@@ -14,6 +14,8 @@ test("commands search the current file on demand and return to reading", async (
   await expect(panel.locator("html")).toHaveAttribute("data-theme", "light");
   await panel.keyboard.press("Control+k");
   const input = panel.getByRole("dialog").getByRole("combobox");
+  const dismiss = panel.getByRole("dialog").getByRole("button");
+  expect(await dismiss.evaluate(button => getComputedStyle(button).whiteSpace)).toBe("nowrap");
   await input.fill("calculate");
   await input.press("Enter");
   await expect(panel.locator(".search")).toHaveValue("calculate");

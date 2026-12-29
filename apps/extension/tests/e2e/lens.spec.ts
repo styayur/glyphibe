@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Packaged Chromium document tests. Native Chrome evidence is collected separately.
+import { readFile } from "node:fs/promises";
 import { openRange, explore, information, expect, selectLines, selectToken, test } from "./fixtures";
 
 const BLOB_URL =
@@ -323,5 +324,8 @@ test("exhausted anonymous quota surfaces the rate-limit error", async ({ context
 test("settings expose the packaged version", async ({ context, extensionId }) => {
   const panel = await openPanel(context, extensionId);
   await information(panel);
-  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.4.1");
+  const product = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8"));
+  const manifest = await panel.evaluate(() => chrome.runtime.getManifest());
+  expect(manifest.version_name).toBe(product.version);
+  await expect(panel.locator(".settings")).toContainText("Glyphibe " + product.version);
 });

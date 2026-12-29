@@ -12,6 +12,8 @@
 
 [跨文件追踪、Diff 和引用导出](docs/user-guide/spectrum.md)
 
+**Renaissance 源码预览** · 按 Ctrl+K 查找符号或命令，在 ⓘ 中调整语言、主题并查看诊断。项目采用 [CalVer 和独立数据版本](docs/development/calver.md)。[路线图](ROADMAP.md) · [扩展架构](docs/architecture/browser-extension.md) · [分析流程](docs/architecture/analysis-pipeline.md)
+
 ## 顺着问题读下去
 
 - **这段代码做了什么？** 选择一行或多行，查看读取、写入、调用和分段解释。没有选区也可以输入起止行。点「源码」回到 GitHub 对应位置。

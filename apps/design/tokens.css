@@ -99,7 +99,7 @@ button.glyph-icon:hover { color: var(--accent); background: var(--subtle); }
   width: 100%; min-width: 0; color: var(--text);
   font: inherit; padding: .6rem; border: 0; background: var(--field);
 }
-.command-menu button { padding: .5rem; background: transparent; color: var(--text); border: none; }
+.command-menu button { flex: none; white-space: nowrap; padding: .5rem; background: transparent; color: var(--text); border: none; }
 .command-menu [role="listbox"] { max-height: 52vh; overflow-y: auto; margin-top: 8px; }
 .command-menu [role="option"] {
   padding: .56rem .7rem; cursor: pointer; overflow-wrap: anywhere;

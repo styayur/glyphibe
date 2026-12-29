@@ -6,6 +6,8 @@ Stable status applies only to a release whose notes record completed gates.
 
 ## Browser extension
 
+The Renaissance worker records a denial before writing a session credential. A new token becomes usable only after verification and the final commit. A separate pending marker covers private cache opt-in. On restart the worker must be able to write to session storage before revalidating a retained credential. Interrupted writes, unavailable storage or stale authority generations must never be treated as a successful Forget. If both storage areas reject all writes and deletion, a previous token may survive. Revoke it at GitHub, close the browser session and retry cleanup. Do not share raw profiles, source caches or credential logs in reports.
+
 The Chrome extension (`apps/extension`) has no cookie access, no page-session
 replay and no third-party endpoints. Host permissions are limited to
 `github.com`, `api.github.com` and `raw.githubusercontent.com`. The service

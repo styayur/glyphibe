@@ -4,8 +4,14 @@ See [Spectrum](spectrum.md) for repository expansion, patch review and local con
 
 Select a name, an operator or several lines in a GitHub file. The side panel explains the selection locally. It can tell you what a statement reads, where a name is defined or what may depend on a function. No account or model key is needed for public source.
 
-Source version **1.4.1**, manifest version 3, minimum Chrome 116. The package name is `Glyphibe-1.4.1-chrome-extension.zip`; the zip has `manifest.json` at
+Approved download **1.4.1**, manifest version 3, minimum Chrome 116. The package name is `Glyphibe-1.4.1-chrome-extension.zip`; the zip has `manifest.json` at
 its root.
+
+## Reading with Renaissance source builds
+
+Open a file and choose a token. Press **Ctrl+K** (⌘K on macOS) or use the search icon. Type a symbol to search this snapshot, or move with the arrow keys to callers, callees, impact, learning or repository expansion. Enter opens the result. Escape returns to the reader. Source links use the reported path and lines. Open the advanced graph only when needed.
+
+Expand a repository to see the coverage of the current batch. Cancel when the required evidence arrives. Retry after a rate limit or incomplete download and check the revision and coverage again. A partial answer does not prove that a symbol has no other callers. Open ⓘ to change language, select light, dark or system appearance, inspect cache entries and manage authorization. Keep private persistence off unless you accept local storage of source.
 
 ## Install from the release zip
 
