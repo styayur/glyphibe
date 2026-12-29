@@ -12,7 +12,7 @@ Try [line 23 of the Python example](https://github.com/styayur/glyphibe/blob/1dd
 
 [Trace calls, inspect a diff and export cited context](docs/user-guide/spectrum.md)
 
-**Renaissance source preview** · Press Ctrl+K to find a symbol or a command. Open ⓘ for language, theme and diagnostics. The workspace follows [CalVer and independent data versions](docs/development/calver.md). [Roadmap](ROADMAP.md) · [Browser architecture](docs/architecture/browser-extension.md) · [Analysis pipeline](docs/architecture/analysis-pipeline.md)
+**Renaissance 2026.12.0-rc.2 source preview** · Press Ctrl+K to find a symbol or a command. Open ⓘ for language, theme and diagnostics. The workspace follows [CalVer and independent data versions](docs/development/calver.md). [Roadmap](ROADMAP.md) · [Browser architecture](docs/architecture/browser-extension.md) · [Analysis pipeline](docs/architecture/analysis-pipeline.md)
 
 ## Start with a question
 
@@ -73,7 +73,7 @@ glyphibe analyze tests/fixtures/python
 
 1. Open a supported GitHub file and click the Glyphibe icon. Double-click a word or use GitHub's line numbers.
 2. Read the first sentence, switch scale or depth and inspect evidence or a related term.
-3. Use **Explore further** for symbol search, dependencies, possible impact and repository indexing. Manage a read-only token under **Information and settings**. Persistent private caching requires opt-in.
+3. Use **Explore further** for symbol search, dependencies, possible impact and repository indexing. Manage a read-only token under **Information and settings**. In Renaissance, the worker keeps the credential only in memory. After a worker restart, verify again and opt in again for private caching. If cleanup fails, retry it and revoke unwanted tokens at GitHub. [Authorization and limits](SECURITY.md#browser-extension).
 
 Desktop: choose **Open folder**; ordinary directories without Git work too.
 Ctrl+K search, Ctrl+O open, F focus, Esc restore. The browser imports

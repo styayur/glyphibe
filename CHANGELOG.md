@@ -1,5 +1,13 @@
 # Changelog
 
+## Renaissance 2026.12.0-rc.2 · source preview
+
+- Reauthorize after each extension worker restart. Forget immediately ends local access. Retry unconfirmed legacy credential and private data cleanup in settings.
+- Publish one completed CLI or desktop graph per successful scan. Preserve the prior graph if enrichment is cancelled or invalid.
+- Keep compact focus hints outside the 2D drawing surface. Restore keyboard focus on exit.
+
+[Candidate evidence and limits](docs/development/renaissance.md)
+
 ## [1.4.1 — Assurance II](https://github.com/styayur/glyphibe/releases/tag/v1.4.1) · 2026-12-18
 
 - Retry failed token removal and private cache cleanup from settings. A failed session write during cache opt-in now restores the disabled preference when storage permits. See the [storage limits](SECURITY.md#browser-extension).

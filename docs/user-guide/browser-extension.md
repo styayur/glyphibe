@@ -72,17 +72,16 @@ panel never claims otherwise.
 - Repository-wide analysis of a private repository requires a read-only token.
   Use a fine-grained personal access token limited to the intended repositories
   with **Contents: Read**.
-- Enter the token only in the panel's **Information and settings**. It is kept in
-  `chrome.storage.session`, whose access is restricted to trusted extension
-  contexts. It is sent only by the service worker to `api.github.com`, never to
-  the page, content script, DOM, logs, telemetry or sync storage.
-- The panel identifies a stored token by a truncated SHA-256 fingerprint and
-  account label, never by the token value. **Forget token** clears the session
-  entry and purges private cache entries.
-- If the token changes, the service worker purges private cache entries before
-  accepting the new account. Private results are not shared across accounts,
-  repositories or commits. When authorization cannot be verified the private
-  path is denied.
+- In Renaissance rc.2, enter the token only in **Information and settings**.
+  The field clears on submission. Only the background worker keeps the
+  credential in memory. It sends the token only to `api.github.com`.
+  If Chrome stops the worker, enter the token again. The panel shows a
+  short fingerprint. Each replacement cancels previous authorization.
+- **Forget token** immediately stops local access. It separately attempts
+  to remove old session data, old preferences and private cache entries.
+  An alert means a cleanup step needs attention. Revoke the credential
+  separately on GitHub. The released v1.4.1 still uses its
+  [earlier session policy](https://github.com/styayur/glyphibe/blob/v1.4.1/SECURITY.md).
 
 ## Privacy and caching
 
@@ -98,13 +97,13 @@ panel never claims otherwise.
 - Private results are not written to IndexedDB by default. Enabling
   **Persistent private cache** under ⓘ is an explicit opt-in and stores
   decrypted private analysis on this device; leave it off on shared machines.
-  Disabling it, forgetting the token or changing accounts purges private
-  entries. On startup, private entries are purged while the setting is off.
+  Each worker starts with this setting off. Disabling it, forgetting a
+  token, changing accounts or starting a new worker triggers private
+  cleanup. A private cache hit still requires a live permission check.
 - If cleanup is unconfirmed, stop reading private sources. Check browser
   storage and use **Forget token** or **Retry disabling private cache** under
   ⓘ. Revoke an affected token at GitHub. A restart is not proof of deletion.
-  Old settings or a session can return if the browser could not save any
-  denial. Check the setting before entering another token. See the
+  A failed cleanup can leave readable data on disk. See the
   [storage failure limits](../../SECURITY.md#browser-extension).
 - The extension has no telemetry, analytics, remote configuration or
   third-party requests. Host permissions are limited to `github.com`,

@@ -1,22 +1,36 @@
-# v1.3.1 private repository and token validation
+# Private source and authorization verification
 
-Conclusion: `BLOCKED`. No authorized private test repository and no temporary
-fine-grained PAT were supplied, so the real-credential matrix was not executed.
-This document records what was executed without credentials, what is only code
-reviewed, and the shortest recovery path. Nothing here is reported as a real
-private-repository pass.
+## Renaissance rc.2
 
-## Required test credential (not supplied)
+**OUT_OF_SCOPE_BY_MAINTAINER** applies to real private repositories and real
+account credentials. No external private integration result is claimed. Run
+the extension tests in disposable Chromium profiles using only synthetic
+accounts, intercepted API responses and public fixtures. The native CI
+entry point is [CI](../../.github/workflows/ci.yml). Live public anonymous
+retrieval remains a separate check.
 
-- A dedicated temporary fine-grained PAT for one private test repository.
-- Repository permissions: Contents read-only plus the mandatory Metadata read.
-- No Contents write, no classic PAT, short expiry.
-- Injected through the local `GLYPHIBE_TEST_PAT` environment variable; never
-  pasted into the conversation, repository, logs or artifacts.
-- The private repository name is supplied separately as `GLYPHIBE_PRIVATE_REPO`.
+| Event | Immediate access | Completion and recovery |
+| --- | --- | --- |
+| Worker starts, updates or restarts | Anonymous, consent off | Remove legacy data, never submit a saved token. Retry incomplete cleanup. |
+| Verify or switch | Revoke old generation and abort validation and reads | After cleanup, verify the explicit submission. Commit only the current, unexpired attempt. |
+| Enable cache | Closed until authenticated and cleaned | Bind metadata and body to this worker generation. Consent expires with the worker. |
+| Disable cache | Rotate source generation and deny reads and writes | Attempt preference removal and both IndexedDB stores. Retry on failure. |
+| Forget or current 401 | Drop the credential, consent and in-flight work | Remove legacy data and private entries. Retry failed steps. Only GitHub can revoke remote access. |
+| 403, 404, 429 or failed permission check | Deny the requested resource | Preserve status and rate limits. Never serve a private body as fallback. |
+| All mutations refused | Anonymous after Forget, including subsequent workers | Every new grant requires its own successful cleanup and verification. Old disk bytes can remain. |
 
-No existing token was revoked or inspected. Revoking a real token requires
-explicit user authorization and was not attempted.
+Run `npm test --prefix apps/extension` and `npm run test:e2e --prefix apps/extension`
+against a built extension. [Startup tests](../../apps/extension/tests/startup.test.ts)
+cover failed stores, late results, replay and aborts. [Chromium scenarios](../../apps/extension/tests/e2e/credential-cache.spec.ts)
+stop the real service worker. The total refusal case uses a synthetic legacy
+session and intercepts the API across restarts. On rc.1 it made two account
+requests and returned to token mode. The expected result on rc.2 is one
+explicit verification and anonymous mode after restart.
+
+## Historical v1.3.1 matrix
+
+The following historical outcomes retain their original meaning. The live
+credential procedure from that version is retired for this release.
 
 ## Access matrix
 
@@ -74,18 +88,3 @@ changes.
 
 Real account-A / account-B isolation over IndexedDB was not executed because
 only one unauthenticated identity was available. That row remains `BLOCKED`.
-
-## Recovery path
-
-1. Create the temporary fine-grained PAT and private repository as above.
-2. Set `GLYPHIBE_TEST_PAT` and `GLYPHIBE_PRIVATE_REPO` in the local shell.
-3. Build WASM and `dist/` as in the acceptance record, then run:
-
-   ```sh
-   npm run test:e2e --prefix apps/extension -- -g "private repository|token mode"
-   ```
-
-4. Record the observed matrix, then revoke the temporary token only with the
-   owner's explicit authorization.
-
-Until then the private and multi-account gates are `BLOCKED`, not passed.

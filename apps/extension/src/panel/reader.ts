@@ -147,7 +147,7 @@ export function readableError(error: string, language: Language) {
     ? "无法确认会话清理。本地可能残留旧数据。请重试并在 GitHub 撤销令牌。"
     : "Session cleanup unconfirmed. Older local data may remain. Retry and revoke the token on GitHub.";
   if (/rate limit/i.test(error)) return t.rateLimited;
-  if (/expired|revoked|token verification|invalid token/i.test(error)) return t.tokenExpired;
+  if (/expired|revoked|token verification|invalid token|rejected the token|token was rejected/i.test(error)) return t.tokenExpired;
   if (/not public|read-only token|private repository/i.test(error)) return t.authNeeded;
   if (/forbidden|permission|authorization|access denied/i.test(error)) return t.forbidden;
   if (/not found/i.test(error)) return t.notFound;

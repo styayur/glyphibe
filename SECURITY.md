@@ -6,51 +6,40 @@ Stable status applies only to a release whose notes record completed gates.
 
 ## Browser extension
 
-The Renaissance worker records a denial before writing a session credential. A new token becomes usable only after verification and the final commit. A separate pending marker covers private cache opt-in. On restart the worker must be able to write to session storage before revalidating a retained credential. Interrupted writes, unavailable storage or stale authority generations must never be treated as a successful Forget. If both storage areas reject all writes and deletion, a previous token may survive. Revoke it at GitHub, close the browser session and retry cleanup. Do not share raw profiles, source caches or credential logs in reports.
+Renaissance rc.2 starts every worker anonymously. Only an explicit submission
+from the extension's own side panel can grant access. The password field
+clears on submission. A token lives in worker memory only. Startup never
+reads or validates a saved token or restores private cache consent. Worker
+suspension, extension reload and browser restart require fresh authorization.
+Earlier downloads including v1.4.1 used a different session policy. Revoke
+unwanted credentials on GitHub before downgrading and use a clean profile.
 
-The Chrome extension (`apps/extension`) has no cookie access, no page-session
-replay and no third-party endpoints. Host permissions are limited to
-`github.com`, `api.github.com` and `raw.githubusercontent.com`. The service
-worker is the only component that talks to GitHub.
+The extension has no cookie permission, page-session replay, telemetry or
+third-party endpoint. The worker sends the bearer header only to
+`api.github.com`, validates the account with `/user`, omits ambient credentials
+and rejects redirects. Public raw content can come from
+`raw.githubusercontent.com`. The content script runs on `github.com` and
+cannot request authenticated operations. The panel shows a short fingerprint.
+Use only a short-lived fine-grained credential with Contents read access to
+selected repositories. Do not share credentials, profiles or caches in reports.
 
-A token entered in the panel is validated against `/user`, stored in
-`chrome.storage.session` with `TRUSTED_CONTEXTS` access and sent only as a
-bearer header to `api.github.com`. The password input temporarily holds the value during entry and clears on
-submission. The extension never sends it to the GitHub page, content script,
-logs, telemetry, sync storage or test reports. API requests reject redirects
-and omit ambient credentials. Forget clears the local session. Revoke the
-credential separately on GitHub. The panel shows only
-a truncated SHA-256 fingerprint and account label. Tokens without Contents:Read
-are rejected by GitHub; private repository-wide analysis returns `auth_required`
-without authorization and is denied when authorization cannot be verified.
+Forget, a replacement and a current 401 immediately drop local authorization,
+cancel pending validation and invalidate in-flight results. Opt-out also
+rotates the source generation. A permission error, unavailable service or
+rate limit cannot authorize a private cache hit. Each private hit requires
+current consent, matching account, generation and source digest, and a
+successful Git tree request for the revision. Only authenticated API source
+can enter a private cache. Rendered page text is still readable locally.
 
-Public source bundles may be cached in IndexedDB. Private bundles are rejected
-unless the user explicitly enables persistent private cache; disabling it,
-forgetting the token, changing accounts or starting with the setting off purges
-private entries. Disabling persistence invalidates earlier private bundles
-even if persistence is later enabled again. A failed storage operation can
-leave older data or preferences on disk. Retry cleanup before relying on it
-and revoke the credential on GitHub if session removal cannot be confirmed.
-
-Forget writes a local denial flag before deleting the session token. A worker
-that sees this flag skips validation of the retained value. Only a validated
-replacement after private cleanup can lift the flag. If the flag write and
-removal fail, the worker also attempts to overwrite the session value.
-Cache opt-out sets a separate session denial before writing the preference
-and attempts to remove a stale preference if the write fails. A worker restart
-retains this session denial. A browser session reset loses it along with the
-token. Without a token, private access requires fresh authorization and a
-successful purge. Check the preference before signing in again.
-
-These stores have no shared atomic commit. If all denial and removal paths
-fail or the worker dies before any denial commits, a later worker can see the
-old authorization, preference and rows. A still-valid token could work again.
-An alert means cleanup is unconfirmed. Stop using private sources, revoke
-the token at GitHub and retry cleanup before resuming. Local flags do not
-erase disk copies or invalidate a credential at GitHub.
-
-Cache keys include repository, revision and scope. See the
-[extension guide](docs/user-guide/browser-extension.md).
+Legacy session removal, old preference removal and private IndexedDB cleanup
+have separate pending, complete and failed states. Reauthorization waits
+for all three operations. The cache transaction removes private metadata,
+bodies and orphan bodies together. An interruption or storage failure can
+leave readable data on disk. Keep private caching off on shared devices.
+Use **Forget token** or **Retry disabling private cache** to retry. Only
+revocation at GitHub disables a credential there. Restarting does not prove
+erasure. See the [controlled validation scope](docs/development/private-repository-validation.md)
+and [extension guide](docs/user-guide/browser-extension.md).
 
 The extension treats all GitHub content, including file names, comments and
 README text, as untrusted data. It does not execute analyzed code, install

@@ -289,10 +289,14 @@ jobs:
       - run: cargo test --locked -p glyphibe-desktop
       - name: Build path-remapped Windows release candidates
         shell: pwsh
-        run: ./scripts/build-windows-release.ps1 -Candidate -TargetDirectory "${{ github.workspace }}/target"
+        run: |
+          $candidate = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version.Contains('-')
+          ./scripts/build-windows-release.ps1 -Candidate:$candidate -TargetDirectory "${{ github.workspace }}/target"
       - name: Package provenance-bound release candidates
         shell: pwsh
-        run: ./scripts/package-release.ps1 -Candidate -ExtensionDirectory "${{ runner.temp }}/tested-extension" -TargetDirectory "${{ github.workspace }}/target" -OutputDirectory "${{ github.workspace }}/glyphibe-assets"
+        run: |
+          $candidate = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version.Contains('-')
+          ./scripts/package-release.ps1 -Candidate:$candidate -ExtensionDirectory "${{ runner.temp }}/tested-extension" -TargetDirectory "${{ github.workspace }}/target" -OutputDirectory "${{ github.workspace }}/glyphibe-assets"
       - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           directory: glyphibe-assets

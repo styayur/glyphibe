@@ -75,7 +75,7 @@ suspended background worker.
 ## Service worker and content script
 
 - The service worker owns GitHub network access. `credentials.ts` validates a
-  session against `/user`. `requests.ts` coalesces concurrent metadata requests and
+  user-submitted credential against `/user`. `requests.ts` coalesces concurrent metadata requests and
   reads retry delays. `background.ts` enforces authorization, budgets and
   cancellation. `storage.ts` owns IndexedDB transactions.
 - Visible text can be analyzed locally without a token. A private page hint
@@ -97,15 +97,17 @@ suspended background worker.
 
 IndexedDB database `glyphibe` uses layout 3. Store `entries` holds only metadata. Store `bodies` holds the source bundle with the same key. A v2 upgrade walks one cursor and moves bodies in the upgrade transaction. Failure rolls it back. Layout 1 lacks file and account identity and retains the existing invalidation rule. Listing reads metadata only. A hit loads one pair and verifies the stored digest. One read/write transaction evicts older writes and updates both stores. The limit is 128 entries and 64 MiB of serialized bundle bytes, excluding metadata and database overhead.
 
-The key binds owner, repository, revision, scope, path, content digest, optional policy and private account fingerprint. Repository entries require an immutable revision. Sign-in on a page is insufficient to persist a private bundle. The extension requires separately validated API access, current source generation and explicit consent. Forget, account changes, revoked consent and startup with persistence off trigger private cleanup. See the [recovery limits](../../SECURITY.md) for storage loss and interrupted commits.
+The key binds owner, repository, revision, scope, path, content digest, optional policy and private account fingerprint. Repository entries require an immutable revision. Sign-in on a page is insufficient to persist a private bundle. The extension requires separately validated API access, current source generation and explicit consent. Forget, account changes, revoked consent and every startup trigger private cleanup. The two stores are cleaned in one transaction. A private cache hit requires a successful Git tree permission check on the exact revision. See the [recovery limits](../../SECURITY.md) for storage loss and interrupted commits.
 
 Concurrent metadata reads share a request within one authority generation. Aborting one subscriber detaches it. The last subscriber aborts the request. A rate-limit response with Retry-After or a reset time gates later requests until the indicated time. The UI requests the advanced graph renderer only when needed. On a network deadline an idle worker keeps its published graph. If WASM is busy it is terminated. The next query can rebuild just the most recent published checkpoint from its existing inputs under a new query timeout. It does not fetch the interrupted batch. Cancelling or invalidating the worker drops the deferred replay. An incomplete graph always displays its coverage.
 
 ## Security checks
 
-- Token storage: `chrome.storage.session` with
-  `TRUSTED_CONTEXTS` access; sent only as a bearer header to `api.github.com`.
-- Token display: SHA-256 fingerprint prefix and account label only.
+- One memory-only credential and consent per worker. The worker sends the
+  bearer header only to `api.github.com`. Legacy session and local keys are
+  removed without reading them. Only an explicit verified submission after
+  successful cleanup can create a grant. See the [transition table](../development/private-repository-validation.md).
+- The account label contains only a SHA-256 fingerprint prefix.
 - No GitHub cookies are read and no page session is reused; the extension never
   issues authenticated requests on behalf of the page's session cookie.
 - Source fetching is limited to the repository and revision in the reported

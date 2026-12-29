@@ -1,6 +1,17 @@
 # Renaissance 候选版验证记录
 
-截至 2026 年 12 月 29 日，源码标识为 `2026.12.0-rc.1`。正式下载仍为 [v1.4.1 Assurance II](https://github.com/styayur/glyphibe/releases/tag/v1.4.1)。[PR 81](https://github.com/styayur/glyphibe/pull/81) 基于 [main 5eda4cc](https://github.com/styayur/glyphibe/commit/5eda4ccb9bdc4d85de1f57d7f50be9da09b8a5e2)，包含 [PR 80](https://github.com/styayur/glyphibe/pull/80) 的原始提交。阅读[升级和回滚指南](calver.md)及[发行门禁](release-gates.md)。
+## 2026.12.0-rc.2
+
+当前分支只提供候选源码。[正式下载](https://github.com/styayur/glyphibe/releases/latest)在完成主线、Draft 和公开复验后才能更新。Chrome 数字版本为 `2026.12.0.20002`。数据、查询、MCP、WASM 和导出接口仍按[各自的兼容规则](calver.md#independent-contracts)演进。
+
+- 后台只在内存授权。Worker 终止、切换账户、Forget 和当前凭据的 401 均使原授权失效。清理失败时可能留有旧数据。详见[状态转换与验证范围](private-repository-validation.md)。
+- CLI 与桌面在补全分析和解释后提交一次完整快照。解析缓存按内容复用。取消或无效的补全结果不替换先前图谱。增量关系原型仍不参与生产写入。
+- 紧凑专注模式为二维图谱提示预留独立空间，退出时将键盘焦点还给入口。
+- 真实私仓和真实账户凭据为 `OUT_OF_SCOPE_BY_MAINTAINER`。使用模拟响应验证权限变化，公开仓库测试只用匿名访问。Windows x64 文件未签名，扩展通过解压加载。
+
+## rc.1 历史基线
+
+当时的源码标识为 `2026.12.0-rc.1`。正式下载仍为 [v1.4.1 Assurance II](https://github.com/styayur/glyphibe/releases/tag/v1.4.1)。[PR 81](https://github.com/styayur/glyphibe/pull/81) 基于 [main 5eda4cc](https://github.com/styayur/glyphibe/commit/5eda4ccb9bdc4d85de1f57d7f50be9da09b8a5e2)，包含 [PR 80](https://github.com/styayur/glyphibe/pull/80) 的原始提交。阅读[升级和回滚指南](calver.md)及[发行门禁](release-gates.md)。
 
 ## 复核矩阵
 

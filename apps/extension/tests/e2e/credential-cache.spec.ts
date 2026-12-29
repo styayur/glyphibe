@@ -252,3 +252,94 @@ test("concurrent public metadata reads share one rate limit and leave local read
   expect(await worker.evaluate(() => (globalThis as typeof globalThis & { remoteCount(): number }).remoteCount())).toBe(1);
   expect(result.local).toMatchObject({ ok: true, data: { visibleOnly: true } });
 });
+
+test("a revoked network response and a cache transaction cannot publish after Forget", async ({ context, extensionId }) => {
+  const worker = context.serviceWorkers()[0];
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const send = (message: object) => panel.evaluate(m => chrome.runtime.sendMessage(m), message);
+  type Probe = typeof globalThis & { resumeBody?: () => void; resumeCommit?: () => void; aborted?: boolean };
+  await worker.evaluate(() => {
+    globalThis.fetch = async (url, init) => {
+      const path = new URL(String(url)).pathname;
+      if (path === "/user") return Response.json({ login: "synthetic" });
+      if (!path.endsWith("/contents/a.py")) return Response.json({ private: true, default_branch: "main" });
+      init?.signal?.addEventListener("abort", () => { (globalThis as Probe).aborted = true; });
+      await new Promise<void>(resolve => { (globalThis as Probe).resumeBody = resolve; });
+      return new Response("value = 1");
+    };
+  });
+  const auth = await send({ type: "auth/set", token: crypto.randomUUID() });
+  expect((await send({ type: "settings/persistentCache", enabled: true })).ok).toBe(true);
+  const identity = { owner: "sample", repo: "private", revision: "abc", scope: "file", path: "a.py", contentHash: "stub" };
+  const reading = send({ type: "source/fetch", scope: "file", context: { ...identity, ref: "abc", privateView: true, language: "python" } });
+  await expect.poll(() => worker.evaluate(() => !!(globalThis as Probe).resumeBody)).toBe(true);
+  // Delay the completion notification of one real IndexedDB write. Its bytes
+  // may already have committed, so the queued purge must also remove them.
+  await worker.evaluate(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, "oncomplete")!;
+    Object.defineProperty(IDBTransaction.prototype, "oncomplete", { ...descriptor, set(this: IDBTransaction, done) {
+      if (this.mode !== "readwrite") return descriptor.set!.call(this, done);
+      Object.defineProperty(IDBTransaction.prototype, "oncomplete", descriptor);
+      descriptor.set!.call(this, () => { (globalThis as Probe).resumeCommit = () => done(); });
+    } });
+  });
+  const bundle = { repository: "sample/private", revision: "abc", private: true, visibleOnly: false,
+    sourceGeneration: auth.data.status.sourceGeneration, files: [{ path: "a.py", source: "value = 1" }] };
+  const writing = send({ type: "cache/put", identity, value: { bundle }, visibility: "private" });
+  await expect.poll(() => worker.evaluate(() => !!(globalThis as Probe).resumeCommit)).toBe(true);
+  expect((await send({ type: "auth/clear" })).ok).toBe(true);
+  expect(await worker.evaluate(() => (globalThis as Probe).aborted)).toBe(true);
+  await worker.evaluate(() => { (globalThis as Probe).resumeBody?.(); (globalThis as Probe).resumeCommit?.(); });
+  expect((await reading).ok).toBe(false);
+  expect((await writing).ok).toBe(false);
+  expect(await send({ type: "cache/list" })).toMatchObject({ data: { entries: [] } });
+  expect(await panel.evaluate(() => new Promise<number[]>((resolve, reject) => {
+    const open = indexedDB.open("glyphibe");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction(["entries", "bodies"]);
+      const meta = tx.objectStore("entries").count();
+      const bodies = tx.objectStore("bodies").count();
+      tx.oncomplete = () => { db.close(); resolve([meta.result, bodies.result]); };
+      tx.onabort = () => reject(tx.error);
+    };
+  }))).toEqual([0, 0]);
+});
+
+test("private cache reads require live Contents access for the exact revision", async ({ context, extensionId }) => {
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const token = crypto.randomUUID();
+  let result = 200;
+  let probes = 0;
+  const revision = "b".repeat(40);
+  await context.route("https://api.github.com/**", async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.href.includes(token) || (await req.allHeaders()).authorization !== "Bearer " + token) return route.abort();
+    if (url.pathname === "/user") return route.fulfill({ json: { login: "synthetic" } });
+    if (url.pathname === "/repos/demo/fixture") return route.fulfill({ json: { private: true } });
+    if (url.pathname.endsWith("/contents/a.py")) return route.fulfill({ body: "value = 1" });
+    if (url.pathname !== "/repos/demo/fixture/git/trees/" + revision) return route.abort();
+    probes++;
+    return route.fulfill({ status: result, json: { tree: [] } });
+  });
+  const send = (message: object) => panel.evaluate(m => chrome.runtime.sendMessage(m), message);
+  expect((await send({ type: "auth/set", token })).ok).toBe(true);
+  expect((await send({ type: "settings/persistentCache", enabled: true })).ok).toBe(true);
+  const identity = { owner: "demo", repo: "fixture", path: "a.py", revision, scope: "file", contentHash: "test" };
+  const fetched = await send({ type: "source/fetch", scope: "file", context: { ...identity, commit: revision, language: "python", privateView: true } });
+  expect(fetched.ok).toBe(true);
+  expect(await send({ type: "cache/put", identity, value: { bundle: fetched.data }, visibility: "private" })).toMatchObject({ data: { stored: true } });
+  const get = () => send({ type: "cache/get", identity, visibility: "private" });
+  expect((await get()).data.value.bundle.files[0].source).toBe("value = 1");
+  for (const [status, code] of [[403, "forbidden"], [404, "not_found"], [429, "rate_limited"], [401, "auth_invalid"]] as const) {
+    result = status;
+    expect(await get()).toMatchObject({ ok: false, error: { code } });
+  }
+  expect(probes).toBe(5);
+  expect((await send({ type: "auth/status" })).data.status.mode).toBe("anonymous");
+  expect((await get()).data.value).toBeNull();
+});

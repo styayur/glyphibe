@@ -12,7 +12,7 @@
 
 [跨文件追踪、Diff 和引用导出](docs/user-guide/spectrum.md)
 
-**Renaissance 源码预览** · 按 Ctrl+K 查找符号或命令，在 ⓘ 中调整语言、主题并查看诊断。项目采用 [CalVer 和独立数据版本](docs/development/calver.md)。[路线图](ROADMAP.md) · [扩展架构](docs/architecture/browser-extension.md) · [分析流程](docs/architecture/analysis-pipeline.md)
+**Renaissance 2026.12.0-rc.2 源码预览** · 按 Ctrl+K 查找符号或命令，在 ⓘ 中调整语言、主题并查看诊断。项目采用 [CalVer 和独立数据版本](docs/development/calver.md)。[路线图](ROADMAP.md) · [扩展架构](docs/architecture/browser-extension.md) · [分析流程](docs/architecture/analysis-pipeline.md)
 
 ## 顺着问题读下去
 
@@ -71,7 +71,7 @@ glyphibe analyze tests/fixtures/python
 
 1. 在 GitHub 打开支持的文件，点 Glyphibe 图标。双击一个词，或用 GitHub 行号选择一段代码。
 2. 阅读首句，按需切换尺度和深度。打开源码证据或相关术语。
-3. 在「继续探索」中查找符号、查看依赖和可能影响，或主动分析整个仓库。在「信息与设置」管理私有仓库所需的只读令牌。私有缓存需显式开启。
+3. 在「继续探索」中查找符号、查看依赖和可能影响，或主动分析整个仓库。在「信息与设置」管理私有仓库所需的只读令牌。Renaissance 只在后台进程内存中保存令牌。进程重启后需重新验证并再次同意私有缓存。清理失败时请重试，并在 GitHub 撤销不再使用的令牌。[授权和限制](SECURITY.md#browser-extension)。
 
 桌面版：选择 **Open folder**，没有 Git 的普通目录也可以分析。缓存位于应用的
 用户缓存目录。快捷键 Ctrl+K 搜索、Ctrl+O 打开、F 专注、Esc 恢复。浏览器导入

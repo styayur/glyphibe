@@ -2,7 +2,7 @@
 
 ## Renaissance
 
-[PR 81](https://github.com/styayur/glyphibe/pull/81) is an R4 source preview. Keep v1.4.1 as the approved download. The [candidate record](renaissance.md) distinguishes local and hosted tests. A fresh head needs independent review. Recovery when all storage mutations fail needs a maintainer decision. The [upgrade guide](calver.md) and [release procedure](releasing.md) apply before publishing.
+[PR 81](https://github.com/styayur/glyphibe/pull/81) is an R4 source preview. Keep v1.4.1 as the approved download. The [candidate record](renaissance.md) distinguishes local and hosted tests. A fresh head needs independent review. Require the [current controlled authorization matrix](private-repository-validation.md), including total storage refusal and recovery. Real account integration is OUT_OF_SCOPE_BY_MAINTAINER. Require independent R4 review and authorization for the actual base, head and diff, alongside the native ruleset and protected branch checks. The retired portfolio gate cannot confer approval. The [upgrade guide](calver.md) and [release procedure](releasing.md) apply before publishing.
 
 ## v1.4.1 Assurance II
 

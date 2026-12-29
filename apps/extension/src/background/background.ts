@@ -59,18 +59,18 @@ const streams = new Set<AbortController>();
 let validation: AbortController | undefined;
 let consentRevocation = 0;
 
-function rotate() {
+function rotate(reason?: GitHubError) {
   authority.rotate();
   cacheAccess.abort();
   cacheAccess = new AbortController();
-  for (const reader of activeReads.values()) reader.abort();
-  for (const controller of streams) controller.abort();
+  for (const reader of activeReads.values()) reader.abort(reason);
+  for (const controller of streams) controller.abort(reason);
   streams.clear();
 }
 
-function denyPersistence() {
+function denyPersistence(reason?: GitHubError) {
   consentRevocation++;
-  rotate();
+  rotate(reason);
   state.settings.persistentCache = false;
 }
 
@@ -111,12 +111,12 @@ function changeCredential<T>(apply: () => Promise<T>): Promise<T> {
 
 // Synchronous denial is independent of the serialized best-effort cleanup.
 // A delayed validation, account switch or opt-in cannot outlive this point.
-function revoke() {
+function revoke(reason?: GitHubError) {
   credentialIntent++;
   validation?.abort();
   validation = undefined;
   state.token = null;
-  denyPersistence();
+  denyPersistence(reason);
   broadcast({ type: "auth", status: authStatus() });
 }
 
@@ -207,19 +207,14 @@ async function github(path: string, init: RequestInit = {}, accept = "applicatio
   if (response.status === 401) {
     // A rejected token is no longer usable; drop it and its protected cache
     // instead of leaving stale authorization in the session.
-    const hadToken = Boolean(state.token);
-    if (hadToken) {
-      revoke();
+    const rejected = new GitHubError(FAILURE("auth_invalid", "GitHub rejected the token. Local access has stopped"));
+    if (state.token) {
+      // Shared readers observe the cancellation before the upstream promise
+      // rejects. Give every subscriber the same actionable failure.
+      revoke(rejected);
       await changeCredential(() => cleanup(true)).catch(() => {});
     }
-    throw new GitHubError(
-      FAILURE(
-        "auth_invalid",
-        hadToken
-          ? "GitHub rejected the token. Local access has stopped"
-          : "The token was rejected by GitHub",
-      ),
-    );
+    throw rejected;
   }
   if (response.status === 403 || response.status === 404) {
     throw new GitHubError(
@@ -559,7 +554,7 @@ function connectRepository(port: chrome.runtime.Port): void {
       authority.require(generation);
       if (!controller.signal.aborted && !item.done) port.postMessage({ batch: { ...item.value, sourceGeneration: generation } });
     } catch (error) {
-      if (controller.signal.aborted) port.disconnect();
+      if (controller.signal.aborted && !(error instanceof GitHubError)) port.disconnect();
       else port.postMessage({ error: error instanceof GitHubError ? error.info.message : "Source retrieval failed" });
     } finally {
       pending = false;

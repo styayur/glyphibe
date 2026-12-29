@@ -197,6 +197,7 @@ test("synthetic token stays out of the page, panel markup and storage", async ({
     body: '<div class="react-code-lines"><div class="react-file-line" data-line-number="1">value = 1</div></div>' }));
   await page.goto(file + "#L1");
   const panel = await openPanel(context, extensionId);
+  await openRange(panel);
   await expect(panel.getByRole("combobox", { name: "Analysis scope" })).toBeVisible({ timeout: 60_000 });
 
   await information(panel);
@@ -248,9 +249,9 @@ test("denies private repository analysis without authorization", async ({ contex
 test("reads a simulated private repository and keeps its cache session-only", async ({ context, extensionId }) => {
   const repo = "sample/private";
   const token = crypto.randomUUID();
-  await context.route("https://api.github.com/**", route => {
+  await context.route("https://api.github.com/**", async route => {
     const request = route.request();
-    if (request.headers().authorization !== "Bearer " + token) return route.fulfill({ status: 401 });
+    if ((await request.allHeaders()).authorization !== "Bearer " + token) return route.fulfill({ status: 401 });
     const path = new URL(request.url()).pathname;
     if (path === "/user") return route.fulfill({ json: { login: "sample" } });
     if (path === "/repos/sample/private") return route.fulfill({ json: { private: true, default_branch: "main" } });
