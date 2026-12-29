@@ -95,6 +95,9 @@ try {
       clientInfo: { name: "glyphibe-assurance-client", version: "1.0.0" },
     });
     expect(initialized.serverInfo?.name === "glyphibe", "initialize returns the server identity");
+    if (process.env.GLYPHIBE_EXPECT_VERSION) {
+      expect(initialized.serverInfo.version === process.env.GLYPHIBE_EXPECT_VERSION, "server reports the candidate product version");
+    }
     expect(typeof initialized.protocolVersion === "string", "initialize negotiates a protocol version");
     notify("notifications/initialized");
 

@@ -7,7 +7,7 @@ test("workspace commands locate a symbol, resize with the keyboard and persist a
   await page.getByLabel("Import graph JSON").setInputFiles(
     process.env.GLYPHIBE_TEST_GRAPH ?? path.resolve("tests/data/fixture-graph.json"),
   );
-  await expect(page.getByLabel("Graph mode")).toBeVisible();
+  await expect(page.getByLabel("Graph mode", { exact: true })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.keyboard.press("Control+k");
   const menu = page.getByRole("dialog");

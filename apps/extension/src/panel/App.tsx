@@ -856,7 +856,7 @@ export function App() {
 
   return (
     <div className="app">
-      <ReaderHeader language={language} path={headerPath ?? context?.repo}
+      <ReaderHeader language={language} path={headerPath ?? context?.repo ?? undefined}
         repository={context?.owner ? context.owner + "/" + context.repo : undefined}
         infoButton={infoButton} settingsOpen={settingsOpen} toggleSettings={() => setSettingsOpen(!settingsOpen)}
         actions={context?.kind === "file" || hasGraph ? [

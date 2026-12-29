@@ -37,11 +37,6 @@ const LFS_MARKER = "version https://git-lfs.github.com/spec/v1";
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_FILES_DEFAULT = 300;
 const MAX_TOTAL_BYTES = 24 * 1024 * 1024;
-const FAILURE = (code: ApiError["code"], message: string, retryAfter?: number): ApiError => ({
-  code,
-  message,
-  retryAfter,
-});
 
 interface Settings {
   persistentCache: boolean;

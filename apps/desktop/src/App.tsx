@@ -414,6 +414,7 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || document.querySelector("dialog[open]")) return;
       if (e.key === "Escape" && infoRef.current?.open) {
         infoRef.current.open = false;
         infoRef.current.querySelector("summary")?.focus();
@@ -425,7 +426,7 @@ export default function App() {
         commands();
       }
       if (
-        e.key.toLowerCase() === "f" &&
+        !e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "f" &&
         !(
           e.target instanceof HTMLInputElement ||
           e.target instanceof HTMLTextAreaElement
@@ -439,8 +440,16 @@ export default function App() {
         void open();
       }
     };
+    const closeInfo = (event: PointerEvent) => {
+      const info = infoRef.current;
+      if (info?.open && event.target instanceof Node && !info.contains(event.target)) info.open = false;
+    };
+    addEventListener("pointerdown", closeInfo);
     addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
+    return () => {
+      removeEventListener("pointerdown", closeInfo);
+      removeEventListener("keydown", onKey);
+    };
   }, [commands, open, update]);
   useEffect(() => {
     document.documentElement.dataset.theme = view.theme;
@@ -739,7 +748,7 @@ export default function App() {
           <button onClick={chooseImport} disabled={busy}>
             {text("Import graph", "导入图谱")}
           </button>
-          <button onClick={() => update("focus", true)} title="F">
+          <button onClick={() => { if (infoRef.current) infoRef.current.open = false; update("focus", true); }} title="F">
             {text("Focus", "专注")}
           </button>
           {isTauri() && (
