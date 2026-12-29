@@ -360,6 +360,7 @@ export default function GraphCanvas({
       [".titlebar", "top"],
       [".modes", "top"],
       [".controls", "bottom"],
+      [".graph-caption", "bottom"],
       [".restore", "top"],
     ];
     const projectionKey = `${nodeKey}|${edgeKey}|${layoutKey}`;

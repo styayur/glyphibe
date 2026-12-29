@@ -178,6 +178,9 @@ export default function App() {
   const [recent, setRecent] = useState<[string, string][]>([]);
   const [systemDark, setSystemDark] = useState(false);
   const infoRef = useRef<HTMLDetailsElement>(null);
+  const focusButton = useRef<HTMLButtonElement>(null);
+  const restoreButton = useRef<HTMLButtonElement>(null);
+  const wasFocused = useRef(false);
   useEffect(() => trackSystemTheme(setSystemDark), []);
   useEffect(() => {
     if (!isTauri() || !nativeGraph) return;
@@ -414,8 +417,14 @@ export default function App() {
   }, [text, open, chooseImport, graph, recent, view.locale, nativeGraph, update, select, symbols]);
 
   useEffect(() => {
+    if (view.focus) restoreButton.current?.focus();
+    else if (wasFocused.current) focusButton.current?.focus();
+    wasFocused.current = view.focus;
+  }, [view.focus]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (e.defaultPrevented || e.isComposing || document.querySelector("dialog[open]")) return;
       if (e.key === "Escape" && infoRef.current?.open) {
         infoRef.current.open = false;
         infoRef.current.querySelector("summary")?.focus();
@@ -430,7 +439,9 @@ export default function App() {
         !e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "f" &&
         !(
           e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLTextAreaElement
+          e.target instanceof HTMLTextAreaElement ||
+          e.target instanceof HTMLSelectElement ||
+          (e.target instanceof HTMLElement && e.target.isContentEditable)
         )
       ) {
         e.preventDefault();
@@ -749,7 +760,7 @@ export default function App() {
           <button onClick={chooseImport} disabled={busy}>
             {text("Import graph", "导入图谱")}
           </button>
-          <button onClick={() => { if (infoRef.current) infoRef.current.open = false; update("focus", true); }} title="F">
+          <button ref={focusButton} onClick={() => { if (infoRef.current) infoRef.current.open = false; update("focus", true); }} title="F">
             {text("Focus", "专注")}
           </button>
           {isTauri() && (
@@ -1477,6 +1488,7 @@ export default function App() {
       )}
       {view.focus && (
         <button
+          ref={restoreButton}
           className="restore glass"
           onClick={() => update("focus", false)}
         >

@@ -1015,3 +1015,47 @@ fn module_callbacks_type_only_imports_and_wildcards() {
         && g.nodes[&e.source].label == "cb.ts"
         && g.nodes[&e.target].label == "run"));
 }
+
+#[test]
+fn final_graph_publication_preserves_last_snapshot_on_cancellation_or_invalid_enrichment() {
+    let dir = tempdir().unwrap();
+    let root = dir.path().join("project");
+    fs::create_dir(&root).unwrap();
+    let index = dir.path().join("outside.sqlite");
+    let cancel = Arc::new(AtomicBool::new(false));
+    let options = AnalyzeOptions {
+        cache: Some(index.clone()),
+        cancel: Some(cancel.clone()),
+        ..Default::default()
+    };
+    write(&root, "test.py", "def before(): return 0\n");
+    let first = analyze_and_finish(&root, &options, |graph| {
+        graph.diagnostics.push(Diagnostic {
+            code: "completed".into(),
+            message: "ready".into(),
+            path: None,
+        });
+    })
+    .unwrap();
+    let read = || {
+        IndexStore::open(&index)
+            .unwrap()
+            .load_graph()
+            .unwrap()
+            .unwrap()
+    };
+    let expected = serde_json::to_value(&first).unwrap();
+    assert_eq!(serde_json::to_value(read()).unwrap(), expected);
+    write(&root, "test.py", "def after(): return 1\n");
+    assert!(analyze_and_finish(&root, &options, |_| cancel.store(true, Ordering::SeqCst)).is_err());
+    assert_eq!(serde_json::to_value(read()).unwrap(), expected);
+    cancel.store(false, Ordering::SeqCst);
+    assert!(analyze_and_finish(&root, &options, |g| g.schema_version = 0).is_err());
+    assert_eq!(serde_json::to_value(read()).unwrap(), expected);
+    let retry = analyze(&root, &options).unwrap();
+    assert!(retry.nodes.values().any(|n| n.label == "after"));
+    assert_eq!(
+        serde_json::to_value(read()).unwrap(),
+        serde_json::to_value(retry).unwrap()
+    );
+}

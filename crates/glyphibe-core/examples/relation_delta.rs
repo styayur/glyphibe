@@ -158,4 +158,49 @@ mod tests {
         index.replace(&owners, vec![]).unwrap();
         assert_eq!(index, Relations::build(&[before[1].clone()]));
     }
+
+    #[test]
+    fn moves_need_both_owners_and_preserve_unrelated_incoming_edges() {
+        let old = edge("stable", "a", "b");
+        let other = edge("other", "c", "b");
+        let mut actual = Relations::build(&[old.clone(), other.clone()]);
+        let moved = edge("stable", "b", "b");
+        assert!(
+            actual
+                .replace(&BTreeSet::from(["b".into()]), vec![moved.clone()])
+                .is_err()
+        );
+        assert_eq!(actual, Relations::build(&[old, other.clone()]));
+        let owners = BTreeSet::from(["a".into(), "b".into()]);
+        actual.replace(&owners, vec![moved.clone()]).unwrap();
+        assert_eq!(actual, Relations::build(&[other.clone(), moved]));
+        assert_eq!(actual.replace(&owners, vec![]).unwrap(), 1);
+        assert_eq!(actual, Relations::build(&[other]));
+        assert_eq!(actual.replace(&owners, vec![]).unwrap(), 0);
+    }
+
+    #[test]
+    fn repeated_sharded_replacement_matches_rebuild() {
+        let mut actual = Relations::default();
+        let mut expected: Vec<Edge> = Vec::new();
+        for round in 0..80 {
+            let owner = format!("node-{}", round % 9);
+            let next: Vec<_> = (0..round % 7)
+                .map(|i| {
+                    let mut e = edge(
+                        &format!("{owner}-{i}"),
+                        &owner,
+                        &format!("node-{}", (round + i) % 9),
+                    );
+                    e.stale = round % 4 == 0;
+                    e.evidence.note = format!("round {round}");
+                    e
+                })
+                .collect();
+            expected.retain(|e| e.source != owner);
+            expected.extend(next.clone());
+            actual.replace(&BTreeSet::from([owner]), next).unwrap();
+            assert_eq!(actual, Relations::build(&expected));
+        }
+    }
 }

@@ -532,7 +532,19 @@ pub fn repository_identity(root: &Path) -> (String, String) {
 /// Analyze regular files only. Never follows symlinks, runs project code or writes inside root.
 #[cfg(feature = "fs")]
 pub fn analyze(root: &Path, options: &AnalyzeOptions) -> Result<Graph> {
-    analyze_internal(root, options, false).map(|(graph, _, _)| graph)
+    analyze_and_finish(root, options, |_| {})
+}
+
+/// Apply enrichment before publishing the validated snapshot. A cancelled scan
+/// can populate content-addressed parse entries, but never replaces the last
+/// completed graph with an intermediate, unenriched result.
+#[cfg(feature = "fs")]
+pub fn analyze_and_finish(
+    root: &Path,
+    options: &AnalyzeOptions,
+    finish: impl FnOnce(&mut Graph),
+) -> Result<Graph> {
+    analyze_internal(root, options, false, finish).map(|(graph, _, _)| graph)
 }
 
 /// Scans a repository and also returns the shared resolver and source units
@@ -542,7 +554,7 @@ pub fn analyze_with_learning(
     root: &Path,
     options: &AnalyzeOptions,
 ) -> Result<(Graph, SymbolResolver, Vec<SourceFile>)> {
-    analyze_internal(root, options, true)
+    analyze_internal(root, options, true, |_| {})
 }
 
 #[cfg(feature = "fs")]
@@ -550,6 +562,7 @@ fn analyze_internal(
     root: &Path,
     options: &AnalyzeOptions,
     keep_sources: bool,
+    finish: impl FnOnce(&mut Graph),
 ) -> Result<(Graph, SymbolResolver, Vec<SourceFile>)> {
     let started = Instant::now();
     let root = root
@@ -746,13 +759,28 @@ fn analyze_internal(
     }
     let resolver = build_graph(&mut graph, &parsed, options)?;
     graph.stats.elapsed_ms = started.elapsed().as_millis() as u64;
+    drop(parsed);
     if let Some(previous) = previous {
         graph.reconcile(&previous)?;
+    } else {
+        graph.validate()?;
     }
-    graph.validate()?;
+    if cancelled(options) {
+        bail!("analysis cancelled");
+    }
+    finish(&mut graph);
+    if cancelled(options) {
+        bail!("analysis cancelled");
+    }
+    if graph.repository != repository {
+        bail!("cannot change repository during analysis");
+    }
     if let Some(store) = store.as_mut() {
         store.prune_files(&cached_paths)?;
+        // save_graph validates the final graph before any replacement.
         store.save_graph(&graph)?;
+    } else {
+        graph.validate()?;
     }
     Ok((graph, resolver, sources))
 }

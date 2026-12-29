@@ -1,7 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-use glyphibe_core::{
-    ChangeStatus, Direction, Graph, Impact, IndexStore, NodeKind, fingerprint, stable_id,
-};
+use glyphibe_core::{ChangeStatus, Direction, Graph, Impact, NodeKind, fingerprint, stable_id};
 use serde::Serialize;
 use std::{
     path::{Path, PathBuf},
@@ -173,29 +171,18 @@ async fn scan_root(
     );
     let graph = tauri::async_runtime::spawn_blocking(move || -> Result<Graph, String> {
         let options = glyphibe_parser::AnalyzeOptions {
-            cache: Some(cache.clone()),
-            cancel: Some(cancellation.clone()),
+            cache: Some(cache),
+            cancel: Some(cancellation),
             progress: Some(Arc::new(move |progress| {
                 let _ = progress_app.emit("scan-progress", progress);
             })),
             ..Default::default()
         };
-        let mut graph =
-            glyphibe_parser::analyze(&root_scan, &options).map_err(|e| e.to_string())?;
-        if cancellation.load(Ordering::SeqCst) {
-            return Err("Analysis cancelled.".into());
-        }
-        glyphibe_analysis::enrich(&mut graph, 1.0);
-        glyphibe_explain::map_explanations(&mut graph);
-        if cancellation.load(Ordering::SeqCst) {
-            return Err("Analysis cancelled.".into());
-        }
-        let store = IndexStore::open(&cache).map_err(|e| e.to_string())?;
-        store
-            .bind_repository(&root_scan)
-            .map_err(|e| e.to_string())?;
-        store.save_graph(&graph).map_err(|e| e.to_string())?;
-        Ok(graph)
+        glyphibe_parser::analyze_and_finish(&root_scan, &options, |graph| {
+            glyphibe_analysis::enrich(graph, 1.0);
+            glyphibe_explain::map_explanations(graph);
+        })
+        .map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?

@@ -703,7 +703,7 @@ pre {
     bottom: 154px; max-width: calc(var(--free) - 32px);
     white-space: normal; text-align: center; background: var(--bg); padding-inline: 5px;
   }
-  .compact .graph-caption { bottom: 140px; }
+  .compact:not(.focus) .graph-caption { bottom: 140px; }
   .modes button { padding-inline: 11px; }
   .modes .panel-heading button { padding-inline: 4px; }
   .control-grid { gap: 14px; }
@@ -713,4 +713,35 @@ pre {
 @media (max-width: 1200px) {
   .workspace-info summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .title-actions { gap: 2px; }
+}
+
+/* Reserve a separate footer even when the user pans or zooms in focus mode. */
+.focus .canvas-shell:not([data-mode="Galaxy"]) {
+  display: flex;
+  flex-direction: column;
+}
+.focus .graph-2d { position: relative; flex: 1; min-height: 0; }
+.focus .canvas-shell:not([data-mode="Galaxy"]) .graph-caption {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  padding: 8px 16px;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .titlebar { height: auto; min-height: 49px; padding-block: 5px; }
+  .wordmark { display: none; }
+  .title-actions { margin: 0; width: 100%; flex-wrap: wrap; justify-content: space-between; }
+  .title-actions .command-trigger { gap: 3px; }
+  .modes { max-width: calc(100vw - 12px); }
+  .modes nav { flex-wrap: wrap; }
+  .modes button { padding-inline: 5px; }
+  .left-island, .left-island.collapsed { left: 6px; width: 42vw; padding: 6px; }
+  .detail, .detail.island-collapsed { right: 6px; width: 52vw; padding: 6px; }
+  .panel-heading { flex-wrap: wrap; overflow-wrap: anywhere; }
+  .control-grid { min-width: 0; gap: 6px; }
+  .control-grid label, .control-grid input { min-width: 0; overflow-wrap: anywhere; }
+  .controls { width: calc(100vw - 12px); }
 }

@@ -447,11 +447,10 @@ async fn run(cli: Cli) -> Result<()> {
                 })),
                 ..Default::default()
             };
-            let mut graph = glyphibe_parser::analyze(root, &options)?;
-            glyphibe_analysis::enrich(&mut graph, resolution);
-            glyphibe_explain::map_explanations(&mut graph);
-            graph.validate()?;
-            IndexStore::open(&index)?.save_graph(&graph)?;
+            let graph = glyphibe_parser::analyze_and_finish(root, &options, |graph| {
+                glyphibe_analysis::enrich(graph, resolution);
+                glyphibe_explain::map_explanations(graph);
+            })?;
             print_json(
                 json!({"repository":graph.repository,"revision":graph.revision,"nodes":graph.nodes.len(),
                 "edges":graph.edges.len(),"stats":graph.stats,"diagnostics":graph.diagnostics}),
