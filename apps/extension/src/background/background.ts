@@ -6,6 +6,7 @@
 import { API, FAILURE, GitHubError, validateToken, type TokenState } from "./credentials";
 import type {
   AuthStatus,
+  Cleanup,
   BackgroundEvent,
   CacheIdentity,
   CachedRepository,
@@ -14,7 +15,7 @@ import type {
   SourceBundle,
 } from "../shared/protocol";
 import { bundleDigest, cacheKey } from "../shared/cache";
-import { allEntries, cacheDelete, readEntry, writeEntry } from "./storage";
+import { allEntries, cacheDelete, purgePrivateCache, readEntry, writeEntry } from "./storage";
 import { retryDelay, SharedReads } from "./requests";
 import { SourceAuthority } from "../shared/authority";
 import { manifestPaths, prioritizeSources } from "../shared/repository";
@@ -45,68 +46,41 @@ interface Settings {
 const authority = new SourceAuthority();
 const state = {
   token: null as TokenState | null,
-  tokenBlocked: false,
-  retryForget: false,
-  retryDisable: false,
+  cleanup: { legacyToken: "pending", legacyPreference: "pending", privateCache: "pending" } as Cleanup,
   contexts: new Map<number, GitHubContext>(),
   settings: { persistentCache: false } as Settings,
   ports: new Set<chrome.runtime.Port>(),
 };
 
-// ---------- storage helpers ----------
-
-function sessionArea(): chrome.storage.StorageArea {
-  return chrome.storage.session;
-}
-
+// Grants live exclusively in this worker. Never read a stored credential or
+// preference, even to decide whether to attempt cleanup after an upgrade.
+let cacheAccess = new AbortController();
+const streams = new Set<AbortController>();
+let validation: AbortController | undefined;
 let consentRevocation = 0;
-function denyPersistence() {
+
+function rotate() {
   authority.rotate();
-  state.settings.persistentCache = false;
-  state.retryDisable = true;
-  broadcast({ type: "auth", status: authStatus() });
+  cacheAccess.abort();
+  cacheAccess = new AbortController();
+  for (const reader of activeReads.values()) reader.abort();
+  for (const controller of streams) controller.abort();
+  streams.clear();
 }
 
-async function setPersistence(enabled: boolean, revocation = consentRevocation) {
-  if (enabled) {
-    if (!state.settings.persistentCache) await purgePrivateCache();
-    if (revocation !== consentRevocation) throw new Error("Consent superseded");
-    await chrome.storage.local.set({ settings: { persistentCache: true }, consentPending: true });
-    // Only explicit consent after cleanup can lift a failed opt-out.
-    try {
-      if (revocation !== consentRevocation) throw new Error("Consent superseded");
-      await sessionArea().set({ cacheBlocked: false });
-      if (revocation !== consentRevocation) throw new Error("Consent superseded");
-      await chrome.storage.local.set({ consentPending: false });
-    } catch (error) {
-      // A previous opt-out may have saved only the local preference.
-      // Undo the partial grant before a new worker can restore it.
-      if (revocation === consentRevocation) await setPersistence(false);
-      throw error;
-    }
-    if (revocation !== consentRevocation) throw new Error("Consent superseded");
-    state.settings.persistentCache = true;
-    state.retryDisable = false;
-    broadcast({ type: "auth", status: authStatus() });
-  } else {
-    if (!state.retryDisable || state.settings.persistentCache) denyPersistence();
-    try {
-      // Independent of local preference writes. Still try both primary
-      // operations if the fallback store is unavailable.
-      await sessionArea().set({ cacheBlocked: true }).catch(() => {});
-      try {
-        await chrome.storage.local.set({ settings: { persistentCache: false } });
-      } catch (error) {
-        await chrome.storage.local.remove("settings").catch(() => {});
-        throw error;
-      } finally {
-        await purgePrivateCache();
-      }
-      state.retryDisable = false;
-    } finally {
-      broadcast({ type: "auth", status: authStatus() });
-    }
-  }
+function denyPersistence() {
+  consentRevocation++;
+  rotate();
+  state.settings.persistentCache = false;
+}
+
+async function setPersistence(enabled: boolean, revocation: number) {
+  if (revocation !== consentRevocation) throw new Error("Consent superseded");
+  if (enabled && !state.token) throw new GitHubError(FAILURE("auth_required", "Verify a token first"));
+  if (!enabled || !state.settings.persistentCache) await cleanup(false);
+  if (revocation !== consentRevocation) throw new Error("Consent superseded");
+  state.settings.persistentCache = enabled;
+  broadcast({ type: "auth", status: authStatus() });
   return { settings: { persistentCache: enabled } };
 }
 
@@ -116,8 +90,9 @@ function authStatus(): AuthStatus {
     mode: state.token ? "token" : "anonymous",
     accountLabel: state.token ? `token-${state.token.fingerprint.slice(0, 8)}` : null,
     tokenSession: Boolean(state.token),
-    retryForget: state.retryForget,
-    retryDisable: state.retryDisable,
+    cleanup: { ...state.cleanup },
+    retryForget: state.cleanup.legacyToken === "failed" || (!state.token && state.cleanup.privateCache === "failed"),
+    retryDisable: state.cleanup.legacyPreference === "failed" || state.cleanup.privateCache === "failed",
     persistentCache: state.settings.persistentCache,
     scopes: state.token?.scopes ?? [],
     checkedAt: state.token?.checkedAt ?? Date.now(),
@@ -134,28 +109,58 @@ function changeCredential<T>(apply: () => Promise<T>): Promise<T> {
   return result;
 }
 
-async function invalidateToken(): Promise<void> {
-  authority.rotate();
+// Synchronous denial is independent of the serialized best-effort cleanup.
+// A delayed validation, account switch or opt-in cannot outlive this point.
+function revoke() {
+  credentialIntent++;
+  validation?.abort();
+  validation = undefined;
   state.token = null;
+  denyPersistence();
   broadcast({ type: "auth", status: authStatus() });
-  state.retryForget = true;
-  try {
-    // Record a denial outside the session before attempting deletion.
-    // Never put a credential or account identifier in local storage.
-    if (!state.tokenBlocked) {
-      state.tokenBlocked = await chrome.storage.local.set({ tokenBlocked: true }).then(() => true, () => false);
-    }
+}
+
+async function cleanup(includeToken: boolean) {
+  const tasks: [keyof Cleanup, () => Promise<void>][] = [
+    ["legacyPreference", () => chrome.storage.local.remove(["settings", "tokenBlocked", "consentPending"])],
+    ["privateCache", purgePrivateCache],
+  ];
+  if (includeToken) tasks.push(["legacyToken", async () => {
     try {
-      await sessionArea().remove("token");
-    } catch (error) {
-      if (!state.tokenBlocked) await sessionArea().set({ token: null }).catch(() => {});
-      throw error;
+      await chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
     } finally {
-      await purgePrivateCache();
+      await chrome.storage.session.remove(["token", "cacheBlocked", "workerGeneration"]);
     }
-    state.retryForget = false;
-  } finally {
+  }]);
+  for (const [key] of tasks) state.cleanup[key] = "pending";
+  broadcast({ type: "auth", status: authStatus() });
+  const results = await Promise.allSettled(tasks.map(async ([, action]) => action()));
+  results.forEach((result, i) => {
+    state.cleanup[tasks[i][0]] = result.status === "fulfilled" ? "complete" : "failed";
+  });
+  broadcast({ type: "auth", status: authStatus() });
+  if (results.some(result => result.status === "rejected")) throw new Error("Local cleanup unconfirmed");
+}
+
+async function authorize(token: string) {
+  revoke();
+  const intent = credentialIntent;
+  const controller = new AbortController();
+  validation = controller;
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  try {
+    await changeCredential(() => cleanup(true));
+    controller.signal.throwIfAborted();
+    const next = await validateToken(token, controller.signal);
+    controller.signal.throwIfAborted();
+    if (intent !== credentialIntent) throw new Error("Credential change superseded");
+    rotate();
+    state.token = next;
     broadcast({ type: "auth", status: authStatus() });
+    return { status: authStatus() };
+  } finally {
+    clearTimeout(timer);
+    if (validation === controller) validation = undefined;
   }
 }
 
@@ -173,6 +178,7 @@ function broadcast(event: BackgroundEvent): void {
 
 let cooldown: { generation: string; until: number } | undefined;
 async function github(path: string, init: RequestInit = {}, accept = "application/vnd.github+json"): Promise<Response> {
+  init.signal?.throwIfAborted();
   const generation = authority.generation;
   if (cooldown?.generation === generation && cooldown.until > Date.now()) {
     throw new GitHubError(FAILURE("rate_limited", "GitHub API rate limit reached", cooldown.until - Date.now()));
@@ -202,15 +208,15 @@ async function github(path: string, init: RequestInit = {}, accept = "applicatio
     // A rejected token is no longer usable; drop it and its protected cache
     // instead of leaving stale authorization in the session.
     const hadToken = Boolean(state.token);
-    if (hadToken) await changeCredential(async () => {
-      authority.require(generation);
-      await invalidateToken();
-    });
+    if (hadToken) {
+      revoke();
+      await changeCredential(() => cleanup(true)).catch(() => {});
+    }
     throw new GitHubError(
       FAILURE(
         "auth_invalid",
         hadToken
-          ? "The token was rejected by GitHub and was cleared from this session"
+          ? "GitHub rejected the token. Local access has stopped"
           : "The token was rejected by GitHub",
       ),
     );
@@ -278,6 +284,7 @@ async function fetchFile(
   isPrivate: boolean,
   options: StreamOptions,
 ): Promise<FetchedText | null> {
+  options.signal?.throwIfAborted();
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   const response = isPrivate
     ? await github(
@@ -529,11 +536,13 @@ async function* repositoryBatches(
 function connectRepository(port: chrome.runtime.Port): void {
   let stream: ReturnType<typeof repositoryBatches> | null = null;
   const controller = new AbortController();
-  // Bind once at connection time, after any session restoration. A later
+  streams.add(controller);
+  // Bind once at connection time. A later
   // account switch must invalidate this port, even before its first batch.
-  const origin = initialized.then((ok) => ok ? authority.generation : null);
+  const origin = authority.generation;
   let pending = false;
   port.onDisconnect.addListener(() => {
+    streams.delete(controller);
     controller.abort();
     void stream?.return(undefined).catch(() => undefined);
   });
@@ -541,8 +550,7 @@ function connectRepository(port: chrome.runtime.Port): void {
     if (pending) return;
     pending = true;
     try {
-      const generation = await origin;
-      if (!generation) throw new Error("Session initialization failed");
+      const generation = origin;
       controller.signal.throwIfAborted();
       if (message.context && !stream) stream = repositoryBatches(message.context, controller.signal, Boolean(message.includeExternal));
       if (!stream) throw new Error("No source session");
@@ -551,7 +559,8 @@ function connectRepository(port: chrome.runtime.Port): void {
       authority.require(generation);
       if (!controller.signal.aborted && !item.done) port.postMessage({ batch: { ...item.value, sourceGeneration: generation } });
     } catch (error) {
-      if (!controller.signal.aborted) port.postMessage({ error: error instanceof Error ? error.message : "Source retrieval failed" });
+      if (controller.signal.aborted) port.disconnect();
+      else port.postMessage({ error: error instanceof GitHubError ? error.info.message : "Source retrieval failed" });
     } finally {
       pending = false;
     }
@@ -562,12 +571,15 @@ function connectRepository(port: chrome.runtime.Port): void {
 
 function ownedByCurrentAccount(entry: CachedRepository): boolean {
   if (entry.visibility !== "private") return entry.visibility === "public" && !entry.account;
-  return state.settings.persistentCache && Boolean(state.token) && entry.account === state.token?.fingerprint;
+  return state.settings.persistentCache && Boolean(state.token) && entry.account === state.token?.fingerprint &&
+    entry.sourceGeneration === authority.generation;
 }
 
 async function cacheList(): Promise<CachedRepository[]> {
-  return (await allEntries())
-    .filter((entry) => entry.format === 2 && ownedByCurrentAccount(entry));
+  const generation = authority.generation;
+  const entries = await allEntries();
+  authority.require(generation);
+  return entries.filter((entry) => entry.format === 2 && ownedByCurrentAccount(entry));
 }
 
 async function cacheGet(identity: CacheIdentity, visibility?: "private" | "public"): Promise<unknown> {
@@ -586,24 +598,48 @@ async function cacheGet(identity: CacheIdentity, visibility?: "private" | "publi
       continue;
     }
     if (!ownedByCurrentAccount(entry)) continue;
-    if (entry.visibility === "private") authority.require(generation);
+    if (entry.visibility === "private") {
+      authority.require(generation);
+      if (bundle.sourceGeneration !== generation || bundle.visibleOnly ||
+          bundle.repository !== `${identity.owner}/${identity.repo}` || bundle.revision !== identity.revision) continue;
+      // Metadata alone does not prove Contents access. Recheck the exact
+      // revision before releasing private source, even on a digest hit.
+      const path = [identity.owner, identity.repo, "git", "trees", identity.revision].map(encodeURIComponent).join("/");
+      const controller = new AbortController();
+      const signal = cacheAccess.signal;
+      const stop = () => controller.abort();
+      const timer = setTimeout(stop, 15_000);
+      signal.addEventListener("abort", stop, { once: true });
+      try {
+        const proof = await github("/repos/" + path, { signal: controller.signal });
+        void proof.body?.cancel().catch(() => {});
+        controller.signal.throwIfAborted();
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", stop);
+      }
+    }
+    authority.require(generation);
     return { bundle: { ...bundle, sourceGeneration: generation } };
   }
   return null;
 }
 
 async function cachePut(identity: CacheIdentity, value: unknown, visibility: "public" | "private"): Promise<boolean> {
+  const generation = authority.generation;
+  const bundle = (value as { bundle?: SourceBundle } | null)?.bundle;
+  if (!bundle) throw new GitHubError(FAILURE("internal", "Cache value is not a source bundle"));
+  if (visibility === "private" || bundle.sourceGeneration) authority.require(bundle.sourceGeneration);
   if (visibility === "private" && !state.settings.persistentCache) {
     throw new GitHubError(FAILURE("forbidden", "Private results are session-only until persistent cache is enabled"));
   }
   if (visibility === "private" && !state.token) {
     throw new GitHubError(FAILURE("forbidden", "Private results require a session token before they can be stored"));
   }
-  const bundle = (value as { bundle?: SourceBundle } | null)?.bundle;
-  if (!bundle) throw new GitHubError(FAILURE("internal", "Cache value is not a source bundle"));
   if (bundle.private !== (visibility === "private")) throw new Error("Source visibility mismatch");
   if (visibility === "private") {
     authority.require(bundle.sourceGeneration);
+    if (bundle.repository !== `${identity.owner}/${identity.repo}` || bundle.revision !== identity.revision) return false;
     // A signed-in page and the extension token can represent different people.
     // Only authenticated API reads establish the account for a persistent private bundle.
     if (bundle.visibleOnly) return false;
@@ -622,23 +658,16 @@ async function cachePut(identity: CacheIdentity, value: unknown, visibility: "pu
     bundleHash: await bundleDigest(bundle),
     visibility,
     account: visibility === "private" ? account : null,
+    ...(visibility === "private" ? { sourceGeneration: generation } : {}),
     bytes: utf8Bytes(JSON.stringify({ bundle })),
     updatedAt: Date.now(),
     persistent: visibility === "public" || state.settings.persistentCache,
     value: { bundle },
   };
-  const stored = await writeEntry(entry, () => visibility === "public" || (
-    bundle.sourceGeneration === authority.generation && state.settings.persistentCache &&
-    state.token?.fingerprint === account
-  ));
-  if (visibility === "private") authority.require(bundle.sourceGeneration);
+  authority.require(generation);
+  const stored = await writeEntry(entry, cacheAccess.signal);
+  authority.require(generation);
   return stored;
-}
-
-async function purgePrivateCache(): Promise<void> {
-  for (const entry of await allEntries()) {
-    if (entry.visibility === "private") await cacheDelete(entry.key);
-  }
 }
 
 // ---------- message routing ----------
@@ -674,12 +703,8 @@ async function activeContext(): Promise<GitHubContext | null> {  const [tab] = a
 }
 
 async function handle(request: PanelRequest): Promise<unknown> {
-  // Listeners must register synchronously. State-dependent messages wait for
-  // the original settings, credential and private cache cleanup first.
-  if (request.type !== "context/request" && request.type !== "context/highlight" &&
-    !(await initialized)) {
-    throw new GitHubError(FAILURE("internal", "Session initialization failed"));
-  }
+  // Anonymous reading need not wait for disk. Grants always queue behind
+  // startup cleanup and independently require their own successful purge.
   switch (request.type) {
     case "context/request":
       return { context: await activeContext() };
@@ -715,69 +740,19 @@ async function handle(request: PanelRequest): Promise<unknown> {
     case "auth/set": {
       const token = request.token.trim();
       if (!token) throw new GitHubError(FAILURE("auth_invalid", "Token is empty"));
-      const intent = ++credentialIntent;
-      const next = await validateToken(token, AbortSignal.timeout(15_000));
-      return changeCredential(async () => {
-        if (intent !== credentialIntent) throw new Error("Credential change superseded");
-        // Forget may have removed the session but failed to delete private rows.
-        if (!state.token) await purgePrivateCache();
-        else if (state.token.fingerprint !== next.fingerprint) await invalidateToken();
-        if (intent !== credentialIntent) throw new Error("Credential change superseded");
-        // A worker killed after the session write must not authorize a pending token.
-        if (!state.tokenBlocked) {
-          await chrome.storage.local.set({ tokenBlocked: true });
-          state.tokenBlocked = true;
-        }
-        if (intent !== credentialIntent) throw new Error("Credential change superseded");
-        try {
-          await sessionArea().set({ token });
-        } catch (error) {
-          await invalidateToken().catch(() => {});
-          throw error;
-        }
-        // A forget or replacement can arrive while Chrome is writing. The
-        // queue still owns storage here, so no newer write can be erased.
-        if (intent !== credentialIntent) {
-          await invalidateToken();
-          throw new Error("Credential change superseded");
-        }
-        if (state.tokenBlocked) {
-          try {
-            await chrome.storage.local.set({ tokenBlocked: false });
-          } catch (error) {
-            await invalidateToken().catch(() => {});
-            throw error;
-          }
-          state.tokenBlocked = false;
-          if (intent !== credentialIntent) {
-            await invalidateToken();
-            throw new Error("Credential change superseded");
-          }
-        }
-        state.retryForget = false;
-        authority.rotate();
-        state.token = next;
-        broadcast({ type: "auth", status: authStatus() });
-        return { status: authStatus() };
-      });
+      return authorize(token);
     }
     case "auth/clear":
-      credentialIntent++;
-      // Revoke access immediately even when storage is queued behind another transition.
-      state.token = null;
-      authority.rotate();
-      state.retryForget = true;
-      broadcast({ type: "auth", status: authStatus() });
-      await changeCredential(invalidateToken);
+      revoke();
+      await changeCredential(() => cleanup(true));
       return { status: authStatus() };
     case "auth/status":
       return { status: authStatus() };
     case "settings/persistentCache": {
       const enabled = request.enabled === true;
       if (!enabled) {
-        // Deny reads and invalidate pending grants before waiting behind a storage write.
-        consentRevocation++;
         denyPersistence();
+        broadcast({ type: "auth", status: authStatus() });
       }
       const revocation = consentRevocation;
       return changeCredential(() => setPersistence(enabled, revocation));
@@ -818,7 +793,9 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     void handle(value as PanelRequest)
       .then((data) => sendResponse({ ok: true, data }))
       .catch((error: unknown) => {
-        const info = error instanceof GitHubError ? error.info : FAILURE("internal", error instanceof Error ? error.message : "Unexpected failure");
+        const info = error instanceof GitHubError ? error.info : FAILURE("internal",
+          value.type === "auth/set" ? "Token verification failed" :
+          error instanceof Error && error.message === "Source authorization changed" ? error.message : "Request failed");
         sendResponse({ ok: false, error: info });
       });
     return true;
@@ -841,42 +818,7 @@ chrome.tabs.onRemoved.addListener((tabId) => state.contexts.delete(tabId));
 
 // ---------- startup ----------
 
-async function startup(): Promise<void> {
-  const [stored, local] = await Promise.all([
-    sessionArea().setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).then(() => sessionArea().get(["token", "cacheBlocked"])),
-    chrome.storage.local.get(["settings", "tokenBlocked", "consentPending"]),
-    chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {}),
-  ]);
-  const settings = local.settings as Partial<Settings> | undefined;
-  const denied = stored.cacheBlocked === true || local.consentPending === true;
-  state.settings.persistentCache = settings?.persistentCache === true && !denied;
-  state.retryDisable = settings?.persistentCache === true && denied;
-  state.tokenBlocked = local.tokenBlocked === true;
-  if (state.tokenBlocked) {
-    state.retryForget = Boolean(stored.token);
-  } else if (typeof stored.token === "string" && stored.token) {
-    try {
-      // Refuse restoration when this worker cannot record even a session denial.
-      await sessionArea().set({ workerGeneration: authority.generation });
-      state.token = await validateToken(stored.token, AbortSignal.timeout(15_000));
-      authority.rotate();
-    } catch {
-      await invalidateToken().catch(() => {});
-      return;
-    }
-  }
-  if (!state.settings.persistentCache || !state.token) {
-    // Both reads and writes are gated. Leave cleanup actions reachable.
-    try {
-      await purgePrivateCache();
-    } catch {
-      if (!state.token) state.retryForget = true;
-      if (!state.settings.persistentCache) state.retryDisable = true;
-    }
-  }
-  if (state.token) broadcast({ type: "auth", status: authStatus() });
-}
-
-// Convert rejection to a closed gate even when the worker wakes without a panel.
-const initialized = startup().then(() => true, () => false);
-
+void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+void changeCredential(() => cleanup(true)).catch(() => {
+  // Per-store failures are reported via auth/status and remain retryable.
+});

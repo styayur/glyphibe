@@ -44,7 +44,15 @@ export interface SelectionInfo {
 
 export type AuthMode = "anonymous" | "page" | "token";
 
+export type CleanupState = "pending" | "failed" | "complete";
+export interface Cleanup {
+  legacyToken: CleanupState;
+  legacyPreference: CleanupState;
+  privateCache: CleanupState;
+}
+
 export interface AuthStatus {
+  cleanup: Cleanup;
   sourceGeneration: string;
   mode: AuthMode;
   /** Non-secret account label, e.g. token fingerprint prefix. */
@@ -109,6 +117,7 @@ export interface CachedRepository {
   bundleHash: string;
   visibility: "public" | "private";
   account?: string | null;
+  sourceGeneration?: string;
   bytes: number;
   updatedAt: number;
   persistent: boolean;

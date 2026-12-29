@@ -14,7 +14,7 @@ export function isOwnExtension(sender: SenderIdentity, extensionId: string): boo
 }
 
 export function isExtensionPage(sender: SenderIdentity, extensionId: string): boolean {
-  return isOwnExtension(sender, extensionId) && typeof sender.url === "string" && sender.url.startsWith(`chrome-extension://${extensionId}/`);
+  return isOwnExtension(sender, extensionId) && sender.url === `chrome-extension://${extensionId}/sidepanel.html`;
 }
 
 export function isGitHubContentScript(sender: SenderIdentity, extensionId: string): boolean {

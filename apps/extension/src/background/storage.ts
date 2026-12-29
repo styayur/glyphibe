@@ -94,6 +94,27 @@ export function allEntries(): Promise<CachedRepository[]> {
   });
 }
 
+// One commit covers both halves, including orphan bodies from damaged profiles.
+// Only keys and metadata are read, never the complete source store.
+export function purgePrivateCache(): Promise<void> {
+  return transaction(stores, "readwrite", (tx) => {
+    const entries = tx.objectStore("entries");
+    const bodies = tx.objectStore("bodies");
+    const metadata = entries.getAll();
+    const keys = bodies.getAllKeys();
+    keys.onsuccess = () => {
+      try {
+        const keep = new Set<IDBValidKey>();
+        for (const row of metadata.result as CachedRepository[]) {
+          if (row.visibility === "public" && !row.account) keep.add(row.key);
+          else entries.delete(row.key);
+        }
+        for (const key of keys.result) if (!keep.has(key)) bodies.delete(key);
+      } catch { tx.abort(); }
+    };
+  });
+}
+
 export function cacheDelete(key: string): Promise<void> {
   return transaction(stores, "readwrite", (tx) => {
     for (const name of stores) tx.objectStore(name).delete(key);
@@ -108,16 +129,22 @@ export function readEntry(key: string): Promise<Entry | null> {
   });
 }
 
-export async function writeEntry(entry: Entry, stillAllowed: () => boolean): Promise<boolean> {
+export async function writeEntry(entry: Entry, signal: AbortSignal): Promise<boolean> {
   const { value, ...meta } = entry;
   if (meta.bytes > maxBytes) return false;
-  return transaction(stores, "readwrite", (tx, done) => {
+  let pending: IDBTransaction | undefined;
+  const abort = () => {
+    try { pending?.abort(); } catch { /* A completed transaction precedes the queued purge. */ }
+  };
+  signal.addEventListener("abort", abort, { once: true });
+  return transaction<boolean>(stores, "readwrite", (tx, done) => {
+    pending = tx;
     const entries = tx.objectStore("entries");
     const bodies = tx.objectStore("bodies");
     const scan = entries.getAll();
     scan.onsuccess = () => {
       try {
-        if (!stillAllowed()) return done(false);
+        if (signal.aborted) return done(false);
         for (const key of victims(scan.result.filter(row => row.key !== meta.key), meta.bytes)) {
           entries.delete(key);
           bodies.delete(key);
@@ -127,5 +154,5 @@ export async function writeEntry(entry: Entry, stillAllowed: () => boolean): Pro
         done(true);
       } catch { tx.abort(); }
     };
-  });
+  }).finally(() => signal.removeEventListener("abort", abort));
 }

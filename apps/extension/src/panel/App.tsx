@@ -97,6 +97,7 @@ export function App() {
   const [language, setLanguage] = useState<Language>(() => detectLanguage());
   const [context, setContext] = useState<GitHubContext | null>(null);
   const authRevision = useRef(0);
+  const liveGeneration = useRef<string | undefined>(undefined);
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [cache, setCache] = useState<CachedRepository[]>([]);
   const [tab, setTab] = useState<Intent>("explain");
@@ -383,6 +384,7 @@ export function App() {
       try {
         await buildGraph(graphKernel, target, nextScope, sourceBundle.current, includeExternal, controller.signal, (frame) => {
           if (token !== generation.current) return;
+          if (frame.bundle.private && frame.bundle.sourceGeneration !== liveGeneration.current) throw new Error("Source authorization changed");
           const graph = indexGraph(frame.summary);
           const { repository, revision, files } = frame.bundle;
           checkpoint = { repository, revision, files, limits, learning: frame.learning };
@@ -439,31 +441,63 @@ export function App() {
   // Context from the service worker: analyze files automatically, show a
   // deliberate entry point for repository pages.
   useEffect(() => {
-    const port = connectPanel();
-    let receivedContext = false;
-    const initialRevision = authRevision.current;
-    port.onMessage.addListener((event: BackgroundEvent) => {
-      if (event.type === "context") {
-        receivedContext = true;
-        setContext(event.context);
-      } else if (event.type === "auth") {
-        authRevision.current++;
-        setCache([]);
-        setAuth(event.status);
-      } else if (event.type === "cache") {
-        setCache(event.entries);
+    let disposed = false;
+    let port: chrome.runtime.Port;
+    let retry: ReturnType<typeof setTimeout>;
+    const acceptAuth = (status: AuthStatus | null) => {
+      if (liveGeneration.current !== status?.sourceGeneration) {
+        generation.current++;
+        learnSequence.current++;
+        rangeSequence.current++;
+        declarationJob.current?.abort();
+        graphJob.current?.abort();
+        sourceBundle.current = null;
+        kernel.cancel();
+        graphKernel.cancel();
+        liveGeneration.current = status?.sourceGeneration;
       }
-    });
-    void request<{ status: AuthStatus }>({ type: "auth/status" })
-      .then(({ status }) => { if (authRevision.current === initialRevision) setAuth(status); })
-      .catch(() => { if (authRevision.current === initialRevision) setSessionFailed(true); });
-    void request<{ context: GitHubContext | null }>({ type: "context/request" })
-      .then(({ context: current }) => { if (!receivedContext) setContext(current); })
-      .catch(() => {});
+      setCache([]);
+      setAuth(status);
+      setSessionFailed(!status);
+    };
+    function subscribe() {
+      if (disposed) return;
+      let receivedContext = false;
+      const initialRevision = authRevision.current;
+      const currentPort = connectPanel();
+      port = currentPort;
+      currentPort.onDisconnect.addListener(() => {
+        if (disposed || currentPort !== port) return;
+        authRevision.current++;
+        acceptAuth(null);
+        retry = setTimeout(subscribe, 250);
+      });
+      currentPort.onMessage.addListener((event: BackgroundEvent) => {
+        if (disposed || currentPort !== port) return;
+        if (event.type === "context") {
+          receivedContext = true;
+          setContext(event.context);
+        } else if (event.type === "auth") {
+          authRevision.current++;
+          acceptAuth(event.status);
+        }
+      });
+      void request<{ status: AuthStatus }>({ type: "auth/status" })
+        .then(({ status }) => { if (!disposed && authRevision.current === initialRevision) acceptAuth(status); })
+        .catch(() => { if (!disposed && authRevision.current === initialRevision) acceptAuth(null); });
+      void request<{ context: GitHubContext | null }>({ type: "context/request" })
+        .then(({ context: current }) => { if (!disposed && currentPort === port && !receivedContext) setContext(current); })
+        .catch(() => {});
+    }
+    subscribe();
     const manifest = chrome.runtime.getManifest();
     setVersion(manifest.version_name ?? manifest.version);
-    return () => port.disconnect();
-  }, []);
+    return () => {
+      disposed = true;
+      clearTimeout(retry);
+      port.disconnect();
+    };
+  }, [kernel, graphKernel]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -499,7 +533,7 @@ export function App() {
       if (target.source) kernel.start();
       void loadSource(target, controller.signal).then(async (bundle) => {
         controller.signal.throwIfAborted();
-        if (bundle.private && bundle.sourceGeneration !== account) throw new Error("Source authorization changed");
+        if (bundle.private && (bundle.sourceGeneration !== account || account !== liveGeneration.current)) throw new Error("Source authorization changed");
         sourceBundle.current = bundle;
         await openLearning(kernel, bundle);
         controller.signal.throwIfAborted();
@@ -705,11 +739,13 @@ export function App() {
   }, [reveal, readTarget]);
 
   const authIntent = useRef(0);
+  const persistenceIntent = useRef(0);
   // A delayed request reply must not replace a newer port notification.
   const refreshAuth = useCallback(async () => {
     const revision = ++authRevision.current;
     const { status } = await request<{ status: AuthStatus }>({ type: "auth/status" });
     if (authRevision.current === revision) {
+      liveGeneration.current = status.sourceGeneration;
       setCache([]);
       setAuth(status);
     }
@@ -729,12 +765,14 @@ export function App() {
     const intent = ++authIntent.current;
     setAuthBusy(false);
     setAuthError(null);
+    persistenceIntent.current++;
+    setAuth(null);
+    setCache([]);
     void request({ type: "auth/clear" }).then(refreshAuth).catch(() => {
       if (intent === authIntent.current) setAuthError("Session cleanup failed");
     });
   }, [refreshAuth]);
 
-  const persistenceIntent = useRef(0);
   const togglePersistent = useCallback((enabled: boolean) => {
     const intent = ++persistenceIntent.current;
     setAuthError(null);

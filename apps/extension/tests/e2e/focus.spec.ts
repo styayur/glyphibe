@@ -81,6 +81,7 @@ test("private API results stay with the credential generation that fetched them"
       if (path.origin !== "https://api.github.com") return original(input, init);
       if (path.pathname === "/user") return Response.json({ login: "synthetic-account" });
       if (path.pathname === "/repos/sample/private") return Response.json({ private: true, default_branch: "main" });
+      if (path.pathname.startsWith("/repos/sample/private/git/trees/")) return Response.json({ tree: [] });
       if (path.pathname.endsWith("/contents/a.py")) return new Response("value = 1");
       return new Response(null, { status: 404 });
     };

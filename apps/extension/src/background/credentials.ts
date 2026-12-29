@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import { isRateLimited } from "../shared/github-errors";
 import type { ApiError } from "../shared/protocol";
 export const API = "https://api.github.com";
 export const FAILURE = (code: ApiError["code"], message: string, retryAfter?: number): ApiError => ({
@@ -39,6 +40,12 @@ export async function validateToken(token: string, signal?: AbortSignal): Promis
     cache: "no-store",
   });
   if (!response.ok) {
+    if (isRateLimited(response.status, response.headers.get("x-ratelimit-remaining"), response.headers.get("retry-after"))) {
+      throw new GitHubError(FAILURE("rate_limited", "GitHub API rate limit reached"));
+    }
+    if (response.status === 403 || response.status === 404) {
+      throw new GitHubError(FAILURE(response.status === 403 ? "forbidden" : "not_found", "Unable to verify GitHub account"));
+    }
     throw new GitHubError(
       response.status === 401
         ? FAILURE("auth_invalid", "The token was rejected by GitHub")

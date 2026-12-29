@@ -98,7 +98,7 @@ test("keyboard returns from bilingual settings at narrow width and enlarged text
     const root = document.documentElement;
     return root.scrollWidth - root.clientWidth;
   });
-  for (const width of [280, 265, 240, 220]) {
+  for (const width of [320, 280, 265, 240, 220]) {
     await panel.setViewportSize({ width, height: 620 });
     expect(await overflow()).toBe(0);
     await expect(panel.locator(".breadcrumb")).toBeVisible();

@@ -88,7 +88,7 @@ export function Settings({
             {t.authSave}
           </button>
         </form>
-        {(auth?.tokenSession || auth?.retryForget || error === "Session cleanup failed") && (
+        {(busy || auth?.tokenSession || auth?.retryForget || error === "Session cleanup failed") && (
           <div className="auth-row">
             <span className="account">{auth?.accountLabel}</span>
             <button type="button" className="link" onClick={onClearToken}>
@@ -96,6 +96,8 @@ export function Settings({
             </button>
           </div>
         )}
+        {auth && Object.values(auth.cleanup).includes("pending") &&
+          <p role="status" className="note">{language === "zh" ? "正在清理本地数据…" : "Cleaning local data…"}</p>}
         {auth?.retryForget && error !== "Session cleanup failed" &&
           <p role="alert" className="error-text">{readableError("Session cleanup failed", language)}</p>}
         {error && <p role="alert" className="error-text">{readableError(error, language)}</p>}
@@ -105,6 +107,7 @@ export function Settings({
         <label className="toggle">
           <input
             type="checkbox"
+            disabled={!auth?.tokenSession}
             checked={auth?.persistentCache ?? false}
             onChange={(event) => onPersistent(event.target.checked)}
           />

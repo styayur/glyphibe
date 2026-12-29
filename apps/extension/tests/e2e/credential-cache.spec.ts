@@ -19,6 +19,39 @@ async function stopWorker(context: BrowserContext, panel: Page, worker: Worker) 
   await devtools.detach();
 }
 
+test("total storage refusal then recovery never revives a legacy credential", async ({ context, extensionId }) => {
+  const worker = context.serviceWorkers()[0];
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const send = (message: object) => panel.evaluate(m => chrome.runtime.sendMessage(m), message);
+  let checks = 0;
+  await context.route("https://api.github.com/**", route => {
+    if (new URL(route.request().url()).pathname === "/user") checks++;
+    return route.fulfill({ json: { login: "synthetic" } });
+  });
+  const auth = await send({ type: "auth/set", token: "synthetic-account" });
+  expect(auth.ok).toBe(true);
+  expect(checks).toBe(1);
+  await worker.evaluate(async () => {
+    // Recreate a legacy session, including the old consent preference.
+    await chrome.storage.session.set({ token: "synthetic-account" });
+    await chrome.storage.local.set({ settings: { persistentCache: true }, tokenBlocked: false });
+    const deny = async () => { throw new Error("read-only"); };
+    for (const area of [chrome.storage.local, chrome.storage.session]) {
+      area.set = area.remove = area.clear = deny;
+    }
+    IDBDatabase.prototype.transaction = () => { throw new Error("read-only"); };
+  });
+  expect(await send({ type: "auth/clear" })).toMatchObject({ ok: false });
+  expect((await send({ type: "auth/status" })).data.status).toMatchObject({ mode: "anonymous", retryForget: true });
+  expect(await panel.evaluate(async () => Boolean((await chrome.storage.session.get("token")).token))).toBe(true);
+  await stopWorker(context, panel, worker);
+  const after = (await send({ type: "auth/status" })).data.status;
+  expect(after.sourceGeneration).not.toBe(auth.data.status.sourceGeneration);
+  expect({ checks, mode: after.mode, consent: after.persistentCache }).toEqual({ checks: 1, mode: "anonymous", consent: false });
+  await expect.poll(() => panel.evaluate(async () => "token" in await chrome.storage.session.get("token"))).toBe(false);
+});
+
 test("opting back in cannot persist a private bundle from the previous consent period", async ({ context, extensionId }) => {
   const worker = context.serviceWorkers()[0];
   await worker.evaluate(() => {
@@ -65,7 +98,8 @@ test("Forget remains effective across a Chromium worker restart with a retained 
   expect((await get()).data.value.bundle.private).toBe(true);
   await panel.locator(".info").click();
   await panel.getByRole("button", { name: "English" }).click();
-  await worker.evaluate(() => {
+  await worker.evaluate(async () => {
+    await chrome.storage.session.set({ token: "legacy" });
     chrome.storage.session.remove = async () => { throw new Error("session unavailable"); };
     IDBObjectStore.prototype.delete = () => { throw new Error("delete unavailable"); };
   });
@@ -74,20 +108,17 @@ test("Forget remains effective across a Chromium worker restart with a retained 
   await expect(panel.getByRole("alert").filter({ hasText: "Session cleanup unconfirmed" })).toBeVisible();
   await expect(forget).toBeVisible();
   expect(await get()).toMatchObject({ data: { value: null } });
-  expect(await panel.evaluate(async () => Boolean((await chrome.storage.session.get("token")).token)
-    && (await chrome.storage.local.get("tokenBlocked")).tokenBlocked === true)).toBe(true);
+  expect(await panel.evaluate(async () => Boolean((await chrome.storage.session.get("token")).token))).toBe(true);
 
   const before = (await send({ type: "auth/status" })).data.status.sourceGeneration;
   await stopWorker(context, panel, worker);
   expect((await send({ type: "auth/status" })).data.status.sourceGeneration).not.toBe(before);
-  expect(await send({ type: "auth/status" })).toMatchObject({ data: { status: { tokenSession: false, retryForget: true } } });
+  await expect.poll(async () => (await send({ type: "auth/status" })).data.status).toMatchObject({ tokenSession: false, retryForget: false, cleanup: { legacyToken: "complete", privateCache: "complete" } });
   expect(await get()).toMatchObject({ data: { value: null } });
   await panel.reload();
   await panel.locator(".info").click();
-  await expect(forget).toBeVisible();
-  await forget.click();
   await expect(forget).toHaveCount(0);
-  expect(await panel.evaluate(async () => "token" in await chrome.storage.session.get("token"))).toBe(false);
+  await expect.poll(() => panel.evaluate(async () => "token" in await chrome.storage.session.get("token"))).toBe(false);
 });
 
 test("failed opt-out hides an existing private row and offers a safe retry", async ({ context, extensionId }) => {
@@ -139,24 +170,20 @@ test("an interrupted first credential cannot authorize a replacement worker", as
   const send = (message: object) => panel.evaluate(m => chrome.runtime.sendMessage(m), message);
   const original = (await send({ type: "auth/status" })).data.status;
   await worker.evaluate(() => {
-    globalThis.fetch = async () => Response.json({ login: "synthetic" });
-    const storage = chrome.storage.session;
-    const save = storage.set.bind(storage);
-    storage.set = async (values: Record<string, unknown>) => {
-      await save(values);
-      // Leave the successful session write unacknowledged until real worker termination.
-      if (values.token) await new Promise<void>(() => {});
+    globalThis.fetch = async () => {
+      Object.assign(globalThis, { validating: true });
+      await new Promise<void>(() => {});
+      return Response.json({ login: "synthetic" });
     };
   });
   const pending = send({ type: "auth/set", token: "fixture-interrupted" }).catch(() => undefined);
-  await expect.poll(() => panel.evaluate(async () =>
-    (await chrome.storage.session.get("token")).token === "fixture-interrupted" &&
-    (await chrome.storage.local.get("tokenBlocked")).tokenBlocked === true)).toBe(true);
+  await expect.poll(() => worker.evaluate(() => "validating" in globalThis)).toBe(true);
+  expect(await panel.evaluate(async () => "token" in await chrome.storage.session.get("token"))).toBe(false);
   await stopWorker(context, panel, worker);
   await pending;
   const status = (await send({ type: "auth/status" })).data.status;
   expect(status.sourceGeneration).not.toBe(original.sourceGeneration);
-  expect(status).toMatchObject({ tokenSession: false, retryForget: true, mode: "anonymous" });
+  expect(status).toMatchObject({ tokenSession: false, retryForget: false, mode: "anonymous" });
   expect(await send({ type: "auth/clear" })).toMatchObject({ ok: true });
   expect(await panel.evaluate(() => chrome.storage.session.get("token"))).toEqual({});
 });
