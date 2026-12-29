@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Glyphibe · 循着证据读代码</title>
+  <link rel="alternate" hreflang="en" href="index.html">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header>
+  <strong>Glyphibe</strong>
+  <nav aria-label="导航"><a href="#downloads">下载</a><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/docs/user-guide/installation.md">指南</a><a href="index.html" lang="en">English</a></nav>
+</header>
+<main>
+  <section class="example">
+    <div>
+      <h1>谁调用了这个函数？</h1>
+      <p>在 GitHub 选中一个名字，或打开本地目录。从调用点走到定义，查看对应源码和分析覆盖范围。</p>
+      <a class="primary" href="#downloads">下载 Glyphibe ↓</a>
+    </div>
+    <figure>
+      <figcaption><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L4-L24">main.py</a> · Python</figcaption>
+      <a class="line" href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L22"><span>22</span><code>def pipeline(value):</code></a>
+      <a class="line" href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L23"><span>23</span><code>  base = <b>calculate</b>(value)</code></a>
+      <p class="evidence">↳ 定义在第 4 行</p>
+      <a class="line" href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L4"><span>4</span><code>def <b>calculate</b>(value: int) -&gt; int:</code></a>
+      <a class="line" href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L5"><span>5</span><code>  if value &gt; 0:</code></a>
+      <a class="line" href="https://github.com/styayur/glyphibe/blob/v1.4.1/tests/fixtures/python/main.py#L6"><span>6</span><code>    return double(value)</code></a>
+    </figure>
+  </section>
+  <section id="downloads">
+    <h2>下载 <a href="https://github.com/styayur/glyphibe/releases/tag/v1.4.1">1.4.1 · Assurance II</a></h2>
+    <a class="asset" href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/Glyphibe-1.4.1-chrome-extension.zip"><strong>Chrome 侧栏</strong><span>Chrome 116+ · 解压后加载</span><small>ZIP ↓</small></a>
+    <a class="asset" href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/Glyphibe_1.4.1_x64-setup.exe"><strong>桌面安装器</strong><span>Windows x64 · WebView2</span><small>EXE ↓</small></a>
+    <a class="asset" href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/Glyphibe-1.4.1-windows-x64-portable.zip"><strong>便携桌面版</strong><span>Windows x64 · WebView2</span><small>ZIP ↓</small></a>
+    <a class="asset" href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/Glyphibe-1.4.1-windows-x64-cli.zip"><strong>CLI + MCP</strong><span>Windows x64 · 终端</span><small>ZIP ↓</small></a>
+    <p>Windows 文件未签名，打开前请核对 SHA-256。扩展需要开发者模式。</p>
+    <p class="links"><a href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/SHA256SUMS">SHA256SUMS</a><a href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/dependencies.spdx.json">SBOM</a><a href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/build-provenance.json">构建来源</a><a href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/Glyphibe-1.4.1-licenses.zip">许可证</a><a href="https://github.com/styayur/glyphibe/releases/download/v1.4.1/asset-manifest.json">资产清单</a></p>
+  </section>
+  <section>
+    <h2>安装与升级</h2>
+    <p>关闭桌面应用，备份本地索引后运行安装程序。便携版和 CLI 请解压到新目录。首次使用扩展时，在 Chrome 扩展管理页启用开发者模式，加载解压后的目录。升级时关闭侧栏，在原目录替换文件后重新加载扩展。</p>
+  </section>
+  <section>
+    <h2>源码去了哪里？</h2>
+    <p>桌面端在本机分析。扩展可以从 GitHub 获取源码，在浏览器内完成分析，默认关闭私有缓存持久化。本地 MCP 客户端可通过标准输入输出查询选定的项目。</p>
+    <p class="links"><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/docs/user-guide/browser-extension.md">侧栏</a><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/docs/user-guide/desktop.md">桌面</a><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/docs/user-guide/cli-and-mcp.md">CLI + MCP</a><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/docs/architecture/graph-model.md">图数据模型</a><a href="https://github.com/styayur/glyphibe/blob/43e3abde2f12304770df4861d794afb20dc9d9ef/ROADMAP.md">路线图</a></p>
+  </section>
+</main>
+<footer><a href="https://github.com/styayur/glyphibe">GitHub</a><a href="https://github.com/styayur/glyphibe/blob/v1.4.1/SECURITY.md">安全策略</a><a href="https://github.com/styayur/glyphibe/releases/tag/v1.4.1">发行说明</a></footer>
+</body>
+</html>

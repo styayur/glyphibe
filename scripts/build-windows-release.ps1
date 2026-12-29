@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-param([Parameter(Mandatory=$true)][string]$TargetDirectory)
+param([Parameter(Mandatory=$true)][string]$TargetDirectory, [switch]$Candidate)
 $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $target=[IO.Path]::GetFullPath($TargetDirectory)
@@ -36,10 +36,11 @@ $env:CARGO_ENCODED_RUSTFLAGS=$flags -join [char]31
 $env:CARGO_TARGET_DIR=$target
 Push-Location $project
 try {
-  & python scripts/check-version.py
+  $versionArgs = @()
+  if (-not $Candidate) { $versionArgs += '--stable' }
+  & python scripts/check-version.py @versionArgs
   if($LASTEXITCODE -ne 0){throw 'Source versions differ'}
   $version=(Get-Content -LiteralPath (Join-Path $project 'apps/desktop/src-tauri/tauri.conf.json') -Raw | ConvertFrom-Json).version
-  if($version -notmatch '^\d+\.\d+\.\d+$'){throw 'A stable numeric source version is required'}
   & python scripts/audit-native-notices.py
   if($LASTEXITCODE -ne 0){throw 'Native notice checks failed'}
   & cargo build --locked --release -p glyphibe-cli

@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { icons, closeCommands, showCommands, trackSystemTheme, type Command } from "../../design/commands";
+import { version } from "../package.json";
+import { graphTerm, preferences, remember, searchCommands, symbolIndex } from "./workspace";
+import PanelSize from "./PanelSize";
 import type { ReactNode } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -169,16 +173,34 @@ export default function App() {
   const operations = useRef(new LoadOperations());
   const [graphGeneration, setGraphGeneration] = useState(0);
   const [nativeGraph, setNativeGraph] = useState(false);
-  const [view, setView] = useState<ViewState>(initialView);
+  const [view, setView] = useState<ViewState>(() => ({ ...initialView, ...preferences() }));
+  const [compact, setCompact] = useState(false);
+  const [recent, setRecent] = useState<[string, string][]>([]);
+  const [systemDark, setSystemDark] = useState(false);
+  const infoRef = useRef<HTMLDetailsElement>(null);
+  const focusButton = useRef<HTMLButtonElement>(null);
+  const restoreButton = useRef<HTMLButtonElement>(null);
+  const wasFocused = useRef(false);
+  useEffect(() => trackSystemTheme(setSystemDark), []);
+  useEffect(() => {
+    if (!isTauri() || !nativeGraph) return;
+    let current = true;
+    void invoke<[string, string][]>("recent_projects").then(items => {
+      if (current) setRecent(items);
+    }).catch(() => { if (current) setRecent([]); });
+    return () => { current = false; };
+  }, [graph, nativeGraph]);
+  useEffect(() => closeCommands, [graphGeneration]);
   const [automaticGalaxyCap, setAutomaticGalaxyCap] = useState(2000);
   const [graphicsReason, setGraphicsReason] = useState("");
   const rendererDescription = useRef("");
   const effectiveView = useMemo(
     () => ({
       ...view,
+      theme: view.theme === "system" ? (systemDark ? "dark" as const : "light" as const) : view.theme,
       galaxyCap: view.graphicsPolicy === "full" ? 2000 : automaticGalaxyCap,
     }),
-    [view, automaticGalaxyCap],
+    [view, systemDark, automaticGalaxyCap],
   );
   const reportCadence = useCallback((cadence: number) => {
     const next = chooseGalaxyLimit(rendererDescription.current, cadence);
@@ -244,6 +266,7 @@ export default function App() {
     (en: string, zh: string) => (view.locale === "zh" ? zh : en),
     [view.locale],
   );
+  const term = (key: string) => graphTerm(key, view.locale);
   const update = useCallback(
     <K extends keyof ViewState>(key: K, value: ViewState[K]) =>
       setView((s) => ({ ...s, [key]: value })),
@@ -315,7 +338,7 @@ export default function App() {
       active = false;
     };
   }, [load, invalidateQueries]);
-  const open = useCallback(async () => {
+  const open = useCallback(async (key?: string) => {
     if (operations.current.pending()) return;
     if (!isTauri()) {
       input.current?.click();
@@ -326,11 +349,16 @@ export default function App() {
     invalidateQueries();
     setBusy(true);
     setError("");
-    setProgress(text("Choose a repository folder…", "选择代码仓库目录…"));
+    setProgress(key ? text("Refreshing index…", "正在刷新索引…") : text("Choose a repository folder…", "选择代码仓库目录…"));
     try {
-      const result = await invoke<CodeGraph | null>("open_repository");
-      if (operations.current.current(operation) && result)
+      const result = key ? await invoke<CodeGraph>("reopen_project", { key }) : await invoke<CodeGraph | null>("open_repository");
+      if (operations.current.current(operation) && result) {
+        // Rust already committed this snapshot. If parsing fails, never
+        // send queries from the previous graph to the new native session.
+        setNativeGraph(false);
+        setRecent([]);
         load(parseGraph(result), true);
+      }
     } catch (e) {
       if (operations.current.current(operation)) setError(String(e));
     } finally {
@@ -370,18 +398,61 @@ export default function App() {
       void unlisten.then((f) => f());
     };
   }, []);
+  const symbols = useMemo(() => symbolIndex(graph), [graph]);
+  const commands = useCallback(() => {
+    // Completing a scan replaces the symbol index and closes the old menu.
+    // Point the shortcut at progress until commands can use a stable graph.
+    if (operations.current.pending()) {
+      document.getElementById("load-progress")?.focus();
+      return;
+    }
+    const actions: Command[] = [
+      { label: text("Open folder", "打开目录"), run: () => void open() },
+      { label: text("Import graph", "导入图谱"), run: chooseImport },
+      ...recent.map(([key, name], index) => ({
+        label: nativeGraph && !index ? text("Refresh index", "刷新索引") : text("Reopen project", "重新打开项目"),
+        detail: name, run: () => void open(key),
+      })),
+      ...(graph ? modes.map(mode => ({ label: mode, run: () => update("mode", mode) })) : []),
+      { label: text("Compact layout", "高密度布局"), run: () => setCompact(value => !value) },
+      { label: text("Appearance & language", "外观与语言"), run: () => {
+        if (infoRef.current) infoRef.current.open = true;
+      } },
+    ];
+    showCommands(view.locale === "zh", term => searchCommands(actions, symbols, term, id => {
+      setSearch("");
+      select(id);
+      setTab("Evidence");
+      update("focus", false);
+    }));
+  }, [text, open, chooseImport, graph, recent, view.locale, nativeGraph, update, select, symbols]);
+
+  useEffect(() => {
+    if (view.focus) restoreButton.current?.focus();
+    else if (wasFocused.current) focusButton.current?.focus();
+    wasFocused.current = view.focus;
+  }, [view.focus]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || document.querySelector("dialog[open]")) return;
+      if (e.key === "Escape" && infoRef.current?.open) {
+        infoRef.current.open = false;
+        infoRef.current.querySelector("summary")?.focus();
+        return;
+      }
       if (e.key === "Escape") update("focus", false);
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
-        searchInput.current?.focus();
+        commands();
       }
       if (
-        e.key.toLowerCase() === "f" &&
+        !e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "f" &&
         !(
           e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLTextAreaElement
+          e.target instanceof HTMLTextAreaElement ||
+          e.target instanceof HTMLSelectElement ||
+          (e.target instanceof HTMLElement && e.target.isContentEditable)
         )
       ) {
         e.preventDefault();
@@ -392,13 +463,22 @@ export default function App() {
         void open();
       }
     };
+    const closeInfo = (event: PointerEvent) => {
+      const info = infoRef.current;
+      if (info?.open && event.target instanceof Node && !info.contains(event.target)) info.open = false;
+    };
+    addEventListener("pointerdown", closeInfo);
     addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [open, update]);
+    return () => {
+      removeEventListener("pointerdown", closeInfo);
+      removeEventListener("keydown", onKey);
+    };
+  }, [commands, open, update]);
   useEffect(() => {
     document.documentElement.dataset.theme = view.theme;
     document.documentElement.lang = view.locale === "zh" ? "zh-CN" : "en";
-  }, [view.theme, view.locale]);
+    remember(view);
+  }, [view]);
   const topology = useMemo(() => (graph ? indexGraph(graph) : null), [graph]);
   const projection = useMemo(
     () =>
@@ -522,22 +602,15 @@ export default function App() {
       currentNativeImpact,
     ],
   );
-  const results = useMemo(
-    () =>
-      graph
-        ? Object.values(graph.nodes)
-            .filter(
-              (n) =>
-                n.plane === view.plane &&
-                n.change !== "removed" &&
-                n.label
-                  .toLocaleLowerCase()
-                  .includes(search.toLocaleLowerCase()),
-            )
-            .slice(0, 80)
-        : [],
-    [graph, search, view.plane],
-  );
+  const results = useMemo(() => {
+    const term = search.toLocaleLowerCase();
+    const matches = [];
+    for (const { node, label, path } of symbols) {
+      if (node.plane === view.plane && (label.includes(term) || path.includes(term))) matches.push(node);
+      if (matches.length === 80) break;
+    }
+    return matches;
+  }, [symbols, search, view.plane]);
   const sourceKey = node?.id ?? "";
   const explanationKey = `${node?.id}:${view.depth}:${view.locale}`;
   const source =
@@ -648,7 +721,12 @@ export default function App() {
   }
   return (
     <main
-      className={`${view.opaque ? "opaque " : ""}${view.focus ? "focus " : ""}`}
+      onWheel={event => {
+        if (event.altKey && graph && event.deltaY) {
+          update("level", Math.min(6, Math.max(1, view.level - Math.sign(event.deltaY))));
+        }
+      }}
+      className={`${compact ? "compact " : ""}${view.opaque ? "opaque " : ""}${view.focus ? "focus " : ""}`}
     >
       <input
         ref={input}
@@ -675,21 +753,25 @@ export default function App() {
       )}
       <header className="titlebar glass" data-tauri-drag-region>
         <strong className="wordmark" data-tauri-drag-region>
-          ◈ Glyphibe
+          Glyphibe
         </strong>
         <span className="repository" data-tauri-drag-region>
           {graph
-            ? text("Repository loaded", "仓库已加载")
-            : text("Read code through its connections", "从代码关系理解结构")}
+            ? (nativeGraph && recent.length ? recent[0][1] : graph.repository)
+            : text("Workspace", "工作区")}
         </span>
-        <span className="title-actions">
+        <div className="title-actions">
+          <button className="command-trigger" onClick={commands} disabled={busy} aria-keyshortcuts="Control+k Meta+k"
+            aria-label={text("Find symbols or run a command", "查找符号或运行命令")}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icons.search} /></svg> Ctrl K
+          </button>
           <button onClick={() => void open()} disabled={busy}>
             {text("Open folder", "打开目录")}
           </button>
           <button onClick={chooseImport} disabled={busy}>
             {text("Import graph", "导入图谱")}
           </button>
-          <button onClick={() => update("focus", true)} title="F">
+          <button ref={focusButton} onClick={() => { if (infoRef.current) infoRef.current.open = false; update("focus", true); }} title="F">
             {text("Focus", "专注")}
           </button>
           {isTauri() && (
@@ -705,22 +787,90 @@ export default function App() {
               ))}
             </span>
           )}
-        </span>
+          <details className="workspace-info" ref={infoRef}>
+                  <summary>
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icons.info} /></svg>
+                    <span>{text("Appearance & language", "外观与语言")}</span>
+                  </summary>
+                  <section className="preferences">
+                  <label>
+                    {text("Theme", "主题")}
+                    <select
+                      aria-label="Theme"
+                      value={view.theme}
+                      onChange={(e) =>
+                        update("theme", e.target.value as ViewState["theme"])
+                      }
+                    >
+                      <option value="dark">{text("Dark", "深色")}</option>
+                      <option value="system">{text("System", "跟随系统")}</option>
+                      <option value="light">{text("Light", "浅色")}</option>
+                    </select>
+                  </label>
+                  <label>
+                    {text("Language", "语言")}
+                    <select
+                      aria-label="Language"
+                      value={view.locale}
+                      onChange={(e) =>
+                        update("locale", e.target.value as ViewState["locale"])
+                      }
+                    >
+                      <option value="en">English</option>
+                      <option value="zh">中文</option>
+                    </select>
+                  </label>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={view.opaque}
+                      onChange={(e) => update("opaque", e.target.checked)}
+                    />
+                    {text("Opaque panels", "不透明面板")}
+                  </label>
+                  <label>
+                    {text("Galaxy rendering detail", "三维绘制细节")}
+                    <select
+                      aria-label="Galaxy rendering detail"
+                      value={view.graphicsPolicy}
+                      onChange={(e) =>
+                        update(
+                          "graphicsPolicy",
+                          e.target.value as ViewState["graphicsPolicy"],
+                        )
+                      }
+                    >
+                      <option value="auto">
+                        {text("Automatic device limit", "自动设备上限")}
+                      </option>
+                      <option value="full">
+                        {text(
+                          "Full detail (up to 2,000)",
+                          "完整细节（最多 2,000）",
+                        )}
+                      </option>
+                    </select>
+                  </label>
+                  <p className="muted">
+                    {text(
+                      "Rendering limits change visible nodes only; all analysis facts remain available.",
+                      "绘制上限只改变可见节点，全部分析事实仍可查询。",
+                    )}
+                  </p>
+                  <label className="check">
+                    <input type="checkbox" checked={compact} onChange={event => setCompact(event.target.checked)} />
+                    {text("Compact layout", "高密度布局")}
+                  </label>
+                  {graph && <p className="muted">{text("Parsed", "解析")} {graph.stats.parsed_files} · {text("Cached", "缓存")} {graph.stats.cached_files}</p>}
+                  {graph?.diagnostics.map((item, i) => <p className="muted" key={i}>{item.path} {item.message}</p>)}
+                  <p className="muted">Glyphibe {version} · Renaissance · MPL-2.0</p>
+                  </section>
+                </details>
+        </div>
       </header>
       {!graph && !busy && (
         <section className="welcome">
-          <div className="welcome-glyph" aria-hidden>
-            ◈
-          </div>
-          <h1>
-            {text("See how your code fits together.", "看清代码如何协同。")}
-          </h1>
-          <p>
-            {text(
-              "Open a local repository. Explore its structure, follow a call and learn from the source evidence.",
-              "打开本地仓库，探索代码结构、追踪调用，并通过源码证据逐步学习。",
-            )}
-          </p>
+          <h1>{text("Open a project", "打开项目")}</h1>
           <button className="primary" onClick={() => void open()}>
             {text(
               isTauri() ? "Open repository" : "Import an analyzed graph",
@@ -745,7 +895,7 @@ export default function App() {
         </section>
       )}
       {busy && (
-        <section className="scan glass" role="status">
+        <section className="scan glass" id="load-progress" tabIndex={-1} role="status">
           <h2>
             {operations.current.pending()?.kind === "import"
               ? text("Reading graph export", "正在读取导出图谱")
@@ -800,6 +950,12 @@ export default function App() {
             </div>
             {!collapsed && (
               <>
+                {recent.length > 0 && <details>
+                  <summary>{text("Recent projects", "最近项目")}</summary>
+                  {recent.map(([key, name], index) => <button key={key} disabled={busy} onClick={() => void open(key)}>
+                    {name}{nativeGraph && !index ? text(" · Refresh index", " · 刷新索引") : ""}
+                  </button>)}
+                </details>}
                 <label>
                   {text("Plane", "平面")}
                   <select
@@ -844,7 +1000,7 @@ export default function App() {
                       }
                     >
                       <span>{n.label}</span>
-                      <small>{n.kind}</small>
+                      <small>{term(n.kind)}</small>
                     </button>
                   ))}
                 </div>
@@ -856,77 +1012,11 @@ export default function App() {
                       )
                     : `${results.length} ${text("entities", "个节点")}`}
                 </p>
-                <details>
-                  <summary>
-                    {text("Appearance & language", "外观与语言")}
-                  </summary>
-                  <label>
-                    {text("Theme", "主题")}
-                    <select
-                      aria-label="Theme"
-                      value={view.theme}
-                      onChange={(e) =>
-                        update("theme", e.target.value as ViewState["theme"])
-                      }
-                    >
-                      <option value="dark">{text("Dark", "深色")}</option>
-                      <option value="light">{text("Light", "浅色")}</option>
-                    </select>
-                  </label>
-                  <label>
-                    {text("Language", "语言")}
-                    <select
-                      aria-label="Language"
-                      value={view.locale}
-                      onChange={(e) =>
-                        update("locale", e.target.value as ViewState["locale"])
-                      }
-                    >
-                      <option value="en">English</option>
-                      <option value="zh">中文</option>
-                    </select>
-                  </label>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={view.opaque}
-                      onChange={(e) => update("opaque", e.target.checked)}
-                    />
-                    {text("Opaque panels", "不透明面板")}
-                  </label>
-                  <label>
-                    {text("Galaxy rendering detail", "三维绘制细节")}
-                    <select
-                      aria-label="Galaxy rendering detail"
-                      value={view.graphicsPolicy}
-                      onChange={(e) =>
-                        update(
-                          "graphicsPolicy",
-                          e.target.value as ViewState["graphicsPolicy"],
-                        )
-                      }
-                    >
-                      <option value="auto">
-                        {text("Automatic device limit", "自动设备上限")}
-                      </option>
-                      <option value="full">
-                        {text(
-                          "Full detail (up to 2,000)",
-                          "完整细节（最多 2,000）",
-                        )}
-                      </option>
-                    </select>
-                  </label>
-                  <p className="muted">
-                    {text(
-                      "Rendering limits change visible nodes only; all analysis facts remain available.",
-                      "绘制上限只改变可见节点，全部分析事实仍可查询。",
-                    )}
-                  </p>
-                </details>
               </>
             )}
           </aside>
+          {!collapsed && <PanelSize side="left" label={text("Resize explorer", "调整探索区宽度")} />}
+          {node && !busy && <PanelSize side="right" label={text("Resize detail", "调整详情区宽度")} />}
           <Island
             className="controls"
             title={text("Graph controls", "图谱参数")}
@@ -938,6 +1028,7 @@ export default function App() {
                   {(view.locale === "zh" ? zhLevels : levels)[view.level - 1]}
                 </output>
                 <input
+                  title={text("Alt + scroll to change scale", "按 Alt 滚动切换层级")}
                   aria-label="Architecture level"
                   type="range"
                   min="1"
@@ -986,7 +1077,7 @@ export default function App() {
             {view.mode === "Galaxy" &&
               ` · ${text("3D rendering cap", "三维绘制上限")}: ${effectiveView.galaxyCap}${view.graphicsPolicy === "auto" && graphicsReason ? ` (${graphicsReason})` : ""}`}
             {graph.diagnostics.length > 0 &&
-              ` · ${graph.diagnostics.length} diagnostics`}
+              ` · ${graph.diagnostics.length} ${text("diagnostics", "条诊断")}`}
           </div>
           {projection.nodes.length === 0 && (
             <p className="canvas-empty">
@@ -1000,7 +1091,7 @@ export default function App() {
             <Island className="detail" title={text("Node details", "节点详情")}>
               <div className="panel-heading">
                 <span className={`evidence ${node.evidence.kind}`}>
-                  {node.evidence.kind}
+                  {term(node.evidence.kind)}
                 </span>
                 <button
                   aria-label="Close details"
@@ -1011,7 +1102,7 @@ export default function App() {
               </div>
               <h2>{node.label}</h2>
               <p className="muted">
-                L{node.level} / {node.kind} / {node.change}
+                L{node.level} / {term(node.kind)} / {term(node.change)}
               </p>
               <div className="tabs" role="tablist">
                 {(["Evidence", "Source", "Learn", "Knowledge"] as const).map(
@@ -1109,7 +1200,7 @@ export default function App() {
                             .slice(0, 50)
                             .map((b) => (
                               <p key={`${b.edge_id}:${b.step}`}>
-                                {graph.nodes[b.source]?.label} {b.relation}{" "}
+                                {graph.nodes[b.source]?.label} {term(b.relation)}{" "}
                                 {graph.nodes[b.target]?.label}
                                 <small>
                                   {" "}
@@ -1213,17 +1304,17 @@ export default function App() {
                         onClick={() => select(n.id)}
                         title={
                           edge.source === node.id
-                            ? `${node.label} ${edge.relation} ${n.label}`
-                            : `${n.label} ${edge.relation} ${node.label}`
+                            ? `${node.label} ${term(edge.relation)} ${n.label}`
+                            : `${n.label} ${term(edge.relation)} ${node.label}`
                         }
                       >
                         <span>
                           {edge.source === node.id ? "→ " : "← "}
-                          {edge.relation}
+                          {term(edge.relation)}
                           {edge.stale ? " (stale)" : ""}
                         </span>
                         <strong>{n.label}</strong>
-                        <small>{edge.evidence.kind}</small>
+                        <small>{term(edge.evidence.kind)}</small>
                       </button>
                     ))}
                   </div>
@@ -1243,6 +1334,16 @@ export default function App() {
                             "桌面程序打开仓库后可读取源码。导入图谱保留源码位置。",
                           )}
                       </pre>
+                      <button onClick={() => { update("mode", "Frontier"); setTab("Evidence"); }}>
+                        {text("Trace from this source", "从此处追踪关系")}
+                      </button>
+                      <div className="relations">
+                        {relationships.filter(({node: target}) => !!target.source).map(({edge, node: target}) =>
+                          <button key={edge.id} onClick={() => select(target.id)}>
+                            <strong>{edge.source === node.id ? "→ " : "← "}{target.label}</strong>
+                            <small>{term(edge.relation)} · {target.source?.path}:{target.source?.start_line}</small>
+                          </button>)}
+                      </div>
                     </>
                   ) : (
                     <p>
@@ -1398,6 +1499,7 @@ export default function App() {
       )}
       {view.focus && (
         <button
+          ref={restoreButton}
           className="restore glass"
           onClick={() => update("focus", false)}
         >

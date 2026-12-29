@@ -1,7 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-use glyphibe_core::{
-    ChangeStatus, Direction, Graph, Impact, IndexStore, NodeKind, fingerprint, stable_id,
-};
+use glyphibe_core::{ChangeStatus, Direction, Graph, Impact, NodeKind, fingerprint, stable_id};
 use serde::Serialize;
 use std::{
     path::{Path, PathBuf},
@@ -16,6 +14,8 @@ use tauri_plugin_dialog::DialogExt;
 #[derive(Clone, Default)]
 struct Session {
     loaded: Arc<Mutex<Option<LoadedGraph>>>,
+    // Only roots chosen through the native picker or --repo live in this session.
+    recent: Arc<Mutex<Vec<PathBuf>>>,
     cancel: Arc<AtomicBool>,
     running: Arc<AtomicBool>,
 }
@@ -45,7 +45,12 @@ impl Session {
         })
     }
     fn replace(&self, root: PathBuf, graph: Graph) -> Result<(), String> {
-        *self.loaded.lock().map_err(|e| e.to_string())? = Some(LoadedGraph { root, graph });
+        let mut loaded = self.loaded.lock().map_err(|e| e.to_string())?;
+        let mut recent = self.recent.lock().map_err(|e| e.to_string())?;
+        recent.retain(|previous| previous != &root);
+        recent.insert(0, root.clone());
+        recent.truncate(8);
+        *loaded = Some(LoadedGraph { root, graph });
         Ok(())
     }
     fn query<T>(&self, query: impl FnOnce(&LoadedGraph) -> Result<T, String>) -> Result<T, String> {
@@ -61,6 +66,55 @@ struct Progress {
     phase: String,
     completed: usize,
     total: usize,
+}
+
+fn project_key(root: &Path) -> String {
+    stable_id(&[&root.to_string_lossy()])
+}
+
+fn recent_root(session: &Session, key: &str) -> Result<PathBuf, String> {
+    let root = session
+        .recent
+        .lock()
+        .map_err(|e| e.to_string())?
+        .iter()
+        .find(|root| project_key(root) == key)
+        .cloned()
+        .ok_or("Choose this project with Open folder.")?;
+    if root.canonicalize().map_err(|e| e.to_string())? != root {
+        return Err("Project location changed. Choose the folder again.".into());
+    }
+    Ok(root)
+}
+
+#[tauri::command]
+fn recent_projects(state: tauri::State<'_, Session>) -> Result<Vec<(String, String)>, String> {
+    Ok(state
+        .recent
+        .lock()
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(|root| {
+            (
+                project_key(root),
+                root.file_name()
+                    .unwrap_or(root.as_os_str())
+                    .to_string_lossy()
+                    .into_owned(),
+            )
+        })
+        .collect())
+}
+
+#[tauri::command]
+async fn reopen_project(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Session>,
+    key: String,
+) -> Result<Graph, String> {
+    let _scan = state.begin_scan()?;
+    let root = recent_root(&state, &key)?;
+    scan_root(app, state.inner().clone(), root).await
 }
 
 #[tauri::command]
@@ -117,36 +171,23 @@ async fn scan_root(
     );
     let graph = tauri::async_runtime::spawn_blocking(move || -> Result<Graph, String> {
         let options = glyphibe_parser::AnalyzeOptions {
-            cache: Some(cache.clone()),
-            cancel: Some(cancellation.clone()),
+            cache: Some(cache),
+            cancel: Some(cancellation),
             progress: Some(Arc::new(move |progress| {
                 let _ = progress_app.emit("scan-progress", progress);
             })),
             ..Default::default()
         };
-        let mut graph =
-            glyphibe_parser::analyze(&root_scan, &options).map_err(|e| e.to_string())?;
-        if cancellation.load(Ordering::SeqCst) {
-            return Err("Analysis cancelled.".into());
-        }
-        glyphibe_analysis::enrich(&mut graph, 1.0);
-        glyphibe_explain::map_explanations(&mut graph);
-        if cancellation.load(Ordering::SeqCst) {
-            return Err("Analysis cancelled.".into());
-        }
-        let store = IndexStore::open(&cache).map_err(|e| e.to_string())?;
-        store
-            .bind_repository(&root_scan)
-            .map_err(|e| e.to_string())?;
-        store.save_graph(&graph).map_err(|e| e.to_string())?;
-        Ok(graph)
+        glyphibe_parser::analyze_and_finish(&root_scan, &options, |graph| {
+            glyphibe_analysis::enrich(graph, 1.0);
+            glyphibe_explain::map_explanations(graph);
+        })
+        .map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?
     .map_err(|e| e.to_string())?;
-    if session.cancel.load(Ordering::SeqCst) {
-        return Err("Analysis cancelled.".into());
-    }
+    // A late cancel cannot undo a committed graph. Keep the session in sync.
     let _ = app.emit(
         "scan-progress",
         Progress {
@@ -350,6 +391,17 @@ mod tests {
     }
 
     #[test]
+    fn recent_projects_require_a_previous_native_selection() {
+        let session = Session::default();
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        assert!(recent_root(&session, &project_key(&root)).is_err());
+        session.recent.lock().unwrap().push(root.clone());
+        assert!(recent_root(&session, &root.to_string_lossy()).is_err());
+        assert_eq!(recent_root(&session, &project_key(&root)).unwrap(), root);
+    }
+
+    #[test]
     fn scan_gate_rejects_queries_and_duplicates_and_recovers_on_drop() {
         let session = Session::default();
         session
@@ -505,6 +557,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             open_learning_range,
             open_repository,
+            recent_projects,
+            reopen_project,
             startup_repository,
             cancel_scan,
             query_impact,

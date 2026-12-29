@@ -1,0 +1,1285 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "binaries": [
+    {
+      "version": "glyphibe 1.4.1",
+      "sha256": "4dee425c234c6a4d7aa171cf1937f03737a2ac43859bda1b2f10df91a732f590"
+    },
+    {
+      "version": "glyphibe 2026.12.0-rc.1",
+      "sha256": "236b58dc9246390d098202f29e9408c8a78054349424a26b89de1a3b6b149853"
+    }
+  ],
+  "samples": [
+    {
+      "name": "000-legacy",
+      "binary": 0,
+      "phase": "legacy",
+      "code": 0,
+      "ms": 183.1105,
+      "nodes": 163,
+      "edges": 547,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 2,
+        "elapsed_ms": 127,
+        "parsed_files": 2,
+        "skipped_files": 0,
+        "source_bytes": 994
+      }
+    },
+    {
+      "name": "001-legacy-search",
+      "binary": 0,
+      "phase": "legacy-search",
+      "code": 0,
+      "ms": 36.2629
+    },
+    {
+      "name": "002-read-legacy",
+      "binary": 1,
+      "phase": "read-legacy",
+      "code": 0,
+      "ms": 32.6124
+    },
+    {
+      "name": "003-upgrade",
+      "binary": 1,
+      "phase": "upgrade",
+      "code": 0,
+      "ms": 130.233,
+      "nodes": 163,
+      "edges": 547,
+      "stats": {
+        "cached_files": 2,
+        "discovered_files": 2,
+        "elapsed_ms": 71,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 994
+      }
+    },
+    {
+      "name": "004-before",
+      "binary": 1,
+      "phase": "before",
+      "code": 0,
+      "ms": 42.8109
+    },
+    {
+      "name": "005-current-search",
+      "binary": 1,
+      "phase": "current-search",
+      "code": 0,
+      "ms": 18.8944
+    },
+    {
+      "name": "006-reverse-read",
+      "binary": 0,
+      "phase": "reverse-read",
+      "code": 0,
+      "ms": 17.3649
+    },
+    {
+      "name": "007-delta",
+      "binary": 1,
+      "phase": "delta",
+      "code": 0,
+      "ms": 119.3454,
+      "nodes": 171,
+      "edges": 579,
+      "stats": {
+        "cached_files": 1,
+        "discovered_files": 2,
+        "elapsed_ms": 82,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 1045
+      }
+    },
+    {
+      "name": "008-after",
+      "binary": 1,
+      "phase": "after",
+      "code": 0,
+      "ms": 25.7634
+    },
+    {
+      "name": "009-cold-index",
+      "binary": 0,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 294.0171,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 218,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "010-warm-index",
+      "binary": 0,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 178.9064,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 81,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "011-search",
+      "binary": 0,
+      "phase": "search",
+      "code": 0,
+      "ms": 40.8276
+    },
+    {
+      "name": "012-single-edit",
+      "binary": 0,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 201.9565,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 94,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "013-cold-index",
+      "binary": 1,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 225.7915,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 147,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "014-warm-index",
+      "binary": 1,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 178.099,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 83,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "015-search",
+      "binary": 1,
+      "phase": "search",
+      "code": 0,
+      "ms": 43.57
+    },
+    {
+      "name": "016-single-edit",
+      "binary": 1,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 181.7595,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 89,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "017-cold-index",
+      "binary": 1,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 229.373,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 146,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "018-warm-index",
+      "binary": 1,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 180.5181,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 82,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "019-search",
+      "binary": 1,
+      "phase": "search",
+      "code": 0,
+      "ms": 38.7058
+    },
+    {
+      "name": "020-single-edit",
+      "binary": 1,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 182.367,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 86,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "021-cold-index",
+      "binary": 0,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 238.4719,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 150,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "022-warm-index",
+      "binary": 0,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 180.6864,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 80,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "023-search",
+      "binary": 0,
+      "phase": "search",
+      "code": 0,
+      "ms": 38.5815
+    },
+    {
+      "name": "024-single-edit",
+      "binary": 0,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 182.5727,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 89,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "025-cold-index",
+      "binary": 0,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 223.3846,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 143,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "026-warm-index",
+      "binary": 0,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 180.4571,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 81,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "027-search",
+      "binary": 0,
+      "phase": "search",
+      "code": 0,
+      "ms": 37.0633
+    },
+    {
+      "name": "028-single-edit",
+      "binary": 0,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 179.6754,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 84,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "029-cold-index",
+      "binary": 1,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 228.5838,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 149,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "030-warm-index",
+      "binary": 1,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 179.9038,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 82,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "031-search",
+      "binary": 1,
+      "phase": "search",
+      "code": 0,
+      "ms": 38.3905
+    },
+    {
+      "name": "032-single-edit",
+      "binary": 1,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 185.336,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 85,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "033-cold-index",
+      "binary": 1,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 226.2071,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 147,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "034-warm-index",
+      "binary": 1,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 171.8071,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 79,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "035-search",
+      "binary": 1,
+      "phase": "search",
+      "code": 0,
+      "ms": 36.0555
+    },
+    {
+      "name": "036-single-edit",
+      "binary": 1,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 179.3828,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 83,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "037-cold-index",
+      "binary": 0,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 225.3855,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 149,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "038-warm-index",
+      "binary": 0,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 174.1144,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 79,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "039-search",
+      "binary": 0,
+      "phase": "search",
+      "code": 0,
+      "ms": 39.222
+    },
+    {
+      "name": "040-single-edit",
+      "binary": 0,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 186.555,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 86,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "041-cold-index",
+      "binary": 0,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 216.5771,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 141,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "042-warm-index",
+      "binary": 0,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 176.029,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 81,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "043-search",
+      "binary": 0,
+      "phase": "search",
+      "code": 0,
+      "ms": 40.4342
+    },
+    {
+      "name": "044-single-edit",
+      "binary": 0,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 195.1011,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 88,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "045-cold-index",
+      "binary": 1,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 219.6142,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 148,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "046-warm-index",
+      "binary": 1,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 167.3201,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 78,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "047-search",
+      "binary": 1,
+      "phase": "search",
+      "code": 0,
+      "ms": 38.6081
+    },
+    {
+      "name": "048-single-edit",
+      "binary": 1,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 178.8959,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 86,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "049-cold-index",
+      "binary": 1,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 248.6184,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 157,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "050-warm-index",
+      "binary": 1,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 174.613,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 80,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "051-search",
+      "binary": 1,
+      "phase": "search",
+      "code": 0,
+      "ms": 36.4692
+    },
+    {
+      "name": "052-single-edit",
+      "binary": 1,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 180.7692,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 86,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "053-cold-index",
+      "binary": 0,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 230.1323,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 146,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "054-warm-index",
+      "binary": 0,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 183.3258,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 81,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "055-search",
+      "binary": 0,
+      "phase": "search",
+      "code": 0,
+      "ms": 38.6938
+    },
+    {
+      "name": "056-single-edit",
+      "binary": 0,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 195.8387,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 92,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "057-cold-index",
+      "binary": 0,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 228.1872,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 150,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "058-warm-index",
+      "binary": 0,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 174.4756,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 79,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "059-search",
+      "binary": 0,
+      "phase": "search",
+      "code": 0,
+      "ms": 40.2217
+    },
+    {
+      "name": "060-single-edit",
+      "binary": 0,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 186.286,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 84,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "061-cold-index",
+      "binary": 1,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 234.3254,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 150,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "062-warm-index",
+      "binary": 1,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 176.692,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 82,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "063-search",
+      "binary": 1,
+      "phase": "search",
+      "code": 0,
+      "ms": 37.9743
+    },
+    {
+      "name": "064-single-edit",
+      "binary": 1,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 186.377,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 92,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "065-cold-index",
+      "binary": 1,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 221.2707,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 147,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "066-warm-index",
+      "binary": 1,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 182.5543,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 84,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "067-search",
+      "binary": 1,
+      "phase": "search",
+      "code": 0,
+      "ms": 35.0194
+    },
+    {
+      "name": "068-single-edit",
+      "binary": 1,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 174.3763,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 84,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "069-cold-index",
+      "binary": 0,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 197.2239,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 126,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "070-warm-index",
+      "binary": 0,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 165.8002,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 80,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "071-search",
+      "binary": 0,
+      "phase": "search",
+      "code": 0,
+      "ms": 36.2357
+    },
+    {
+      "name": "072-single-edit",
+      "binary": 0,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 170.2865,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 83,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "073-cold-index",
+      "binary": 0,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 197.2388,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 126,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "074-warm-index",
+      "binary": 0,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 179.1291,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 85,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "075-search",
+      "binary": 0,
+      "phase": "search",
+      "code": 0,
+      "ms": 37.2687
+    },
+    {
+      "name": "076-single-edit",
+      "binary": 0,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 190.8426,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 99,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "077-cold-index",
+      "binary": 1,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 201.6387,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 126,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "078-warm-index",
+      "binary": 1,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 165.6769,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 76,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "079-search",
+      "binary": 1,
+      "phase": "search",
+      "code": 0,
+      "ms": 33.8379
+    },
+    {
+      "name": "080-single-edit",
+      "binary": 1,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 170.0435,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 78,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "081-cold-index",
+      "binary": 1,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 189.6618,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 122,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "082-warm-index",
+      "binary": 1,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 158.8893,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 75,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "083-search",
+      "binary": 1,
+      "phase": "search",
+      "code": 0,
+      "ms": 35.8779
+    },
+    {
+      "name": "084-single-edit",
+      "binary": 1,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 166.326,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 81,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    },
+    {
+      "name": "085-cold-index",
+      "binary": 0,
+      "phase": "cold-index",
+      "code": 0,
+      "ms": 187.7976,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 0,
+        "discovered_files": 8,
+        "elapsed_ms": 119,
+        "parsed_files": 8,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "086-warm-index",
+      "binary": 0,
+      "phase": "warm-index",
+      "code": 0,
+      "ms": 165.1109,
+      "nodes": 568,
+      "edges": 2240,
+      "stats": {
+        "cached_files": 8,
+        "discovered_files": 8,
+        "elapsed_ms": 80,
+        "parsed_files": 0,
+        "skipped_files": 0,
+        "source_bytes": 4790
+      }
+    },
+    {
+      "name": "087-search",
+      "binary": 0,
+      "phase": "search",
+      "code": 0,
+      "ms": 37.0051
+    },
+    {
+      "name": "088-single-edit",
+      "binary": 0,
+      "phase": "single-edit",
+      "code": 0,
+      "ms": 170.1763,
+      "nodes": 574,
+      "edges": 2267,
+      "stats": {
+        "cached_files": 7,
+        "discovered_files": 8,
+        "elapsed_ms": 81,
+        "parsed_files": 1,
+        "skipped_files": 0,
+        "source_bytes": 4835
+      }
+    }
+  ],
+  "integrity": [
+    [
+      [
+        "ok"
+      ]
+    ],
+    [
+      [
+        "ok"
+      ]
+    ],
+    [
+      [
+        "ok"
+      ]
+    ]
+  ]
+}

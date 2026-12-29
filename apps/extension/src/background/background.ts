@@ -3,17 +3,21 @@
 // token, fetches repository data, and keeps private results out of persistent
 // storage unless the user opts in. No telemetry, no third-party requests.
 
+import { API, FAILURE, GitHubError, validateToken, type TokenState } from "./credentials";
 import type {
-  ApiError,
   AuthStatus,
+  Cleanup,
   BackgroundEvent,
   CacheIdentity,
+  CacheSummary,
   CachedRepository,
   GitHubContext,
   PanelRequest,
   SourceBundle,
 } from "../shared/protocol";
 import { bundleDigest, cacheKey } from "../shared/cache";
+import { allEntries, cacheDelete, purgeCache, purgePrivateCache, readEntry, writeEntry } from "./storage";
+import { retryDelay, SharedReads } from "./requests";
 import { SourceAuthority } from "../shared/authority";
 import { manifestPaths, prioritizeSources } from "../shared/repository";
 import { isRateLimited } from "../shared/github-errors";
@@ -27,27 +31,14 @@ import {
   type StreamOptions,
 } from "../shared/stream";
 
-const API = "https://api.github.com";
+
 const RAW = "https://raw.githubusercontent.com";
-const DB_VERSION = 2;
+
 const SUPPORTED = /\.(py|rs|js|mjs|cjs|jsx|ts|mts|cts|tsx|toml)$/i;
 const LFS_MARKER = "version https://git-lfs.github.com/spec/v1";
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_FILES_DEFAULT = 300;
 const MAX_TOTAL_BYTES = 24 * 1024 * 1024;
-const FAILURE = (code: ApiError["code"], message: string, retryAfter?: number): ApiError => ({
-  code,
-  message,
-  retryAfter,
-});
-
-interface TokenState {
-  token: string;
-  fingerprint: string;
-  login: string;
-  scopes: string[];
-  checkedAt: number;
-}
 
 interface Settings {
   persistentCache: boolean;
@@ -56,64 +47,42 @@ interface Settings {
 const authority = new SourceAuthority();
 const state = {
   token: null as TokenState | null,
-  tokenBlocked: false,
-  retryForget: false,
-  retryDisable: false,
+  cleanup: { legacyToken: "pending", legacyPreference: "pending", privateCache: "pending" } as Cleanup,
   contexts: new Map<number, GitHubContext>(),
   settings: { persistentCache: false } as Settings,
   ports: new Set<chrome.runtime.Port>(),
 };
 
-// ---------- storage helpers ----------
+// Grants live exclusively in this worker. Never read a stored credential or
+// preference, even to decide whether to attempt cleanup after an upgrade.
+let cacheAccess = new AbortController();
+const streams = new Set<AbortController>();
+let validation: AbortController | undefined;
+let consentRevocation = 0;
 
-function sessionArea(): chrome.storage.StorageArea {
-  return chrome.storage.session;
+function rotate(reason?: GitHubError) {
+  authority.rotate();
+  cacheAccess.abort();
+  cacheAccess = new AbortController();
+  for (const reader of activeReads.values()) reader.abort(reason);
+  for (const controller of streams) controller.abort(reason);
+  streams.clear();
 }
 
-async function setPersistence(enabled: boolean) {
-  if (enabled) {
-    if (!state.settings.persistentCache) await purgePrivateCache();
-    await chrome.storage.local.set({ settings: { persistentCache: true } });
-    // Only explicit consent after cleanup can lift a failed opt-out.
-    try {
-      await sessionArea().set({ cacheBlocked: false });
-    } catch (error) {
-      // A previous opt-out may have saved only the local preference.
-      // Undo the partial grant before a new worker can restore it.
-      await setPersistence(false);
-      throw error;
-    }
-    state.settings.persistentCache = true;
-    state.retryDisable = false;
-    broadcast({ type: "auth", status: authStatus() });
-  } else {
-    authority.rotate();
-    state.settings.persistentCache = false;
-    broadcast({ type: "auth", status: authStatus() });
-    state.retryDisable = true;
-    try {
-      // Independent of local preference writes. Still try both primary
-      // operations if the fallback store is unavailable.
-      await sessionArea().set({ cacheBlocked: true }).catch(() => {});
-      try {
-        await chrome.storage.local.set({ settings: { persistentCache: false } });
-      } catch (error) {
-        await chrome.storage.local.remove("settings").catch(() => {});
-        throw error;
-      } finally {
-        await purgePrivateCache();
-      }
-      state.retryDisable = false;
-    } finally {
-      broadcast({ type: "auth", status: authStatus() });
-    }
-  }
+function denyPersistence(reason?: GitHubError) {
+  consentRevocation++;
+  rotate(reason);
+  state.settings.persistentCache = false;
+}
+
+async function setPersistence(enabled: boolean, revocation: number) {
+  if (revocation !== consentRevocation) throw new Error("Consent superseded");
+  if (enabled && !state.token) throw new GitHubError(FAILURE("auth_required", "Verify a token first"));
+  if (!enabled || !state.settings.persistentCache) await cleanup(false);
+  if (revocation !== consentRevocation) throw new Error("Consent superseded");
+  state.settings.persistentCache = enabled;
+  broadcast({ type: "auth", status: authStatus() });
   return { settings: { persistentCache: enabled } };
-}
-
-async function fingerprintOf(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-  return Array.from(new Uint8Array(digest).slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function authStatus(): AuthStatus {
@@ -122,8 +91,9 @@ function authStatus(): AuthStatus {
     mode: state.token ? "token" : "anonymous",
     accountLabel: state.token ? `token-${state.token.fingerprint.slice(0, 8)}` : null,
     tokenSession: Boolean(state.token),
-    retryForget: state.retryForget,
-    retryDisable: state.retryDisable,
+    cleanup: { ...state.cleanup },
+    retryForget: state.cleanup.legacyToken === "failed" || (!state.token && state.cleanup.privateCache === "failed"),
+    retryDisable: state.cleanup.legacyPreference === "failed" || state.cleanup.privateCache === "failed",
     persistentCache: state.settings.persistentCache,
     scopes: state.token?.scopes ?? [],
     checkedAt: state.token?.checkedAt ?? Date.now(),
@@ -140,28 +110,58 @@ function changeCredential<T>(apply: () => Promise<T>): Promise<T> {
   return result;
 }
 
-async function invalidateToken(): Promise<void> {
-  authority.rotate();
+// Synchronous denial is independent of the serialized best-effort cleanup.
+// A delayed validation, account switch or opt-in cannot outlive this point.
+function revoke(reason?: GitHubError) {
+  credentialIntent++;
+  validation?.abort();
+  validation = undefined;
   state.token = null;
+  denyPersistence(reason);
   broadcast({ type: "auth", status: authStatus() });
-  state.retryForget = true;
-  try {
-    // Record a denial outside the session before attempting deletion.
-    // Never put a credential or account identifier in local storage.
-    if (!state.tokenBlocked) {
-      state.tokenBlocked = await chrome.storage.local.set({ tokenBlocked: true }).then(() => true, () => false);
-    }
+}
+
+async function cleanup(includeToken: boolean) {
+  const tasks: [keyof Cleanup, () => Promise<void>][] = [
+    ["legacyPreference", () => chrome.storage.local.remove(["settings", "tokenBlocked", "consentPending"])],
+    ["privateCache", purgePrivateCache],
+  ];
+  if (includeToken) tasks.push(["legacyToken", async () => {
     try {
-      await sessionArea().remove("token");
-    } catch (error) {
-      if (!state.tokenBlocked) await sessionArea().set({ token: null }).catch(() => {});
-      throw error;
+      await chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
     } finally {
-      await purgePrivateCache();
+      await chrome.storage.session.remove(["token", "cacheBlocked", "workerGeneration"]);
     }
-    state.retryForget = false;
-  } finally {
+  }]);
+  for (const [key] of tasks) state.cleanup[key] = "pending";
+  broadcast({ type: "auth", status: authStatus() });
+  const results = await Promise.allSettled(tasks.map(async ([, action]) => action()));
+  results.forEach((result, i) => {
+    state.cleanup[tasks[i][0]] = result.status === "fulfilled" ? "complete" : "failed";
+  });
+  broadcast({ type: "auth", status: authStatus() });
+  if (results.some(result => result.status === "rejected")) throw new Error("Local cleanup unconfirmed");
+}
+
+async function authorize(token: string) {
+  revoke();
+  const intent = credentialIntent;
+  const controller = new AbortController();
+  validation = controller;
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  try {
+    await changeCredential(() => cleanup(true));
+    controller.signal.throwIfAborted();
+    const next = await validateToken(token, controller.signal);
+    controller.signal.throwIfAborted();
+    if (intent !== credentialIntent) throw new Error("Credential change superseded");
+    rotate();
+    state.token = next;
     broadcast({ type: "auth", status: authStatus() });
+    return { status: authStatus() };
+  } finally {
+    clearTimeout(timer);
+    if (validation === controller) validation = undefined;
   }
 }
 
@@ -177,14 +177,13 @@ function broadcast(event: BackgroundEvent): void {
 
 // ---------- GitHub access ----------
 
-class GitHubError extends Error {
-  constructor(readonly info: ApiError) {
-    super(info.message);
-  }
-}
-
+let cooldown: { generation: string; until: number } | undefined;
 async function github(path: string, init: RequestInit = {}, accept = "application/vnd.github+json"): Promise<Response> {
+  init.signal?.throwIfAborted();
   const generation = authority.generation;
+  if (cooldown?.generation === generation && cooldown.until > Date.now()) {
+    throw new GitHubError(FAILURE("rate_limited", "GitHub API rate limit reached", cooldown.until - Date.now()));
+  }
   const url = new URL(path, API);
   if (url.origin !== API) throw new GitHubError(FAILURE("forbidden", "Unexpected API origin"));
   const headers = new Headers(init.headers);
@@ -202,28 +201,21 @@ async function github(path: string, init: RequestInit = {}, accept = "applicatio
   if (response.ok) return response;
   const remaining = response.headers.get("x-ratelimit-remaining");
   if (isRateLimited(response.status, remaining, response.headers.get("retry-after"))) {
-    const reset = Number(response.headers.get("x-ratelimit-reset"));
-    const retry = Number(response.headers.get("retry-after"));
-    const wait = Number.isFinite(retry) && retry > 0 ? retry * 1000 :
-      Number.isFinite(reset) && reset > 0 ? Math.max(0, reset * 1000 - Date.now()) : undefined;
+    const wait = retryDelay(response.headers);
+    if (wait) cooldown = { generation, until: Math.max(cooldown?.generation === generation ? cooldown.until : 0, Date.now() + wait) };
     throw new GitHubError(FAILURE("rate_limited", "GitHub API rate limit reached", wait));
   }
   if (response.status === 401) {
     // A rejected token is no longer usable; drop it and its protected cache
     // instead of leaving stale authorization in the session.
-    const hadToken = Boolean(state.token);
-    if (hadToken) await changeCredential(async () => {
-      authority.require(generation);
-      await invalidateToken();
-    });
-    throw new GitHubError(
-      FAILURE(
-        "auth_invalid",
-        hadToken
-          ? "The token was rejected by GitHub and was cleared from this session"
-          : "The token was rejected by GitHub",
-      ),
-    );
+    const rejected = new GitHubError(FAILURE("auth_invalid", "GitHub rejected the token. Local access has stopped"));
+    if (state.token) {
+      // Shared readers observe the cancellation before the upstream promise
+      // rejects. Give every subscriber the same actionable failure.
+      revoke(rejected);
+      await changeCredential(() => cleanup(true)).catch(() => {});
+    }
+    throw rejected;
   }
   if (response.status === 403 || response.status === 404) {
     throw new GitHubError(
@@ -238,36 +230,26 @@ async function github(path: string, init: RequestInit = {}, accept = "applicatio
   throw new GitHubError(FAILURE("network", `GitHub responded with ${response.status}`));
 }
 
-async function validateToken(token: string, signal?: AbortSignal): Promise<TokenState> {
-  const response = await fetch(`${API}/user`, {
-    signal,
-    credentials: "omit",
-    redirect: "error",
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${token}`,
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    throw new GitHubError(
-      response.status === 401
-        ? FAILURE("auth_invalid", "The token was rejected by GitHub")
-        : FAILURE("network", `GitHub responded with ${response.status}`),
-    );
+const repositoryReads = new SharedReads<{ private: boolean; defaultBranch: string }>();
+function requirePrivateAccess(isPrivate: boolean | null) {
+  if (isPrivate === true && !state.token) {
+    throw new GitHubError(FAILURE("auth_required", "Private source retrieval requires read-only authorization"));
   }
-  const user = (await response.json()) as { login?: string };
-  return {
-    token,
-    fingerprint: await fingerprintOf(token),
-    login: user.login ?? "unknown",
-    scopes: (response.headers.get("x-oauth-scopes") ?? "").split(",").map((scope) => scope.trim()).filter(Boolean),
-    checkedAt: Date.now(),
-  };
 }
 
-async function repoInfo(owner: string, repo: string, signal?: AbortSignal): Promise<{ private: boolean; defaultBranch: string }> {
+function repoInfo(owner: string, repo: string, privateView: boolean | null, signal: AbortSignal) {
+  // A positive page hint can deny an anonymous request, never grant one.
+  requirePrivateAccess(privateView);
+  const generation = authority.generation;
+  return repositoryReads.read(JSON.stringify([generation, owner, repo]), signal, async (shared) => {
+    const info = await fetchInfo(owner, repo, shared);
+    authority.require(generation);
+    requirePrivateAccess(info.private);
+    return info;
+  });
+}
+
+async function fetchInfo(owner: string, repo: string, signal?: AbortSignal): Promise<{ private: boolean; defaultBranch: string }> {
   const response = await github(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, signal ? { signal } : {});
   const body = (await response.json()) as { private?: boolean; default_branch?: string };
   if (typeof body.private !== "boolean") throw new GitHubError(FAILURE("forbidden", "Repository visibility unavailable"));
@@ -298,6 +280,7 @@ async function fetchFile(
   isPrivate: boolean,
   options: StreamOptions,
 ): Promise<FetchedText | null> {
+  options.signal?.throwIfAborted();
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   const response = isPrivate
     ? await github(
@@ -400,7 +383,7 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
   const controller = new AbortController();
   activeReads.set(requestId, controller);
   try {
-  const info = await repoInfo(owner, repo, controller.signal);
+  const info = await repoInfo(owner, repo, context.privateView, controller.signal);
   const ref = context.commit ?? context.ref ?? info.defaultBranch ?? "";
   const diagnostics: SourceBundle["coverage"]["diagnostics"] = [];
   const base = {
@@ -469,6 +452,9 @@ async function fetchSource(context: GitHubContext, scope: "file" | "repo", budge
   }
   return { ...latest, files };
   } finally {
+    // Promise.all rejects on the first error. Retire sibling reads before
+    // removing this batch from the credential revocation set.
+    controller.abort();
     if (activeReads.get(requestId) === controller) activeReads.delete(requestId);
   }
 }
@@ -481,8 +467,8 @@ async function* repositoryBatches(
 ): AsyncGenerator<SourceBundle & { done: boolean }> {
   const { owner, repo } = context;
   if (!owner || !repo) throw new GitHubError(FAILURE("not_github", "Open a GitHub repository to start"));
-  const info = metadata ?? await repoInfo(owner, repo, signal);
-  if (info.private && !state.token) throw new GitHubError(FAILURE("auth_required", "Repository analysis requires read-only authorization"));
+  const info = metadata ?? await repoInfo(owner, repo, context.privateView, signal);
+  requirePrivateAccess(info.private);
   const ref = context.commit ?? context.ref ?? info.defaultBranch;
   const tree = await fetchTree(owner, repo, ref, signal);
   const diagnostics: SourceBundle["coverage"]["diagnostics"] = [];
@@ -549,11 +535,13 @@ async function* repositoryBatches(
 function connectRepository(port: chrome.runtime.Port): void {
   let stream: ReturnType<typeof repositoryBatches> | null = null;
   const controller = new AbortController();
-  // Bind once at connection time, after any session restoration. A later
+  streams.add(controller);
+  // Bind once at connection time. A later
   // account switch must invalidate this port, even before its first batch.
-  const origin = initialized.then((ok) => ok ? authority.generation : null);
+  const origin = authority.generation;
   let pending = false;
   port.onDisconnect.addListener(() => {
+    streams.delete(controller);
     controller.abort();
     void stream?.return(undefined).catch(() => undefined);
   });
@@ -561,8 +549,7 @@ function connectRepository(port: chrome.runtime.Port): void {
     if (pending) return;
     pending = true;
     try {
-      const generation = await origin;
-      if (!generation) throw new Error("Session initialization failed");
+      const generation = origin;
       controller.signal.throwIfAborted();
       if (message.context && !stream) stream = repositoryBatches(message.context, controller.signal, Boolean(message.includeExternal));
       if (!stream) throw new Error("No source session");
@@ -571,7 +558,11 @@ function connectRepository(port: chrome.runtime.Port): void {
       authority.require(generation);
       if (!controller.signal.aborted && !item.done) port.postMessage({ batch: { ...item.value, sourceGeneration: generation } });
     } catch (error) {
-      if (!controller.signal.aborted) port.postMessage({ error: error instanceof Error ? error.message : "Source retrieval failed" });
+      const wasAborted = controller.signal.aborted;
+      controller.abort();
+      streams.delete(controller);
+      if (wasAborted && !(error instanceof GitHubError)) port.disconnect();
+      else port.postMessage({ error: error instanceof GitHubError ? error.info.message : "Source retrieval failed" });
     } finally {
       pending = false;
     }
@@ -580,64 +571,20 @@ function connectRepository(port: chrome.runtime.Port): void {
 
 // ---------- IndexedDB cache ----------
 
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open("glyphibe", DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      // Version 1 keys were repository-scoped only; recreate the store so a
-      // legacy entry can never be selected for a different file or account.
-      if (db.objectStoreNames.contains("entries")) db.deleteObjectStore("entries");
-      db.createObjectStore("entries", { keyPath: "key" });
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
+function ownedByCurrentAccount(entry: CachedRepository): boolean {
+  if (entry.visibility !== "private") return entry.visibility === "public" && !entry.account;
+  return state.settings.persistentCache && Boolean(state.token) && entry.account === state.token?.fingerprint &&
+    entry.sourceGeneration === authority.generation;
 }
 
-type StoredEntry = CachedRepository & { value?: { bundle?: SourceBundle } };
-
-async function allEntries(): Promise<StoredEntry[]> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const request = db.transaction("entries", "readonly").objectStore("entries").getAll();
-    request.onsuccess = () => resolve(request.result as StoredEntry[]);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function ownedByCurrentAccount(entry: StoredEntry): boolean {
-  if (entry.visibility !== "private") return true;
-  return state.settings.persistentCache && Boolean(state.token) && entry.account === state.token?.fingerprint;
-}
-
-async function cacheList(): Promise<CachedRepository[]> {
-  return (await allEntries())
-    .filter((entry) => entry.format === 2 && ownedByCurrentAccount(entry))
-    .map((entry) => {
-      const copy = { ...entry };
-      delete copy.value;
-      return copy;
-    });
-}
-
-async function cacheDelete(key: string): Promise<void> {
-  const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("entries", "readwrite");
-    tx.oncomplete = () => resolve();
-    tx.onabort = () => reject(tx.error ?? new Error("Cache deletion aborted"));
-    tx.objectStore("entries").delete(key);
-  });
-}
-
-async function readEntry(key: string): Promise<StoredEntry | null> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const request = db.transaction("entries", "readonly").objectStore("entries").get(key);
-    request.onsuccess = () => resolve((request.result as StoredEntry | undefined) ?? null);
-    request.onerror = () => reject(request.error);
-  });
+async function cacheList(): Promise<CacheSummary[]> {
+  const generation = authority.generation;
+  const entries = await allEntries();
+  authority.require(generation);
+  return entries.filter((entry) => entry.format === 2 && ownedByCurrentAccount(entry))
+    .map((entry): CacheSummary => entry.visibility === "private"
+      ? { key: entry.key, bytes: entry.bytes, visibility: "private" }
+      : { ...entry, visibility: "public" });
 }
 
 async function cacheGet(identity: CacheIdentity, visibility?: "private" | "public"): Promise<unknown> {
@@ -648,7 +595,7 @@ async function cacheGet(identity: CacheIdentity, visibility?: "private" | "publi
     const entry = await readEntry(key);
     if (!entry || entry.format !== 2 || (visibility && entry.visibility !== visibility) || !ownedByCurrentAccount(entry)) continue;
     const bundle = entry.value?.bundle;
-    if (!bundle) continue;
+    if (!bundle || bundle.private !== (entry.visibility === "private")) continue;
     // A modified or partially written value is discarded instead of being
     // served as source evidence.
     if ((await bundleDigest(bundle)) !== entry.bundleHash) {
@@ -656,33 +603,58 @@ async function cacheGet(identity: CacheIdentity, visibility?: "private" | "publi
       continue;
     }
     if (!ownedByCurrentAccount(entry)) continue;
-    if (entry.visibility === "private") authority.require(generation);
+    if (entry.visibility === "private") {
+      authority.require(generation);
+      if (bundle.sourceGeneration !== generation || bundle.visibleOnly ||
+          bundle.repository !== `${identity.owner}/${identity.repo}` || bundle.revision !== identity.revision) continue;
+      // Metadata alone does not prove Contents access. Recheck the exact
+      // revision before releasing private source, even on a digest hit.
+      const path = [identity.owner, identity.repo, "git", "trees", identity.revision].map(encodeURIComponent).join("/");
+      const controller = new AbortController();
+      const signal = cacheAccess.signal;
+      const stop = () => controller.abort();
+      const timer = setTimeout(stop, 15_000);
+      signal.addEventListener("abort", stop, { once: true });
+      try {
+        const proof = await github("/repos/" + path, { signal: controller.signal });
+        void proof.body?.cancel().catch(() => {});
+        controller.signal.throwIfAborted();
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", stop);
+      }
+    }
+    authority.require(generation);
     return { bundle: { ...bundle, sourceGeneration: generation } };
   }
   return null;
 }
 
 async function cachePut(identity: CacheIdentity, value: unknown, visibility: "public" | "private"): Promise<boolean> {
+  const generation = authority.generation;
+  const signal = cacheAccess.signal;
+  const bundle = (value as { bundle?: SourceBundle } | null)?.bundle;
+  if (!bundle) throw new GitHubError(FAILURE("internal", "Cache value is not a source bundle"));
+  if (visibility === "private" || bundle.sourceGeneration) authority.require(bundle.sourceGeneration);
   if (visibility === "private" && !state.settings.persistentCache) {
     throw new GitHubError(FAILURE("forbidden", "Private results are session-only until persistent cache is enabled"));
   }
   if (visibility === "private" && !state.token) {
     throw new GitHubError(FAILURE("forbidden", "Private results require a session token before they can be stored"));
   }
-  const bundle = (value as { bundle?: SourceBundle } | null)?.bundle;
-  if (!bundle) throw new GitHubError(FAILURE("internal", "Cache value is not a source bundle"));
   if (bundle.private !== (visibility === "private")) throw new Error("Source visibility mismatch");
   if (visibility === "private") {
     authority.require(bundle.sourceGeneration);
+    if (bundle.repository !== `${identity.owner}/${identity.repo}` || bundle.revision !== identity.revision) return false;
     // A signed-in page and the extension token can represent different people.
     // Only authenticated API reads establish the account for a persistent private bundle.
     if (bundle.visibleOnly) return false;
   }
   const account = state.token?.fingerprint ?? null;
   const key = await cacheKey(identity, visibility === "private" ? account : null);
-  const entry: StoredEntry = {
+  const entry = {
     key,
-    format: 2,
+    format: 2 as const,
     owner: identity.owner,
     repo: identity.repo,
     revision: identity.revision,
@@ -692,29 +664,17 @@ async function cachePut(identity: CacheIdentity, value: unknown, visibility: "pu
     bundleHash: await bundleDigest(bundle),
     visibility,
     account: visibility === "private" ? account : null,
-    bytes: JSON.stringify(value).length,
+    ...(visibility === "private" ? { sourceGeneration: generation } : {}),
+    bytes: utf8Bytes(JSON.stringify({ bundle })),
     updatedAt: Date.now(),
     persistent: visibility === "public" || state.settings.persistentCache,
     value: { bundle },
   };
-  const db = await openDb();
-  if (visibility === "private") {
-    authority.require(bundle.sourceGeneration);
-    if (!state.settings.persistentCache || state.token?.fingerprint !== account) return false;
-  }
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("entries", "readwrite");
-    tx.oncomplete = () => resolve();
-    tx.onabort = () => reject(tx.error ?? new Error("Cache write aborted"));
-    tx.objectStore("entries").put(entry);
-  });
-  return true;
-}
-
-async function purgePrivateCache(): Promise<void> {
-  for (const entry of await allEntries()) {
-    if (entry.visibility === "private") await cacheDelete(entry.key);
-  }
+  authority.require(generation);
+  signal.throwIfAborted();
+  const stored = await writeEntry(entry, signal);
+  authority.require(generation);
+  return stored;
 }
 
 // ---------- message routing ----------
@@ -750,12 +710,8 @@ async function activeContext(): Promise<GitHubContext | null> {  const [tab] = a
 }
 
 async function handle(request: PanelRequest): Promise<unknown> {
-  // Listeners must register synchronously. State-dependent messages wait for
-  // the original settings, credential and private cache cleanup first.
-  if (request.type !== "context/request" && request.type !== "context/highlight" &&
-    !(await initialized)) {
-    throw new GitHubError(FAILURE("internal", "Session initialization failed"));
-  }
+  // Anonymous reading need not wait for disk. Grants always queue behind
+  // startup cleanup and independently require their own successful purge.
   switch (request.type) {
     case "context/request":
       return { context: await activeContext() };
@@ -791,51 +747,33 @@ async function handle(request: PanelRequest): Promise<unknown> {
     case "auth/set": {
       const token = request.token.trim();
       if (!token) throw new GitHubError(FAILURE("auth_invalid", "Token is empty"));
-      const intent = ++credentialIntent;
-      const next = await validateToken(token, AbortSignal.timeout(15_000));
-      return changeCredential(async () => {
-        if (intent !== credentialIntent) throw new Error("Credential change superseded");
-        // Forget may have removed the session but failed to delete private rows.
-        if (!state.token) await purgePrivateCache();
-        else if (state.token.fingerprint !== next.fingerprint) await invalidateToken();
-        if (intent !== credentialIntent) throw new Error("Credential change superseded");
-        await sessionArea().set({ token });
-        // A forget or replacement can arrive while Chrome is writing. The
-        // queue still owns storage here, so no newer write can be erased.
-        if (intent !== credentialIntent) {
-          await invalidateToken();
-          throw new Error("Credential change superseded");
-        }
-        if (state.tokenBlocked) {
-          await chrome.storage.local.set({ tokenBlocked: false });
-          state.tokenBlocked = false;
-          if (intent !== credentialIntent) {
-            await invalidateToken();
-            throw new Error("Credential change superseded");
-          }
-        }
-        state.retryForget = false;
-        authority.rotate();
-        state.token = next;
-        broadcast({ type: "auth", status: authStatus() });
-        return { status: authStatus() };
-      });
+      return authorize(token);
     }
     case "auth/clear":
-      credentialIntent++;
-      await changeCredential(invalidateToken);
+      revoke();
+      await changeCredential(() => cleanup(true));
       return { status: authStatus() };
     case "auth/status":
       return { status: authStatus() };
-    case "settings/persistentCache":
-      return changeCredential(() => setPersistence(request.enabled === true));
+    case "settings/persistentCache": {
+      const enabled = request.enabled === true;
+      if (enabled) authority.require(request.sourceGeneration);
+      if (!enabled) {
+        denyPersistence();
+        broadcast({ type: "auth", status: authStatus() });
+      }
+      const revocation = consentRevocation;
+      return changeCredential(() => setPersistence(enabled, revocation));
+    }
     case "cache/list":
       return { entries: await cacheList() };
     case "cache/delete":
       await cacheDelete(request.key);
       return { deleted: request.key };
     case "cache/purge":
-      for (const entry of await cacheList()) await cacheDelete(entry.key);
+      cacheAccess.abort();
+      cacheAccess = new AbortController();
+      await purgeCache();
       return { purged: true };
     case "cache/get":
       return { value: await cacheGet(request.identity, request.visibility) };
@@ -865,7 +803,9 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     void handle(value as PanelRequest)
       .then((data) => sendResponse({ ok: true, data }))
       .catch((error: unknown) => {
-        const info = error instanceof GitHubError ? error.info : FAILURE("internal", error instanceof Error ? error.message : "Unexpected failure");
+        const info = error instanceof GitHubError ? error.info : FAILURE("internal",
+          value.type === "auth/set" ? "Token verification failed" :
+          error instanceof Error && error.message === "Source authorization changed" ? error.message : "Request failed");
         sendResponse({ ok: false, error: info });
       });
     return true;
@@ -888,39 +828,7 @@ chrome.tabs.onRemoved.addListener((tabId) => state.contexts.delete(tabId));
 
 // ---------- startup ----------
 
-async function startup(): Promise<void> {
-  const [stored, local] = await Promise.all([
-    sessionArea().setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).then(() => sessionArea().get(["token", "cacheBlocked"])),
-    chrome.storage.local.get(["settings", "tokenBlocked"]),
-    chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {}),
-  ]);
-  const settings = local.settings as Partial<Settings> | undefined;
-  state.settings.persistentCache = settings?.persistentCache === true && stored.cacheBlocked !== true;
-  state.retryDisable = settings?.persistentCache === true && stored.cacheBlocked === true;
-  state.tokenBlocked = local.tokenBlocked === true;
-  if (state.tokenBlocked) {
-    state.retryForget = Boolean(stored.token);
-  } else if (typeof stored.token === "string" && stored.token) {
-    try {
-      state.token = await validateToken(stored.token, AbortSignal.timeout(15_000));
-      authority.rotate();
-    } catch {
-      await invalidateToken().catch(() => {});
-      return;
-    }
-  }
-  if (!state.settings.persistentCache || !state.token) {
-    // Both reads and writes are gated. Leave cleanup actions reachable.
-    try {
-      await purgePrivateCache();
-    } catch {
-      if (!state.token) state.retryForget = true;
-      if (!state.settings.persistentCache) state.retryDisable = true;
-    }
-  }
-  if (state.token) broadcast({ type: "auth", status: authStatus() });
-}
-
-// Convert rejection to a closed gate even when the worker wakes without a panel.
-const initialized = startup().then(() => true, () => false);
-
+void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+void changeCredential(() => cleanup(true)).catch(() => {
+  // Per-store failures are reported via auth/status and remain retryable.
+});

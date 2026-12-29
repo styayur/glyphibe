@@ -18,7 +18,11 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Export schema, public query contract and binary bindings evolve independently.
 pub const SCHEMA_VERSION: u32 = 1;
+pub const INDEX_LAYOUT_VERSION: u32 = 1;
+pub const QUERY_API_VERSION: u32 = 1;
+pub const WASM_ABI_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -304,7 +308,7 @@ impl Graph {
         if self.schema_version != SCHEMA_VERSION {
             bail!("unsupported graph schema");
         }
-        let mut edge_ids = BTreeSet::new();
+        let mut edge_ids = std::collections::HashSet::with_capacity(self.edges.len());
         for (key, node) in &self.nodes {
             if key != &node.id || key.is_empty() || !(1..=6).contains(&node.level) {
                 bail!("invalid node identity or level");
@@ -354,14 +358,13 @@ impl Graph {
             bail!("cannot reconcile different repositories");
         }
         let mut remap = BTreeMap::new();
-        let current_ids: BTreeSet<_> = self.nodes.keys().cloned().collect();
         let mut old_fingerprints: BTreeMap<(NodeKind, Option<String>, String), Vec<String>> =
             BTreeMap::new();
         let mut new_fingerprints: BTreeMap<(NodeKind, Option<String>, String), Vec<String>> =
             BTreeMap::new();
         for node in previous.nodes.values().filter(|n| {
             n.change != ChangeStatus::Removed
-                && !current_ids.contains(&n.id)
+                && !self.nodes.contains_key(&n.id)
                 && !n.fingerprint.is_empty()
         }) {
             old_fingerprints
@@ -443,14 +446,17 @@ impl Graph {
             node.change = ChangeStatus::Removed;
             self.add_node(node);
         }
-        let edge_ids: BTreeSet<_> = self.edges.iter().map(|e| e.id.clone()).collect();
+        let edge_ids: std::collections::HashSet<_> = self.edges.iter().map(|e| &e.id).collect();
+        let mut stale = Vec::new();
         for old in &previous.edges {
             if !edge_ids.contains(&old.id) {
                 let mut edge = old.clone();
                 edge.stale = true;
-                self.edges.push(edge);
+                stale.push(edge);
             }
         }
+        drop(edge_ids);
+        self.edges.extend(stale);
         self.reindex_edges();
         self.validate()
     }
@@ -463,10 +469,14 @@ pub fn stable_id(parts: &[&str]) -> String {
         hash.update((part.len() as u64).to_le_bytes());
         hash.update(part.as_bytes());
     }
-    hash.finalize()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+    // Emit canonical lowercase hex without allocating a String for each byte.
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut id = String::with_capacity(64);
+    for byte in hash.finalize() {
+        id.push(HEX[(byte >> 4) as usize] as char);
+        id.push(HEX[(byte & 15) as usize] as char);
+    }
+    id
 }
 pub fn fingerprint(text: &str) -> String {
     stable_id(&[text])

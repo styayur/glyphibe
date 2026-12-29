@@ -5,6 +5,8 @@ A successful build or CI run alone cannot approve a Stable release. Maintainers
 must inspect the full native lifecycle, security, provenance and performance
 results. Never replace historical releases or force-push Git history.
 
+See the [CalVer migration guide](calver.md) for source identities. For an RC, pass `-Candidate` to **both** PowerShell scripts. Supply `-ExtensionDirectory TESTED_EXTENSION` to packaging, using the same run's extracted `tested-extension` artifact with its `dist/` and `artifacts/` subdirectories. Keep the hosted build receipt separately. Record the workflow run, attempt, artifact ID, archive digest and source commit. Do not publish a PR merge-ref build. For Stable omit both switches and run `python scripts/check-version.py --stable` immediately before creating the release. If the UTC month has changed, rebuild, review and reverify.
+
 1. Review the implementation and claims on a feature PR. Complete Rust
    format/Clippy/tests, frontend typecheck/lint/unit/E2E, CLI/SDK/Agent checks,
    boundary review, license inventory, target audits and reproducible benchmarks.
@@ -25,11 +27,11 @@ results. Never replace historical releases or force-push Git history.
    teaching, synchronized controls, window close/reopen, uninstall and reinstall.
    Record executable/installer hashes, actual outcomes and genuine screenshots.
    Check bundled original legal-file hashes. Do not modify analyzed projects.
-   `scripts/verify-installed.py --assets ASSETS --installed INSTALL_ROOT --version 1.3.0 --output EXTERNAL_REPORT` checks installed payload/notice bytes, including Tauri's documented NSIS marker patch; it does not replace actual GUI interaction.
+   `scripts/verify-installed.py --assets ASSETS --installed INSTALL_ROOT --version REVIEWED_VERSION --output EXTERNAL_REPORT` checks installed payload/notice bytes, including Tauri's documented NSIS marker patch; it does not replace actual GUI interaction.
 4. Finish the documentation and evidence, pass all required checks and merge
    through the protected branch. Verify main is synchronized and clean, and
    its final CI results pass. Source versions must agree before packaging.
-5. Run `scripts/package-release.ps1` with the reviewed Cargo target directory,
+5. Run `scripts/package-release.ps1 -ExtensionDirectory TESTED_EXTENSION` with the reviewed Cargo target directory,
    a **new empty external output directory**, and the stable numeric version.
    The script refuses uncommitted source, records the source SHA and hashes,
    includes original notices in every ZIP, and produces `SHA256SUMS`.
@@ -45,7 +47,7 @@ results. Never replace historical releases or force-push Git history.
    downloaded directory and the matching source checkout:
 
 ```text
-python scripts/verify_release_assets.py --directory DOWNLOADED --version 1.3.0 --source-commit REVIEWED_SHA --trusted-sums-sha256 LOCAL_SUMS_SHA --run-cli --trusted-cli-sha256 LOCAL_CLI_SHA --output EXTERNAL_REPORT_JSON
+python scripts/verify_release_assets.py --directory DOWNLOADED --version REVIEWED_VERSION --extension-dist TESTED_EXTENSION/dist --source-commit REVIEWED_SHA --trusted-sums-sha256 LOCAL_SUMS_SHA --run-cli --trusted-cli-sha256 LOCAL_CLI_SHA --output EXTERNAL_REPORT_JSON
 ```
 
 The script verifies full top-level coverage, every hash/size, source identity,
@@ -70,3 +72,21 @@ and verified platforms belong in the installation and release notes.
 
 Checksums detect distribution changes relative to the trusted packaging inputs;
 they are not code signatures or proof that a binary was reproducibly built.
+
+## Static downloads and production verification
+
+The checked-in bilingual pages pin the last approved download during review.
+Run `node scripts/check-site.mjs PREVIEW_IMAGES VERIFIED_ASSETS NEW_SITE` from
+the reviewed stable source. Use the verified top-level download directory
+and a fresh output path. This stages the current version, tag, documentation,
+roadmap and nine download links. CI uses `-` for optional images and local
+downloads during its pre-build layout check. A local layout check alone does
+not verify the public site.
+
+After the main build, Draft re-download and publication checks, confirm the
+release is Latest and the annotated tag resolves to the reviewed main commit.
+Publish only the staged HTML files and stylesheet to the public project site.
+Keep the previous deployment available for rollback. Fetch both pages without
+credentials, follow both language links and test the mobile layout. Compare the
+downloaded bytes against the original trusted receipt and repeat the installed,
+portable, CLI and unpacked-extension checks before closing the release.

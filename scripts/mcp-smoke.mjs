@@ -4,7 +4,7 @@
 // No private data is used; the repository is a temporary copy of the Python
 // fixture. Evidence is printed line by line for the assurance record.
 import { spawn, spawnSync } from "node:child_process";
-import { appendFile, cp, mkdtemp, rm } from "node:fs/promises";
+import { appendFile, cp, mkdtemp, realpath, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -20,7 +20,10 @@ function expect(condition, label) {
   console.log(`ok - ${label}`);
 }
 
-const scratch = await mkdtemp(join(tmpdir(), "glyphibe-mcp-"));
+// macOS can expose the system temp root via /var -> /private/var.
+// Resolve only that root before creating our fixture. User paths stay subject
+// to the CLI’s symlink and reparse point checks.
+const scratch = await mkdtemp(join(await realpath(tmpdir()), "glyphibe-mcp-"));
 const work = join(scratch, "repo");
 const index = join(scratch, "index.sqlite");
 try {
@@ -95,6 +98,9 @@ try {
       clientInfo: { name: "glyphibe-assurance-client", version: "1.0.0" },
     });
     expect(initialized.serverInfo?.name === "glyphibe", "initialize returns the server identity");
+    if (process.env.GLYPHIBE_EXPECT_VERSION) {
+      expect(initialized.serverInfo.version === process.env.GLYPHIBE_EXPECT_VERSION, "server reports the candidate product version");
+    }
     expect(typeof initialized.protocolVersion === "string", "initialize negotiates a protocol version");
     notify("notifications/initialized");
 

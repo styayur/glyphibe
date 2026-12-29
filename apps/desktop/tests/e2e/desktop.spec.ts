@@ -124,7 +124,7 @@ test("malformed source span is rejected before node content can crash React", as
   await expect(page.getByRole("alert")).toContainText("Invalid graph node");
   await expect(page.getByTestId("graph-canvas")).toHaveCount(0);
   await expect(
-    page.getByText("See how your code fits together."),
+    page.getByRole("heading", { level: 1, name: "Open a project" }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -352,7 +352,7 @@ test("real exported graph renders in all modes with synchronized selection and c
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await expect(
-    page.getByText("See how your code fits together."),
+    page.getByRole("heading", { level: 1, name: "Open a project" }),
   ).toBeVisible();
   await page.getByLabel("Import graph JSON").setInputFiles(graphPath);
   await expect(page.getByTestId("graph-canvas")).toHaveAttribute(
@@ -405,9 +405,9 @@ test("real exported graph renders in all modes with synchronized selection and c
   await page.getByLabel("Language", { exact: true }).selectOption("zh");
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await page.getByRole("button", { name: "专注", exact: true }).click();
-  await expect(page.getByLabel("Graph mode")).toBeHidden();
+  await expect(page.getByLabel("Graph mode", { exact: true })).toBeHidden();
   await page.keyboard.press("Escape");
-  await expect(page.getByLabel("Graph mode")).toBeVisible();
+  await expect(page.getByLabel("Graph mode", { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 test("untrusted malformed graph is rejected without executing its text", async ({
@@ -431,4 +431,24 @@ test("untrusted malformed graph is rejected without executing its text", async (
   });
   await expect(page.getByRole("alert")).toContainText("Invalid edge");
   await expect(page.getByTestId("graph-canvas")).toHaveCount(0);
+});
+
+test("compact focus keeps navigation hints outside the drawing surface and restores keyboard focus", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Import graph JSON").setInputFiles(graphPath);
+  await page.getByTestId("sigma-canvas").waitFor();
+  await page.keyboard.press("Control+k");
+  const input = page.getByRole("dialog").getByRole("combobox");
+  await input.fill("compact layout");
+  await input.press("Enter");
+  await expect(page.locator("main")).toHaveClass(/compact/);
+  const button = page.getByRole("button", { name: "Focus", exact: true });
+  await button.click();
+  await expect(page.locator(".restore")).toBeFocused();
+  const graph = await page.getByTestId("sigma-canvas").boundingBox();
+  const caption = await page.locator(".graph-caption").boundingBox();
+  expect(graph!.height).toBeGreaterThan(100);
+  expect(graph!.y + graph!.height).toBeLessThanOrEqual(caption!.y);
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
 });

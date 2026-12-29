@@ -196,7 +196,7 @@ export interface ViewState {
   direction: Direction;
   hops: number;
   locale: "en" | "zh";
-  theme: "dark" | "light";
+  theme: "dark" | "light" | "system";
   focus: boolean;
   opaque: boolean;
   pinned: boolean;
@@ -213,7 +213,7 @@ export const initialView: ViewState = {
   direction: "upstream",
   hops: 2,
   locale: "en",
-  theme: "dark",
+  theme: "light",
   focus: false,
   opaque: false,
   pinned: true,

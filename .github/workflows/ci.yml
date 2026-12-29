@@ -68,6 +68,7 @@ jobs:
       - run: cargo test --locked --manifest-path security/rmcp-regression/Cargo.toml --features chrono
       - run: cargo clippy --locked --workspace --exclude glyphibe-desktop --all-targets -- -D warnings
       - run: cargo test --locked --workspace --exclude glyphibe-desktop
+      - run: cargo test --locked -p glyphibe-core --example relation_delta
       - run: cargo build --locked -p glyphibe-cli --release
       - name: Headless offline smoke
         shell: bash
@@ -75,9 +76,18 @@ jobs:
           cargo run --locked -p glyphibe-cli -- doctor
           cargo run --locked -p glyphibe-cli -- analyze tests/fixtures/python --index "${RUNNER_TEMP}/glyphibe.sqlite"
           cargo run --locked -p glyphibe-cli -- --repo tests/fixtures/python --index "${RUNNER_TEMP}/glyphibe.sqlite" search run
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - name: Verify both real MCP stdio modes
+        shell: bash
+        run: |
+          export GLYPHIBE_EXPECT_VERSION="$(node -p "require('./apps/desktop/package.json').version")"
+          node scripts/mcp-smoke.mjs
+          node scripts/mcp-smoke.mjs --source-only
   frontend:
     if: github.event_name != 'workflow_dispatch' || !inputs.refresh_inventory
-    name: Frontend and graph E2E
+    name: Desktop frontend and graph tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -101,6 +111,14 @@ jobs:
           cargo run --locked -p glyphibe-cli -- --repo tests/fixtures --index "${RUNNER_TEMP}/fixture.sqlite" export --output "${RUNNER_TEMP}/fixture-graph.json"
       - run: npx playwright install --with-deps chromium
         working-directory: apps/desktop
+      - run: node scripts/check-site.mjs
+      - name: Check the release site in isolation for stable version inputs
+        shell: bash
+        run: |
+          version=$(node -p 'require("./apps/desktop/package.json").version')
+          if [[ "$version" != *-* ]]; then
+            node scripts/check-site.mjs - - "${RUNNER_TEMP}/glyphibe-site"
+          fi
       - run: npm run test:e2e
         working-directory: apps/desktop
         env:
@@ -131,7 +149,8 @@ jobs:
       - run: cargo fetch --locked
       - name: Install wasi-sdk
         run: |
-          curl -sSL https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz -o "${RUNNER_TEMP}/wasi-sdk.tar.gz"
+          curl -fsSL --retry 3 https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz -o "${RUNNER_TEMP}/wasi-sdk.tar.gz"
+          echo "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4  ${RUNNER_TEMP}/wasi-sdk.tar.gz" | sha256sum --check -
           mkdir -p "${RUNNER_TEMP}/wasi-sdk"
           tar -xzf "${RUNNER_TEMP}/wasi-sdk.tar.gz" -C "${RUNNER_TEMP}/wasi-sdk" --strip-components=1
           echo "WASI_SDK_PATH=${RUNNER_TEMP}/wasi-sdk" >> "$GITHUB_ENV"
@@ -139,6 +158,8 @@ jobs:
       - run: ./scripts/build-wasm.sh
       - run: cargo test --locked -p glyphibe-browser --test parity
       - run: npm ci
+        working-directory: apps/extension
+      - run: npm audit
         working-directory: apps/extension
       - run: npm run typecheck && npm run lint && npm test
         working-directory: apps/extension
@@ -173,6 +194,36 @@ jobs:
           path: |
             apps/extension/test-results
           retention-days: 7
+      - run: npm run package
+        working-directory: apps/extension
+        env:
+          SEVEN_ZIP: 7z
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tested-extension
+          path: |
+            apps/extension/artifacts/Glyphibe-*-chrome-extension.zip
+            apps/extension/dist/
+          if-no-files-found: error
+          retention-days: 14
+  required-frontend:
+    # Preserve the required context and fail explicitly on skipped dependencies.
+    name: Frontend and graph E2E
+    if: always() && (github.event_name != 'workflow_dispatch' || !inputs.refresh_inventory)
+    needs: [frontend, browser-extension, glib-backport, dependencies]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require frontend, kernel and security regressions
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results = {k: v["result"] for k, v in json.loads(os.environ["RESULTS"]).items()}
+          print(results)
+          if set(results) != {"frontend", "browser-extension", "glib-backport", "dependencies"} or set(results.values()) != {"success"}:
+              raise SystemExit("Missing, skipped or unsuccessful required regression")
+          PY
   dependencies:
     if: github.event_name != 'workflow_dispatch' || !inputs.refresh_inventory
     name: Dependency and license audit
@@ -188,6 +239,7 @@ jobs:
       - run: cargo install cargo-audit --version 0.22.2 --locked
       - run: python scripts/verify-source-backports.py
       - run: python scripts/audit-dependencies.py --check
+      - run: python scripts/check-version.py
       - run: python scripts/audit-native-notices.py
       - run: python -m unittest discover -s tests -p 'test_*.py'
       - run: npm ci
@@ -211,10 +263,18 @@ jobs:
             cli-linux-audit.json
           if-no-files-found: warn
   desktop:
-    if: github.event_name != 'workflow_dispatch' || !inputs.refresh_inventory
+    needs: browser-extension
+    if: always() && (github.event_name != 'workflow_dispatch' || !inputs.refresh_inventory)
     name: Windows desktop build
     runs-on: windows-latest
     steps:
+      - name: Require tested extension
+        if: needs.browser-extension.result != 'success'
+        run: exit 1
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: tested-extension
+          path: ${{ runner.temp }}/tested-extension
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Isolate native source cache from private path prefixes
         shell: pwsh
@@ -237,18 +297,31 @@ jobs:
       - run: cargo test --locked -p glyphibe-desktop
       - name: Build path-remapped Windows release candidates
         shell: pwsh
-        run: ./scripts/build-windows-release.ps1 -TargetDirectory "${{ github.workspace }}/target"
+        run: |
+          $candidate = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version.Contains('-')
+          ./scripts/build-windows-release.ps1 -Candidate:$candidate -TargetDirectory "${{ github.workspace }}/target"
       - name: Package provenance-bound release candidates
         shell: pwsh
-        run: ./scripts/package-release.ps1 -TargetDirectory "${{ github.workspace }}/target" -OutputDirectory "${{ runner.temp }}/glyphibe-assets"
+        run: |
+          $candidate = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version.Contains('-')
+          ./scripts/package-release.ps1 -Candidate:$candidate -ExtensionDirectory "${{ runner.temp }}/tested-extension" -TargetDirectory "${{ github.workspace }}/target" -OutputDirectory "${{ github.workspace }}/glyphibe-assets"
+      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          directory: glyphibe-assets
+          inputs: |
+            Cargo.lock
+            apps/desktop/package-lock.json
+            apps/extension/package-lock.json
+            apps/extension/manifest.json
+            LICENSE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-release-candidate-assets
           path: |
-            ${{ runner.temp }}/glyphibe-assets/*.exe
-            ${{ runner.temp }}/glyphibe-assets/*.zip
-            ${{ runner.temp }}/glyphibe-assets/*.json
-            ${{ runner.temp }}/glyphibe-assets/SHA256SUMS
+            glyphibe-assets/*.exe
+            glyphibe-assets/*.zip
+            glyphibe-assets/*.json
+            glyphibe-assets/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
   glib-backport:

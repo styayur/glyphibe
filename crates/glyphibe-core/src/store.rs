@@ -144,38 +144,54 @@ impl IndexStore {
     pub fn bind_repository(&self, root: &Path) -> Result<()> {
         let canonical = root.canonicalize()?;
         let identity = fingerprint(&canonical.to_string_lossy());
-        let existing: Option<String> = self
-            .connection
-            .query_row(
-                "SELECT value FROM metadata WHERE key='repository'",
-                [],
-                |r| r.get(0),
-            )
-            .optional()?;
-        if existing.is_some_and(|v| v != identity) {
-            bail!("cache belongs to another repository");
-        }
+        // Two processes can open the same empty --index. Only the winner
+        // of the unique insert can establish its owner.
         self.connection.execute(
             "INSERT OR IGNORE INTO metadata(key,value) VALUES('repository',?1)",
-            [identity],
+            [&identity],
         )?;
+        let owner: String = self.connection.query_row(
+            "SELECT value FROM metadata WHERE key='repository'",
+            [],
+            |r| r.get(0),
+        )?;
+        if owner != identity {
+            bail!("cache belongs to another repository");
+        }
         Ok(())
     }
     pub fn load_graph(&self) -> Result<Option<Graph>> {
-        let json: Option<String> = self
+        // Borrow SQLite's text while the statement is alive instead of allocating a
+        // second full JSON snapshot alongside the decoded graph.
+        let mut statement = self
             .connection
-            .query_row("SELECT json FROM graphs WHERE id=1", [], |r| r.get(0))
-            .optional()?;
-        json.map(|j| {
-            let graph: Graph = serde_json::from_str(&j)?;
-            graph.validate()?;
-            Ok(graph)
-        })
-        .transpose()
+            .prepare("SELECT json FROM graphs WHERE id=1")?;
+        let mut rows = statement.query([])?;
+        let Some(row) = rows.next()? else {
+            return Ok(None);
+        };
+        let graph: Graph = serde_json::from_str(row.get_ref(0)?.as_str()?)?;
+        graph.validate()?;
+        Ok(Some(graph))
     }
     pub fn save_graph(&self, graph: &Graph) -> Result<()> {
+        self.save_graph_unless_cancelled(graph, || false)
+    }
+    /// Roll back a cancellation observed through the final pre-commit check.
+    /// Once committed, the caller must publish this same snapshot in memory.
+    pub fn save_graph_unless_cancelled(
+        &self,
+        graph: &Graph,
+        cancelled: impl FnOnce() -> bool,
+    ) -> Result<()> {
         graph.validate()?;
-        self.connection.execute("INSERT INTO graphs(id,json) VALUES(1,?1) ON CONFLICT(id) DO UPDATE SET json=excluded.json", [serde_json::to_string(graph)?])?;
+        let json = serde_json::to_string(graph)?;
+        let transaction = self.connection.unchecked_transaction()?;
+        transaction.execute("INSERT INTO graphs(id,json) VALUES(1,?1) ON CONFLICT(id) DO UPDATE SET json=excluded.json", [json])?;
+        if cancelled() {
+            bail!("analysis cancelled");
+        }
+        transaction.commit()?;
         Ok(())
     }
     pub fn load_file(&self, path: &str, hash: &str) -> Result<Option<String>> {
@@ -285,4 +301,60 @@ pub struct Proposal {
     pub evidence: EvidenceKind,
     pub created_at: u64,
     pub status: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tempdir() -> tempfile::TempDir {
+        // macOS can expose its temporary root through a system symlink.
+        tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn concurrent_first_binders_cannot_share_an_index_across_roots() {
+        let dir = tempdir();
+        let index = dir.path().join("shared.sqlite");
+        let roots = ["a", "b"].map(|name| dir.path().join(name));
+        for root in &roots {
+            std::fs::create_dir(root).unwrap();
+        }
+        let stores = roots.each_ref().map(|_| IndexStore::open(&index).unwrap());
+        let start = std::sync::Barrier::new(2);
+        let bind = |store: IndexStore, root: &Path| {
+            start.wait();
+            store.bind_repository(root)
+        };
+        let outcomes = std::thread::scope(|scope| {
+            let [left, right] = stores;
+            let first = scope.spawn(|| bind(left, &roots[0]));
+            let second = bind(right, &roots[1]);
+            [first.join().unwrap(), second]
+        });
+        let store = IndexStore::open(&index).unwrap();
+        assert_eq!(outcomes.iter().filter(|r| r.is_ok()).count(), 1);
+        for (root, result) in roots.iter().zip(outcomes) {
+            assert_eq!(store.bind_repository(root).is_ok(), result.is_ok());
+            if let Err(error) = result {
+                assert!(error.to_string().contains("another repository"));
+            }
+        }
+    }
+
+    #[test]
+    fn cancellation_just_before_commit_rolls_back_the_snapshot() {
+        let dir = tempdir();
+        let store = IndexStore::open(&dir.path().join("index.sqlite")).unwrap();
+        let old = Graph::new("repo", "old");
+        let new = Graph::new("repo", "new");
+        store.save_graph(&old).unwrap();
+        let error = store
+            .save_graph_unless_cancelled(&new, || true)
+            .unwrap_err();
+        assert_eq!(error.to_string(), "analysis cancelled");
+        assert_eq!(store.load_graph().unwrap().unwrap().revision, "old");
+        store.save_graph(&new).unwrap();
+        assert_eq!(store.load_graph().unwrap().unwrap().revision, "new");
+    }
 }

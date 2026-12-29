@@ -2,7 +2,7 @@
 
 在 GitHub 上读到一行陌生代码，双击一个词，Glyphibe 就在 Chrome 侧栏中解释它在这里做了什么。想改动一段代码时，可以先找到定义、检查调用方，再决定还需要读哪些文件。
 
-**1.4.1「Assurance II」** · [扩展安装](docs/user-guide/browser-extension.md) · [正式下载](https://github.com/styayur/glyphibe/releases/tag/v1.4.1) · [English](README.md)
+**Renaissance · 2026.12.0** · [扩展安装](docs/user-guide/browser-extension.md) · [正式下载](https://github.com/styayur/glyphibe/releases/latest) · [English](README.md)
 
 ![Chrome 原生侧栏与 GitHub 源码](docs/images/lucidity/window.png)
 
@@ -11,6 +11,8 @@
 试试 [Python 示例的第 23 行](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23)。这里把 `value` 交给 `calculate`，用返回值给 `base` 赋值。选中 `calculate`，跳到定义，再切换到「代码块」，就能看到不同条件下可能返回的结果。
 
 [跨文件追踪、Diff 和引用导出](docs/user-guide/spectrum.md)
+
+按 Ctrl+K 查找符号或命令，在 ⓘ 中调整语言、主题并查看诊断。项目采用 [CalVer 和独立数据版本](docs/development/calver.md)。[路线图](ROADMAP.md) · [扩展架构](docs/architecture/browser-extension.md) · [分析流程](docs/architecture/analysis-pipeline.md)
 
 ## 顺着问题读下去
 
@@ -22,7 +24,7 @@
 
 分析在浏览器本地进行，无需模型或 AI 密钥，不上传源码，不记录遥测，也不执行所读代码。支持中英文、浅色、深色和跟随系统。点 ⓘ 修改偏好或查看分析详情。
 
-在 Chrome 116 或更高版本打开 `chrome://extensions`，启用开发者模式，选择 **加载已解压的扩展程序** 并指向解压后的 `Glyphibe-1.4.1-chrome-extension.zip` 文件夹。参阅[学习指南](docs/user-guide/learning.md)和[扩展指南](docs/user-guide/browser-extension.md)。
+在 Chrome 116 或更高版本打开 `chrome://extensions`，启用开发者模式，选择 **加载已解压的扩展程序** 并指向扩展 ZIP 解压后的目录。参阅[学习指南](docs/user-guide/learning.md)和[扩展指南](docs/user-guide/browser-extension.md)。
 
 ## 桌面、CLI 与 MCP
 
@@ -35,21 +37,21 @@
 - **MCP**：标准 stdio 服务，在读工具范围内限定于所选仓库；仅在显式参数下允许
   提案写入。
 
-Windows x64 发行文件：
+下表列出本版源码对应的文件名。安装时以 [Latest](https://github.com/styayur/glyphibe/releases/latest) 所列版本为准，文件和校验和应来自同一版。[升级与回滚](docs/development/calver.md)
 
 | 文件 | 用途 |
 |---|---|
-| `Glyphibe-1.4.1-chrome-extension.zip` | Chrome/Chromium 扩展，解压加载 |
-| `Glyphibe_1.4.1_x64-setup.exe` | 桌面安装器；安装后启动 Glyphibe |
-| `Glyphibe-1.4.1-windows-x64-portable.zip` | 完整解压后运行 `glyphibe-desktop.exe` |
-| `Glyphibe-1.4.1-windows-x64-cli.zip` | 完整解压后运行 `glyphibe.exe --help`，无需 GUI |
+| `Glyphibe-2026.12.0-chrome-extension.zip` | Chrome/Chromium 扩展，解压加载 |
+| `Glyphibe_2026.12.0_x64-setup.exe` | 桌面安装器；安装后启动 Glyphibe |
+| `Glyphibe-2026.12.0-windows-x64-portable.zip` | 完整解压后运行 `glyphibe-desktop.exe` |
+| `Glyphibe-2026.12.0-windows-x64-cli.zip` | 完整解压后运行 `glyphibe.exe --help`，无需 GUI |
 
 保留随附的 `licenses` 目录。单独的 CLI 可执行文件应同时取得
-`Glyphibe-1.4.1-licenses.zip`。桌面程序需要 Microsoft WebView2；CLI 需要
+`Glyphibe-2026.12.0-licenses.zip`。桌面程序需要 Microsoft WebView2；CLI 需要
 [Microsoft Visual C++ v14 x64 运行库](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)。
 原生安装包未签名，Windows 可能显示发布者或 SmartScreen 警告。使用
 `Get-FileHash 文件 -Algorithm SHA256` 与发布的 `SHA256SUMS` 比对。平台和安装
-生命周期证据见[安装指南](docs/user-guide/installation.md)与[发行验收记录](docs/development/v1.4.1-acceptance.md)。源码版本号
+生命周期证据见[安装指南](docs/user-guide/installation.md)与[Renaissance 发行记录](docs/development/renaissance.md)。源码版本号
 本身不表示下载产物已经获准发布。
 
 ## 从源码构建
@@ -69,7 +71,7 @@ glyphibe analyze tests/fixtures/python
 
 1. 在 GitHub 打开支持的文件，点 Glyphibe 图标。双击一个词，或用 GitHub 行号选择一段代码。
 2. 阅读首句，按需切换尺度和深度。打开源码证据或相关术语。
-3. 在「继续探索」中查找符号、查看依赖和可能影响，或主动分析整个仓库。在「信息与设置」管理私有仓库所需的只读令牌。私有缓存需显式开启。
+3. 在「继续探索」中查找符号、查看依赖和可能影响，或主动分析整个仓库。在「信息与设置」管理私有仓库所需的只读令牌。Renaissance 只在后台进程内存中保存令牌。进程重启后需重新验证并再次同意私有缓存。清理失败时请重试，并在 GitHub 撤销不再使用的令牌。[授权和限制](SECURITY.md#browser-extension)。
 
 桌面版：选择 **Open folder**，没有 Git 的普通目录也可以分析。缓存位于应用的
 用户缓存目录。快捷键 Ctrl+K 搜索、Ctrl+O 打开、F 专注、Esc 恢复。浏览器导入

@@ -360,6 +360,7 @@ export default function GraphCanvas({
       [".titlebar", "top"],
       [".modes", "top"],
       [".controls", "bottom"],
+      [".graph-caption", "bottom"],
       [".restore", "top"],
     ];
     const projectionKey = `${nodeKey}|${edgeKey}|${layoutKey}`;
@@ -549,7 +550,7 @@ export default function GraphCanvas({
               width={size.width}
               height={size.height}
               graphData={data3D}
-              backgroundColor={state.theme === "dark" ? "#171d26" : "#e6edf1"}
+              backgroundColor={state.theme === "dark" ? "#181b1e" : "#fafaf9"}
               nodeLabel={(node) => escapeMarkup(String(node.name))}
               nodeColor={(node) =>
                 node.id === state.selected
@@ -590,8 +591,8 @@ export default function GraphCanvas({
             ? "结构集群布局 · 最近的已记录成员关系 · 未分配节点保持未分配"
             : "Structural community layout · nearest recorded memberships · unassigned stays unassigned"
           : state.mode === "Galaxy"
-            ? "Drag to rotate · Scroll to zoom"
-            : "Drag to pan · Scroll to zoom · Select a node"}
+            ? state.locale === "zh" ? "拖动旋转 · 滚轮缩放" : "Drag to rotate · Scroll to zoom"
+            : state.locale === "zh" ? "拖动平移 · 滚轮缩放 · 选择节点" : "Drag to pan · Scroll to zoom · Select a node"}
       </div>
     </div>
   );

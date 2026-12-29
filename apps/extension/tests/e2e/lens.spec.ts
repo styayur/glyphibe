@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // Packaged Chromium document tests. Native Chrome evidence is collected separately.
+import { readFile } from "node:fs/promises";
 import { openRange, explore, information, expect, selectLines, selectToken, test } from "./fixtures";
 
 const BLOB_URL =
@@ -174,6 +175,8 @@ test("repository-wide analysis runs, cancels and resumes", async ({ context, ext
   // Wait for that job, then query the index beyond the bounded graph preview.
   await expect(panel.locator(".status")).toContainText("Repository");
   await expect(cancel).toBeHidden({ timeout: 65_000 });
+  // This fixture uses only a public repository. Keep coverage and the reason for a partial answer.
+  console.log("Public repository progress", await panel.locator(".status, .error-panel").allTextContents());
   await expect(panel.locator(".error-panel")).toHaveCount(0);
   await expect(panel.locator(".object-head h2")).toBeVisible();
   await explore(panel, "structure");
@@ -185,28 +188,35 @@ test("repository-wide analysis runs, cancels and resumes", async ({ context, ext
   await expect(helper.locator(".row-meta")).toHaveText("tests/fixtures/python/helpers.py");
 });
 
-test("token mode stores the credential outside the DOM and clears it", async ({ context, extensionId }) => {
-  const token = process.env.GLYPHIBE_TEST_PAT;
-  test.skip(!token, "Requires GLYPHIBE_TEST_PAT (fine-grained Contents:Read)");
-  const page = await openGitHubFile(context);
+test("synthetic token stays out of the page, panel markup and storage", async ({ context, extensionId }) => {
+  const token = crypto.randomUUID();
+  await context.route("https://api.github.com/**", route => route.fulfill({ json: { login: "sample" } }));
+  const page = await context.newPage();
+  const file = "https://github.com/sample/private/blob/main/a.py";
+  await page.route(file, route => route.fulfill({ contentType: "text/html",
+    body: '<div class="react-code-lines"><div class="react-file-line" data-line-number="1">value = 1</div></div>' }));
+  await page.goto(file + "#L1");
   const panel = await openPanel(context, extensionId);
+  await openRange(panel);
   await expect(panel.getByRole("combobox", { name: "Analysis scope" })).toBeVisible({ timeout: 60_000 });
 
   await information(panel);
-  await panel.locator('.token-form input[type="password"]').fill(token!);
+  await panel.locator('.token-form input[type="password"]').fill(token);
   await panel.locator('.token-form button[type="submit"]').click();
-  await expect(panel.locator(".auth-row .account")).toBeVisible({ timeout: 30_000 });
-  expect(await panel.content()).not.toContain(token!);
-  expect(await page.content()).not.toContain(token!);
+  await expect(panel.locator(".auth-row .account")).toHaveText(/^token-[0-9a-f]{8}$/, { timeout: 30_000 });
+  await expect(panel.locator('.token-form input[type="password"]')).toHaveValue("");
+  expect((await panel.content()).includes(token)).toBe(false);
+  expect((await page.content()).includes(token)).toBe(false);
+  expect(await panel.evaluate(async input =>
+    JSON.stringify([await chrome.storage.session.get(), await chrome.storage.local.get()]).includes(input), token)).toBe(false);
 
   await panel.getByRole("button", { name: "Forget token" }).click();
   await expect(panel.locator(".auth-row")).toHaveCount(0);
 });
 
 test("denies private repository analysis without authorization", async ({ context, extensionId }) => {
-  const repo = process.env.GLYPHIBE_PRIVATE_REPO;
-  test.skip(!repo, "Requires GLYPHIBE_PRIVATE_REPO=owner/repo");
-  const [owner, name] = repo!.split("/");
+  const repo = "sample/private";
+  const [owner, name] = repo.split("/");
   const panel = await openPanel(context, extensionId);
   const result = await panel.evaluate(
     async ({ owner, name }) =>
@@ -236,16 +246,25 @@ test("denies private repository analysis without authorization", async ({ contex
   expect(result.error?.code).toBe("auth_required");
 });
 
-test("reads an authorized private repository and keeps its cache session-only", async ({ context, extensionId }) => {
-  const repo = process.env.GLYPHIBE_PRIVATE_REPO;
-  const token = process.env.GLYPHIBE_TEST_PAT;
-  test.skip(!repo || !token, "Requires GLYPHIBE_PRIVATE_REPO and GLYPHIBE_TEST_PAT");
-  const [owner, name] = repo!.split("/");
+test("reads a simulated private repository and keeps its cache session-only", async ({ context, extensionId }) => {
+  const repo = "sample/private";
+  const token = crypto.randomUUID();
+  await context.route("https://api.github.com/**", async route => {
+    const request = route.request();
+    if ((await request.allHeaders()).authorization !== "Bearer " + token) return route.fulfill({ status: 401 });
+    const path = new URL(request.url()).pathname;
+    if (path === "/user") return route.fulfill({ json: { login: "sample" } });
+    if (path === "/repos/sample/private") return route.fulfill({ json: { private: true, default_branch: "main" } });
+    if (path.endsWith("/git/trees/main")) return route.fulfill({ json: { tree: [{ type: "blob", path: "a.py", size: 9 }] } });
+    if (path.endsWith("/contents/a.py")) return route.fulfill({ body: "value = 1" });
+    return route.fulfill({ status: 404 });
+  });
+  const [owner, name] = repo.split("/");
   const panel = await openPanel(context, extensionId);
   await information(panel);
-  await panel.locator('.token-form input[type="password"]').fill(token!);
+  await panel.locator('.token-form input[type="password"]').fill(token);
   await panel.locator('.token-form button[type="submit"]').click();
-  await expect(panel.locator(".auth-row .account")).toBeVisible({ timeout: 30_000 });
+  await expect(panel.locator(".auth-row .account")).toHaveText(/^token-[0-9a-f]{8}$/, { timeout: 30_000 });
 
   const result = await panel.evaluate(
     async ({ owner, name }) =>
@@ -276,7 +295,7 @@ test("reads an authorized private repository and keeps its cache session-only", 
   expect(result.data?.files.length ?? 0).toBeGreaterThan(0);
 
   const denied = await panel.evaluate(
-    async ({ owner, name }) =>
+    async ({ owner, name, received }) =>
       (await chrome.runtime.sendMessage({
         type: "cache/put",
         identity: {
@@ -287,10 +306,10 @@ test("reads an authorized private repository and keeps its cache session-only", 
           path: null,
           contentHash: "0123456789abcdef0123456789abcdef01234567",
         },
-        value: { bundle: { files: [] } },
+        value: { bundle: received },
         visibility: "private",
       })) as { ok: boolean; error?: { code: string } },
-    { owner, name },
+    { owner, name, received: result.data },
   );
   expect(denied.ok).toBe(false);
   expect(denied.error?.code).toBe("forbidden");
@@ -323,5 +342,8 @@ test("exhausted anonymous quota surfaces the rate-limit error", async ({ context
 test("settings expose the packaged version", async ({ context, extensionId }) => {
   const panel = await openPanel(context, extensionId);
   await information(panel);
-  await expect(panel.locator(".settings")).toContainText("Glyphibe 1.4.1");
+  const product = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8"));
+  const manifest = await panel.evaluate(() => chrome.runtime.getManifest());
+  expect(manifest.version_name).toBe(product.version);
+  await expect(panel.locator(".settings")).toContainText("Glyphibe " + product.version);
 });

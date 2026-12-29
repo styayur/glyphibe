@@ -617,12 +617,31 @@ def source_hash(path: Path) -> str:
 def input_hashes(root: Path) -> dict[str, str]:
     paths = [root / "Cargo.toml", root / "Cargo.lock", root / "apps/desktop/src-tauri/Cargo.toml",
              root / "apps/desktop/package.json", root / "apps/desktop/compiler/package.json",
-             root / "apps/desktop/package-lock.json"]
+             root / "apps/desktop/package-lock.json", root / "apps/extension/package.json",
+             root / "apps/extension/package-lock.json"]
     paths += sorted((root / "crates").glob("*/Cargo.toml"))
     paths += sorted((root / "security").glob("*-provenance.json"))
     paths += sorted((root / "security").glob("*-upstream-inventory.json"))
     paths += sorted((root / "vendor").glob("*/Cargo.toml"))
     return {path.relative_to(root).as_posix(): source_hash(path) for path in paths}
+
+
+def extension_runtime(root: Path, inventory: list) -> list:
+    """Require exact runtime artifacts and notices even though npm worktrees are independent."""
+    origin = "apps/extension/package-lock.json"
+    packages = {r["id"]: r for r in inventory if r["ecosystem"] == "npm"}
+    missing = []
+    for path, dep in json_read(root / origin)["packages"].items():
+        if not path or dep.get("dev"):
+            continue
+        name = dep.get("name") or path.split("node_modules/")[-1]
+        key = f"npm:{name}@{dep['version']}"
+        record = packages.get(key)
+        if not record or not dep.get("integrity") or record["integrity"] != dep["integrity"] or not record["notices"]:
+            missing.append({"package": key, "reason": "extension runtime package lacks matching audited bytes"})
+        elif origin not in record["origins"]:
+            record["origins"].append(origin)
+    return missing
 
 
 def main() -> int:
@@ -637,7 +656,7 @@ def main() -> int:
     root = Path(__file__).resolve().parent.parent
     if options.check:
         report = json_read(root / "docs/development/dependency-inventory.json")
-        errors = list(report["failures"])
+        errors = list(report["failures"]) + extension_runtime(root, report["packages"])
         for name in ("rmcp", "glib"):
             records = [p for p in report["packages"] if p["name"] == name and p.get("source_backport")]
             if len(records) != 1:
@@ -701,9 +720,10 @@ def main() -> int:
         if not record["notices"]:
             failures.append({"package": key, "reason": "source license/notice text unavailable", "detail": record.get("notice_error")})
         inventory.append(record)
+    failures.extend(extension_runtime(root, inventory))
     lock_hashes = {str(path.relative_to(root)).replace("\\", "/"): source_hash(path)
-                   for path in [root / "Cargo.lock", root / "apps/desktop/package-lock.json"]}
-    report = {"schema_version": 1, "coverage": "Cargo default enabled features with no target filter; both manifests; all npm lock entries including optional platform/build/dev packages. Disabled Cargo features are not claimed shipped.",
+                   for path in [root / "Cargo.lock", root / "apps/desktop/package-lock.json", root / "apps/extension/package-lock.json"]}
+    report = {"schema_version": 1, "coverage": "Cargo default features without a target filter, desktop npm lock including optional and build packages, and extension runtime packages matched by registry integrity. Does not assert binary composition.",
               "lock_sha256": lock_hashes, "input_sha256": generation_inputs, "hash_normalization": "UTF-8 manifests/locks normalize CRLF to LF; original notice text hashes are exact bytes", "packages": inventory, "failures": failures,
               "limitations": ["Manifest policy and preserved notices are engineering checks, not a blanket legal compatibility opinion.", "All discovered source license and NOTICE files are retained; embedded copyrights outside those files need release review.", "Inventory includes inactive platform and build/dev packages, not a binary composition claim."]}
     (output / "dependency-inventory.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -98,6 +98,12 @@ Cluster nodes retain at most 64 sampled source spans; complete member provenance
 is available on individual membership edges. This avoids quadratic replication
 of all member source spans on every edge.
 
+## Relation update experiment
+
+The production loader borrows SQLite text for deserialization, avoiding one full snapshot string copy. Reconciliation and writes still process the full graph. Use the [replay example](../../crates/glyphibe-core/examples/relation_delta.rs) on two exports to replace relations owned by changed source IDs. It updates incoming and outgoing adjacency and compares complete edge records to a fresh rebuild. The discovery step still scans both snapshots. Replay time alone does not measure analysis latency.
+
+Before any persistent migration, capture file-to-symbol dependencies, invalidate importers and reverse lookups, recompute affected components, stage changes in one transaction, compare against full extraction and measure tail costs and recovery after interruption. Keep the original database available until forward and reverse reads agree. See [upgrade and rollback](../development/calver.md).
+
 ## Resource and execution boundaries
 
 Defaults are 20,000 focused source files, 2 MiB per file, 256 MiB cumulative

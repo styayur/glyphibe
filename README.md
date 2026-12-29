@@ -2,7 +2,7 @@
 
 Select unfamiliar code on GitHub. Glyphibe opens a plain-language explanation in Chrome's side panel. Follow a definition, check who calls a function or see what a change could affect. Every step keeps the source within reach.
 
-**1.4.1 “Assurance II”** · [Install](docs/user-guide/browser-extension.md) · [Approved downloads](https://github.com/styayur/glyphibe/releases/tag/v1.4.1) · [中文说明](README.zh-CN.md)
+**Renaissance · 2026.12.0** · [Install](docs/user-guide/browser-extension.md) · [Approved downloads](https://github.com/styayur/glyphibe/releases/latest) · [中文说明](README.zh-CN.md)
 
 ![GitHub and the native Chrome side panel](docs/images/lucidity/window.png)
 
@@ -11,6 +11,8 @@ Captured with the packaged 1.3.4 extension on public GitHub pages. [Native Chrom
 Try [line 23 of the Python example](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23). It passes `value` to `calculate` and assigns the result to `base`. Select `calculate`, follow its definition and choose **Block** to see the possible return values.
 
 [Trace calls, inspect a diff and export cited context](docs/user-guide/spectrum.md)
+
+Press Ctrl+K to find a symbol or a command. Open ⓘ for language, theme and diagnostics. The workspace follows [CalVer and independent data versions](docs/development/calver.md). [Roadmap](ROADMAP.md) · [Browser architecture](docs/architecture/browser-extension.md) · [Analysis pipeline](docs/architecture/analysis-pipeline.md)
 
 ## Start with a question
 
@@ -22,7 +24,7 @@ Try [line 23 of the Python example](https://github.com/styayur/glyphibe/blob/1dd
 
 Analysis runs locally, with no model, AI key, source upload, telemetry or execution of the code you read. Use ⓘ for English or Chinese, light, dark or system theme and analysis details.
 
-Install on Chrome 116 or newer. At `chrome://extensions`, enable Developer mode and choose **Load unpacked**. Select the extracted `Glyphibe-1.4.1-chrome-extension.zip` folder. See the [extension guide](docs/user-guide/browser-extension.md) and [reading guide](docs/user-guide/learning.md).
+Install on Chrome 116 or newer. At `chrome://extensions`, enable Developer mode and choose **Load unpacked**. Select the extracted extension folder. See the [extension guide](docs/user-guide/browser-extension.md) and [reading guide](docs/user-guide/learning.md).
 
 ## Desktop, CLI and MCP
 
@@ -35,23 +37,23 @@ The same kernel drives the native products:
 - **MCP** – standard stdio server exposing named read tools scoped to one chosen
   repository; proposal writes only with an explicit flag.
 
-Windows x64 release files:
+These filenames match this source version. Install the version shown on [Latest](https://github.com/styayur/glyphibe/releases/latest) and use its matching checksums. See [upgrades and rollback](docs/development/calver.md).
 
 | File | Use |
 |---|---|
-| `Glyphibe-1.4.1-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
-| `Glyphibe_1.4.1_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
-| `Glyphibe-1.4.1-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
-| `Glyphibe-1.4.1-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
+| `Glyphibe-2026.12.0-chrome-extension.zip` | Chrome/Chromium extension, unpacked |
+| `Glyphibe_2026.12.0_x64-setup.exe` | Desktop installer; launch Glyphibe after installation |
+| `Glyphibe-2026.12.0-windows-x64-portable.zip` | Extract together, then run `glyphibe-desktop.exe` |
+| `Glyphibe-2026.12.0-windows-x64-cli.zip` | Extract together; run `glyphibe.exe --help` without a GUI |
 
 Keep the included `licenses` directory. The separate CLI executable should be
-accompanied by `Glyphibe-1.4.1-licenses.zip`. Desktop requires Microsoft
+accompanied by `Glyphibe-2026.12.0-licenses.zip`. Desktop requires Microsoft
 WebView2; the CLI requires the
 [Microsoft Visual C++ v14 x64 Runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 Native packages are unsigned and Windows may display publisher/SmartScreen
 warnings. Compare `Get-FileHash FILE -Algorithm SHA256` with the published
 `SHA256SUMS`. See the [installation guide](docs/user-guide/installation.md) and
-[release evidence](docs/development/v1.4.1-acceptance.md). A source version alone does not mean a download has been
+[Renaissance release record](docs/development/renaissance.md). A source version alone does not mean a download has been
 approved or published.
 
 ## Build from source
@@ -71,7 +73,7 @@ glyphibe analyze tests/fixtures/python
 
 1. Open a supported GitHub file and click the Glyphibe icon. Double-click a word or use GitHub's line numbers.
 2. Read the first sentence, switch scale or depth and inspect evidence or a related term.
-3. Use **Explore further** for symbol search, dependencies, possible impact and repository indexing. Manage a read-only token under **Information and settings**. Persistent private caching requires opt-in.
+3. Use **Explore further** for symbol search, dependencies, possible impact and repository indexing. Manage a read-only token under **Information and settings**. In Renaissance, the worker keeps the credential only in memory. After a worker restart, verify again and opt in again for private caching. If cleanup fails, retry it and revoke unwanted tokens at GitHub. [Authorization and limits](SECURITY.md#browser-extension).
 
 Desktop: choose **Open folder**; ordinary directories without Git work too.
 Ctrl+K search, Ctrl+O open, F focus, Esc restore. The browser imports

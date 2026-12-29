@@ -17,5 +17,5 @@ export AR="$sdk/bin/llvm-ar"
 export CFLAGS_wasm32_unknown_unknown="-isystem $include"
 cd "$root"
 rustup target add wasm32-unknown-unknown >/dev/null
-cargo build --release --target wasm32-unknown-unknown -p glyphibe-browser
+cargo build --locked --release --target wasm32-unknown-unknown -p glyphibe-browser
 node scripts/wasm-smoke.mjs "${CARGO_TARGET_DIR:-$root/target}/wasm32-unknown-unknown/release/glyphibe_browser.wasm"

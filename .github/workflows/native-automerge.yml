@@ -89,12 +89,11 @@ jobs:
               reason = "fork_or_unknown_head"
           elif any(sensitive(path) for path in files):
               reason = "trust_root"
-          elif os.environ["HEAD_REF"].startswith(("codex/assurance-ii", "codex/intuition", "codex/semantica")):
+          elif os.environ["HEAD_REF"].startswith(("codex/assurance-ii", "codex/intuition", "codex/semantica", "codex/renaissance", "release/")):
               # A synchronize event must never re-enable native auto-merge for this release sequence.
               reason = "release_review_required"
           elif author_id == OWNER_ID and author_login == OWNER_LOGIN:
-              enable = True
-              reason = "owner"
+              reason = "owner_review_required"
           elif author_id == DEPENDABOT_ID and author_login == DEPENDABOT_LOGIN:
               if not update_types:
                   reason = "dependabot_metadata_missing"

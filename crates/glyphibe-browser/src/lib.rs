@@ -156,6 +156,8 @@ fn dispatch(method: &str, payload: &[u8]) -> Result<Value> {
         "version" => Ok(json!({
             "version": env!("CARGO_PKG_VERSION"),
             "schemaVersion": glyphibe_core::SCHEMA_VERSION,
+            "abiVersion": glyphibe_core::WASM_ABI_VERSION,
+            "queryVersion": glyphibe_core::QUERY_API_VERSION,
             "languages": ["python", "rust", "javascript", "typescript", "tsx"],
         })),
         "graph/spectrum" => STATE.with(|state| {

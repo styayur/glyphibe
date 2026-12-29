@@ -1,5 +1,13 @@
 # Desktop workflow
 
+## Renaissance source builds
+
+Use **Ctrl+K** (⌘K on macOS) to search symbols and commands together. An exact symbol comes first. Its path and line disambiguate matches. Choosing a symbol moves the graph and opens its evidence. Switch to Source to check the span. Selecting a connected entity changes the active evidence.
+
+Use **Ctrl+O** for a local folder. The command menu can revisit the last eight folders opened in this process. Folder paths stay on the native side. Reopen to refresh the external index. A JSON import remains a snapshot. Drag a vertical separator or use Left and Right while it has keyboard focus. Double-click to reset. Choose Compact layout in the command menu, **F** for focus and Escape to return. Alt+wheel changes architecture level over the graph. Open ⓘ for language, theme, opacity, version and diagnostics. Only appearance and language preferences persist across launches.
+
+## Project and graph
+
 Open a source folder and inspect its actual file progress and diagnostics.
 No Git repository is required. `glyphibe-desktop --repo PATH` also opens an
 explicit local directory. Reopen a folder to reuse its external content cache;

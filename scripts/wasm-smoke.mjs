@@ -19,6 +19,7 @@ function expect(condition, label) {
 
 const version = call("version");
 expect(version.schemaVersion === 1, "schema version 1");
+expect(version.abiVersion === 1 && version.queryVersion === 1, "independent WASM and query contracts");
 expect(version.languages.includes("python"), "python listed");
 
 const focused = { repository: "fixture", revision: "source-revision", file: {

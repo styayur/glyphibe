@@ -302,9 +302,14 @@ fn load(root: &Path, index: &Path) -> Result<Graph> {
     }
     let store = IndexStore::open(index)?;
     store.bind_repository(root)?;
-    store
+    let graph = store
         .load_graph()?
-        .context("empty index: run glyphibe analyze first")
+        .context("empty index: run glyphibe analyze first")?;
+    let canonical = root.canonicalize()?;
+    if graph.repository != glyphibe_core::stable_id(&["repository", &canonical.to_string_lossy()]) {
+        bail!("indexed graph belongs to another repository");
+    }
+    Ok(graph)
 }
 fn print_json(value: Value) -> Result<()> {
     writeln!(
@@ -383,7 +388,10 @@ async fn run(cli: Cli) -> Result<()> {
         Command::Doctor => {
             return print_json(
                 json!({"name":"glyphibe","version":env!("CARGO_PKG_VERSION"),
-            "schema_version":glyphibe_core::SCHEMA_VERSION,"core":"local deterministic","llm_required":false,
+            "schema_version":glyphibe_core::SCHEMA_VERSION,
+            "index_layout":glyphibe_core::INDEX_LAYOUT_VERSION,
+            "query_api":glyphibe_core::QUERY_API_VERSION,
+            "wasm_abi":glyphibe_core::WASM_ABI_VERSION,"core":"local deterministic","llm_required":false,
             "api_key_required":false,"gui_required":false,"languages":["python","rust","javascript","typescript","tsx"],
             "dynamic_calls":"unresolved unless statically proven","knowledge_license":"MPL-2.0 original entries"}),
             );
@@ -444,11 +452,10 @@ async fn run(cli: Cli) -> Result<()> {
                 })),
                 ..Default::default()
             };
-            let mut graph = glyphibe_parser::analyze(root, &options)?;
-            glyphibe_analysis::enrich(&mut graph, resolution);
-            glyphibe_explain::map_explanations(&mut graph);
-            graph.validate()?;
-            IndexStore::open(&index)?.save_graph(&graph)?;
+            let graph = glyphibe_parser::analyze_and_finish(root, &options, |graph| {
+                glyphibe_analysis::enrich(graph, resolution);
+                glyphibe_explain::map_explanations(graph);
+            })?;
             print_json(
                 json!({"repository":graph.repository,"revision":graph.revision,"nodes":graph.nodes.len(),
                 "edges":graph.edges.len(),"stats":graph.stats,"diagnostics":graph.diagnostics}),

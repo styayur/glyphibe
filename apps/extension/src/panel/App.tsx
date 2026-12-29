@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ReaderHeader } from "./ReaderHeader";
+import { useSymbolSearch } from "./useSymbolSearch";
+import { closeCommands, trackSystemTheme } from "../../../design/commands";
 import type {
   AuthStatus,
   BackgroundEvent,
-  CachedRepository,
+  CacheSummary,
   CoverageReport,
   GitHubContext,
   SourceBundle,
 } from "../shared/protocol";
-import { buildGraph, type Scope } from "./graph-analysis";
+import { buildGraph, graphBudget as limits, type Scope } from "./graph-analysis";
 import { declarationContext, importCandidates } from "./import-source";
 import { loadSource, openLearning } from "./learning-source";
 import type { ConceptRecord, GraphNode, Impact, IndexedGraph, Projection, SourceSpan } from "../shared/graph";
@@ -28,7 +31,7 @@ import type {
 } from "../shared/learning";
 import type { Language } from "../shared/i18n";
 import { detectLanguage, messages } from "../shared/i18n";
-import { KernelClient } from "./kernel-client";
+import { KernelClient, type GraphCheckpoint } from "./kernel-client";
 import { RequestError, connectPanel, request } from "./api";
 import { Empty, Section, Spinner } from "./bits";
 import { LearningView } from "./LearningView";
@@ -40,7 +43,7 @@ import { LearnView } from "./LearnView";
 import { Settings } from "./Settings";
 
 // Keep graphology and the WebGL renderer uninitialized until the user opens the graph.
-const GraphView = lazy(() => import("./GraphView").then(({ GraphView }) => ({ default: GraphView })));
+type GraphComponent = typeof import("./GraphView").GraphView;
 
 interface AnalysisState {
   status: "idle" | "loading" | "ready" | "error";
@@ -94,8 +97,9 @@ export function App() {
   const [language, setLanguage] = useState<Language>(() => detectLanguage());
   const [context, setContext] = useState<GitHubContext | null>(null);
   const authRevision = useRef(0);
+  const liveGeneration = useRef<string | undefined>(undefined);
   const [auth, setAuth] = useState<AuthStatus | null>(null);
-  const [cache, setCache] = useState<CachedRepository[]>([]);
+  const [cache, setCache] = useState<CacheSummary[] | "loading" | "failed">("loading");
   const [tab, setTab] = useState<Intent>("explain");
   const [scope, setScope] = useState<Scope | null>(null);
   const [includeExternal, setIncludeExternal] = useState(false);
@@ -104,7 +108,7 @@ export function App() {
   const [sourceAttempt, setSourceAttempt] = useState(0);
   const [repositoryIndexStatus, setRepositoryIndexStatus] = useState<"idle" | "indexing" | "partial" | "ready">("idle");
   const [analysis, setAnalysis] = useState<AnalysisState>(emptyAnalysis);
-  const [theme, setTheme] = useState<Theme>("system");
+  const [theme, setTheme] = useState<Theme>("light");
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [rangeOpen, setRangeOpen] = useState(true);
   const origin = useRef<LearningTarget | null>(null);
@@ -113,6 +117,10 @@ export function App() {
   const [learning, setLearning] = useState<LearningState>(emptyLearning);
   const [depth, setDepth] = useState(1);
   const [showGraph, setShowGraph] = useState(false);
+  const [showPartial, setShowPartial] = useState(false);
+  const [traceOpen, setTraceOpen] = useState(false);
+  const [GraphView, setGraphView] = useState<GraphComponent | null>(null);
+  const [viewFailed, setViewFailed] = useState(false);
   const [graphMode, setGraphMode] = useState<Projection>("frontier");
   const [impact, setImpact] = useState<Impact | null>(null);
   const [direction, setDirection] = useState<"upstream" | "downstream" | "both">("upstream");
@@ -120,8 +128,7 @@ export function App() {
   const [traceLoading, setTraceLoading] = useState(false);
   const [traceError, setTraceError] = useState(false);
   const [query, setQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<GraphNode[]>([]);
-  const [searching, setSearching] = useState(false);
+  useEffect(() => trackSystemTheme(), []);
   const infoButton = useRef<HTMLButtonElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [conceptQuery, setConceptQuery] = useState("");
@@ -349,6 +356,8 @@ export function App() {
       graphKernel.cancel();
       const controller = new AbortController();
       graphJob.current = controller;
+      setShowPartial(false);
+      setTraceOpen(false);
       const started = performance.now();
       setScope(nextScope);
       setAnalysis({ ...emptyAnalysis, key, status: "loading", visibleOnly: nextScope === "file" });
@@ -357,22 +366,28 @@ export function App() {
       setImpact(null);
       setSelectedId(null);
       setSelectedExtra(null);
+      let checkpoint: GraphCheckpoint | undefined;
       const deadline = setTimeout(() => {
         if (token !== generation.current) return;
         controller.abort();
-        graphKernel.cancel();
+        const retained = graphKernel.stopAtDeadline(checkpoint);
         setRepositoryIndexStatus(nextScope === "repo" ? "partial" : "idle");
         setAnalysis((state) => {
           const message = "60 s graph budget reached";
           const coverage = state.coverage && { ...state.coverage, complete: false,
             diagnostics: [...state.coverage.diagnostics, { code: "budget", message }] };
-          return { ...state, status: state.graph ? "ready" : "error", coverage, error: message };
+          return retained && state.graph
+            ? { ...state, status: "ready", coverage, error: message }
+            : { ...state, status: "error", graph: null, bundle: null, coverage, error: message };
         });
       }, 60000);
       try {
         await buildGraph(graphKernel, target, nextScope, sourceBundle.current, includeExternal, controller.signal, (frame) => {
           if (token !== generation.current) return;
+          if (frame.bundle.private && frame.bundle.sourceGeneration !== liveGeneration.current) throw new Error("Source authorization changed");
           const graph = indexGraph(frame.summary);
+          const { repository, revision, files } = frame.bundle;
+          checkpoint = { repository, revision, files, limits, learning: frame.learning };
           const line = target.startLine ?? 1;
           const node = anchorRef.current ? graphFocus(graph, anchorRef.current)
             : target.path && nodeAt(graph, target.path, line, target.endLine ?? line);
@@ -426,30 +441,63 @@ export function App() {
   // Context from the service worker: analyze files automatically, show a
   // deliberate entry point for repository pages.
   useEffect(() => {
-    const port = connectPanel();
-    let receivedContext = false;
-    const initialRevision = authRevision.current;
-    port.onMessage.addListener((event: BackgroundEvent) => {
-      if (event.type === "context") {
-        receivedContext = true;
-        setContext(event.context);
-      } else if (event.type === "auth") {
-        authRevision.current++;
-        setCache([]);
-        setAuth(event.status);
-      } else if (event.type === "cache") {
-        setCache(event.entries);
+    let disposed = false;
+    let port: chrome.runtime.Port;
+    let retry: ReturnType<typeof setTimeout>;
+    const acceptAuth = (status: AuthStatus | null) => {
+      if (liveGeneration.current !== status?.sourceGeneration) {
+        generation.current++;
+        learnSequence.current++;
+        rangeSequence.current++;
+        declarationJob.current?.abort();
+        graphJob.current?.abort();
+        sourceBundle.current = null;
+        kernel.cancel();
+        graphKernel.cancel();
+        liveGeneration.current = status?.sourceGeneration;
       }
-    });
-    void request<{ status: AuthStatus }>({ type: "auth/status" })
-      .then(({ status }) => { if (authRevision.current === initialRevision) setAuth(status); })
-      .catch(() => { if (authRevision.current === initialRevision) setSessionFailed(true); });
-    void request<{ context: GitHubContext | null }>({ type: "context/request" })
-      .then(({ context: current }) => { if (!receivedContext) setContext(current); })
-      .catch(() => {});
-    setVersion(chrome.runtime.getManifest().version);
-    return () => port.disconnect();
-  }, []);
+      setCache("loading");
+      setAuth(status);
+      setSessionFailed(!status);
+    };
+    function subscribe() {
+      if (disposed) return;
+      let receivedContext = false;
+      const initialRevision = authRevision.current;
+      const currentPort = connectPanel();
+      port = currentPort;
+      currentPort.onDisconnect.addListener(() => {
+        if (disposed || currentPort !== port) return;
+        authRevision.current++;
+        acceptAuth(null);
+        retry = setTimeout(subscribe, 250);
+      });
+      currentPort.onMessage.addListener((event: BackgroundEvent) => {
+        if (disposed || currentPort !== port) return;
+        if (event.type === "context") {
+          receivedContext = true;
+          setContext(event.context);
+        } else if (event.type === "auth") {
+          authRevision.current++;
+          acceptAuth(event.status);
+        }
+      });
+      void request<{ status: AuthStatus }>({ type: "auth/status" })
+        .then(({ status }) => { if (!disposed && authRevision.current === initialRevision) acceptAuth(status); })
+        .catch(() => { if (!disposed && authRevision.current === initialRevision) acceptAuth(null); });
+      void request<{ context: GitHubContext | null }>({ type: "context/request" })
+        .then(({ context: current }) => { if (!disposed && currentPort === port && !receivedContext) setContext(current); })
+        .catch(() => {});
+    }
+    subscribe();
+    const manifest = chrome.runtime.getManifest();
+    setVersion(manifest.version_name ?? manifest.version);
+    return () => {
+      disposed = true;
+      clearTimeout(retry);
+      port.disconnect();
+    };
+  }, [kernel, graphKernel]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -461,7 +509,7 @@ export function App() {
     origin.current = null;
     setRangeOpen(target?.startLine == null);
     setNotice(null);
-    setSearchResults([]);
+    closeCommands();
     setQuery("");
     setLearningPath({ path: [], concepts: [] });
     setSelectedExtra(null);
@@ -485,7 +533,7 @@ export function App() {
       if (target.source) kernel.start();
       void loadSource(target, controller.signal).then(async (bundle) => {
         controller.signal.throwIfAborted();
-        if (bundle.private && bundle.sourceGeneration !== account) throw new Error("Source authorization changed");
+        if (bundle.private && (bundle.sourceGeneration !== account || account !== liveGeneration.current)) throw new Error("Source authorization changed");
         sourceBundle.current = bundle;
         await openLearning(kernel, bundle);
         controller.signal.throwIfAborted();
@@ -595,29 +643,9 @@ export function App() {
     };
   }, [tab, selectedId, direction, hops, analysis.status, analysis.graph, graphKernel]);
 
-  useEffect(() => {
-    if (!query.trim() || analysis.status !== "ready") {
-      setSearchResults([]);
-      return;
-    }
-    let cancelled = false;
-    setSearching(true);
-    const timer = setTimeout(() => {
-      void graphKernel
-        .call<{ nodes: GraphNode[] }>("search", { query: query.trim(), limit: 60 })
-        .then(({ nodes }) => {
-          if (!cancelled) setSearchResults(nodes);
-        })
-        .catch(() => undefined)
-        .finally(() => {
-          if (!cancelled) setSearching(false);
-        });
-    }, 160);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [query, analysis.status, analysis.graph, graphKernel]);
+  const { searchResults, searching, searchFailed } = useSymbolSearch(
+    graphKernel, analysis.status === "ready" ? analysis.graph : null, query,
+  );
 
   useEffect(() => {
     if (!conceptQuery.trim()) {
@@ -711,12 +739,14 @@ export function App() {
   }, [reveal, readTarget]);
 
   const authIntent = useRef(0);
+  const persistenceIntent = useRef(0);
   // A delayed request reply must not replace a newer port notification.
   const refreshAuth = useCallback(async () => {
     const revision = ++authRevision.current;
     const { status } = await request<{ status: AuthStatus }>({ type: "auth/status" });
     if (authRevision.current === revision) {
-      setCache([]);
+      liveGeneration.current = status.sourceGeneration;
+      setCache("loading");
       setAuth(status);
     }
   }, []);
@@ -735,28 +765,32 @@ export function App() {
     const intent = ++authIntent.current;
     setAuthBusy(false);
     setAuthError(null);
+    persistenceIntent.current++;
+    setAuth(null);
+    setCache("loading");
     void request({ type: "auth/clear" }).then(refreshAuth).catch(() => {
       if (intent === authIntent.current) setAuthError("Session cleanup failed");
     });
   }, [refreshAuth]);
 
-  const persistenceIntent = useRef(0);
   const togglePersistent = useCallback((enabled: boolean) => {
     const intent = ++persistenceIntent.current;
     setAuthError(null);
-    void request({ type: "settings/persistentCache", enabled }).then(refreshAuth)
+    void request({ type: "settings/persistentCache", enabled, sourceGeneration: auth?.sourceGeneration }).then(refreshAuth)
       .catch(() => {
         if (intent === persistenceIntent.current) setAuthError("Cache update failed");
       });
-  }, [refreshAuth]);
+  }, [auth?.sourceGeneration, refreshAuth]);
 
   const [cacheRefresh, refreshCache] = useState(0);
   const deleteCache = useCallback((key: string) => {
+    setAuthError(error => error === "Cache update failed" ? null : error);
     void request({ type: "cache/delete", key }).then(() => refreshCache((n) => n + 1))
       .catch(() => setAuthError("Cache update failed"));
   }, []);
 
   const purgeCache = useCallback(() => {
+    setAuthError(error => error === "Cache update failed" ? null : error);
     void request({ type: "cache/purge" }).then(() => refreshCache((n) => n + 1))
       .catch(() => setAuthError("Cache update failed"));
   }, []);
@@ -792,7 +826,7 @@ export function App() {
   useEffect(() => {
     void chrome.storage.local.get(["language", "depth", "theme"]).then((stored) => {
       if (stored.language === "zh" || stored.language === "en") setLanguage(stored.language);
-      if (stored.theme === "light" || stored.theme === "dark") setTheme(stored.theme);
+      if (stored.theme === "light" || stored.theme === "dark" || stored.theme === "system") setTheme(stored.theme);
       setDepth(preferredDepth(stored.depth));
     }).catch(() => undefined).finally(() => setPreferencesReady(true));
   }, []);
@@ -805,9 +839,10 @@ export function App() {
   useEffect(() => {
     if (!settingsOpen) return;
     let stale = false;
-    void request<{ entries: CachedRepository[] }>({ type: "cache/list" })
+    setCache("loading");
+    void request<{ entries: CacheSummary[] }>({ type: "cache/list" })
       .then(({ entries }) => { if (!stale) setCache(entries); })
-      .catch(() => { if (!stale) setCache([]); });
+      .catch(() => { if (!stale) setCache("failed"); });
     return () => { stale = true; };
   }, [settingsOpen, auth, cacheRefresh]);
 
@@ -866,27 +901,43 @@ export function App() {
   const headerPath = selected?.primary.path ?? context?.path;
   const graphFocusId = useMemo(() => selected && analysis.graph ?
     graphFocus(analysis.graph, selected)?.id ?? null : selectedId, [selected, analysis.graph, selectedId]);
+  // Start downloading the renderer with the index request. Neither needs the other's result.
+  const loadRenderer = () => {
+    setViewFailed(false);
+    void import("./GraphView").then(module => setGraphView(() => module.GraphView))
+      .catch(() => setViewFailed(true));
+  };
   const graphAction = () => {
-    if (!showGraph) ensureGraph();
+    if (!showGraph) {
+      if (!GraphView) loadRenderer();
+      ensureGraph();
+    }
     setShowGraph((shown) => !shown);
   };
 
   return (
     <div className="app">
-      <header className="topbar">
-        <strong>{t.appName}</strong>
-        <span className="breadcrumb" title={context?.owner ? `${context.owner}/${context.repo}/${headerPath ?? ""}` : undefined}>
-          {headerPath ?? context?.repo}
-        </span>
-        <button ref={infoButton} type="button" className="info" onClick={() => setSettingsOpen(!settingsOpen)}
-          aria-expanded={settingsOpen} aria-label={t.settings} title={t.settings}>
-          {settingsOpen ? "×" : "ⓘ"}
-        </button>
-      </header>
+      <ReaderHeader language={language} path={headerPath ?? context?.repo ?? undefined}
+        repository={context?.owner ? context.owner + "/" + context.repo : undefined}
+        infoButton={infoButton} settingsOpen={settingsOpen} toggleSettings={() => setSettingsOpen(!settingsOpen)}
+        actions={context?.kind === "file" || hasGraph ? [
+          ...(selected ? [{ label: t.source, detail: selected.primary.path + "#" + selected.primary.start_line,
+            run: () => { openIntent("explain"); reveal(selected.primary); } }] : []),
+          { label: t.browse, run: () => { setQuery(""); openIntent("structure"); } },
+          ...(!isConfig ? [
+            { label: t.callers, run: () => openIntent("trace", "upstream") },
+            { label: t.callees, run: () => openIntent("trace", "downstream") },
+            { label: t.impact, run: () => openIntent("impact") },
+          ] : []),
+          { label: t.termGuide, run: () => openIntent("learn") },
+          { label: t.expandRepo, run: expandRepository },
+          { label: t.settings, run: () => setSettingsOpen(true) },
+        ] : []}
+        search={term => { setQuery(term); openIntent("structure"); }} />
 
       {sessionFailed && !auth && <p role="alert" className="error-panel">{t.sessionFailed}</p>}
       {settingsOpen ? (
-        <Settings auth={auth} cache={cache} language={language} version={version} busy={authBusy}
+        <Settings auth={auth} onRetryCache={() => refreshCache(n => n + 1)} cache={cache} language={language} version={version} busy={authBusy}
           error={authError} onLanguage={changeLanguage} onToken={saveToken} onClearToken={clearToken}
           onPersistent={togglePersistent} onDelete={deleteCache} onPurge={purgeCache} theme={theme}
           onTheme={(next) => { setTheme(next); void chrome.storage.local.set({ theme: next }); }}>
@@ -920,7 +971,9 @@ export function App() {
             {/* Keep the pointer target before the changing progress count. */}
             {graphLoading && <button type="button" className="link" onClick={cancel}>{t.cancel}</button>}
             {graphLoading && <Spinner label={repositoryIndexStatus === "indexing" ? t.indexing : t.analyzing} />}
-            {analysis.coverage && (graphLoading || !reader) && <span>{analysis.coverage.analyzedFiles} / {analysis.coverage.requestedFiles} {t.structureFiles}</span>}
+            {analysis.coverage && (graphLoading || !reader || graphLimited) && <span>{analysis.coverage.analyzedFiles} / {analysis.coverage.requestedFiles} {t.structureFiles}</span>}
+            {analysis.error && hasGraph && !graphLoading &&
+              <button type="button" className="link" onClick={() => void runAnalysis(context, scope)}>{t.retry}</button>}
             {graphLimited && <p role="status" className="warning">
               {analysis.error && hasGraph ? readableError(analysis.error, language) : graphBudget ? t.budget : t.incomplete}
             </p>}
@@ -946,17 +999,22 @@ export function App() {
               onReferences={(anchor) => selectedKernel.current.call<RelatedObject[]>("learning/related", { anchor, references: true })}
               onImport={importedPaths.length ? expandImport : undefined}>
               {selected && !isConfig && scope === "repo" && hasGraph && !graphLoading && analysis.coverage &&
-                <Spectrum key={selected.id} kernel={graphKernel} path={selected.primary.path}
+                (analysis.error && !showPartial
+                  ? <button className="link" onClick={() => setShowPartial(true)}>
+                      {language === "zh" ? "查看已完成批次的证据" : "Inspect the last completed batch"}
+                    </button>
+                  : <Spectrum key={selected.id} kernel={graphKernel} path={selected.primary.path}
                   line={["file", "architecture"].includes(selected.scale) ? undefined : selected.primary.start_line}
-                  coverage={analysis.coverage} language={language} reveal={reveal} />}
+                  coverage={analysis.coverage} language={language} reveal={reveal} />)}
               {selected?.scale === "architecture" && !isConfig && scope !== "repo" &&
                 <button className="link" onClick={expandRepository}>{t.expandRepo}</button>}
               {selected?.scale === "architecture" && hasGraph && analysis.graph &&
-                <details><summary>{t.traceRelations}</summary>
-                  <TraceView mode="map" kernel={graphKernel} summary={analysis.graph.summary}
+                <details open={traceOpen} onToggle={event => setTraceOpen(event.currentTarget.open)}>
+                  <summary>{t.traceRelations}</summary>
+                  {traceOpen && <TraceView mode="map" kernel={graphKernel} summary={analysis.graph.summary}
                     node={graphFocusId ? analysis.graph.summary.nodes[graphFocusId] : null}
                     impact={null} loading={false} direction="both" hops={1} language={language}
-                    onDirection={setDirection} onHops={setHops} onSelect={selectNode} />
+                    onDirection={setDirection} onHops={setHops} onSelect={selectNode} />}
                 </details>}
             </LearningView>
             {isConfig && !learning.explanation?.presentation && <p className="note">{t.configNotice}</p>}
@@ -1008,6 +1066,8 @@ export function App() {
               </details>
             )}
           </>}
+          {tab === "structure" && searchFailed &&
+            <p role="alert">{language === "zh" ? "查询失败，请更新搜索词或重试分析。" : "Search failed. Edit the query or retry analysis."}</p>}
           {tab === "structure" && analysis.graph && hasGraph && (
             <StructureView summary={analysis.graph.summary} currentPath={context.path} language={language}
               results={searchResults} searching={searching} query={query} onQuery={setQuery}
@@ -1054,10 +1114,11 @@ export function App() {
                 </select>
               </label>
               {graphMode === "cluster" && <p className="note">{t.clusterNote}</p>}
-              <Suspense fallback={<Spinner label={t.analyzing} />}>
+              {GraphView ?
                 <GraphView summary={analysis.graph.summary} focusId={graphMode === "cluster" ? null : graphFocusId ?? null}
                   mode={graphMode} language={language} onSelect={selectNode} />
-              </Suspense>
+                : viewFailed ? <p role="alert">{t.unavailable} <button onClick={loadRenderer}>{t.retry}</button></p>
+                  : <Spinner label={t.analyzing} />}
             </section>}
           {context.privateView && !auth?.tokenSession && <p className="warning">{t.authNeeded}</p>}
           {notice && <button type="button" className="toast" onClick={() => setNotice(null)}>

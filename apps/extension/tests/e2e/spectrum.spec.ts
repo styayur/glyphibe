@@ -2,7 +2,7 @@
 import { test, expect, explore } from "./fixtures";
 import type { BrowserContext } from "@playwright/test";
 
-async function openExample(context: BrowserContext, extensionId: string, pauseFirstTree = false) {
+async function openExample(context: BrowserContext, extensionId: string, pauseFirstTree = false, interruptFinal = false) {
   const revision = "b".repeat(40);
   const files = [
     { path: "src/main.ts", source: 'import { api as run } from "./bridge";\nexport function entry(){ return run() }' },
@@ -45,6 +45,28 @@ async function openExample(context: BrowserContext, extensionId: string, pauseFi
   await expect(panel.locator(".lead")).toBeInViewport();
   await panel.getByRole("radio", { name: "Architecture" }).click();
   await expect(panel.locator(".spectrum")).toHaveCount(0);
+  if (interruptFinal) {
+    await panel.evaluate(() => {
+      // Keep WASM real, interrupt only the final batch after the first published checkpoint.
+      const send = Worker.prototype.postMessage;
+      let checkpoint = false;
+      let expire: (() => void) | undefined;
+      const schedule = window.setTimeout.bind(window);
+      window.setTimeout = ((callback: TimerHandler, delay?: number, ...args: unknown[]) => {
+        if (delay === 60000 && !expire && typeof callback === "function") expire = () => callback();
+        return schedule(callback, delay, ...args);
+      }) as typeof window.setTimeout;
+      Worker.prototype.postMessage = function (message: { method: string; replay?: unknown }) {
+        if (message.method === "session/checkpoint") checkpoint = true;
+        if (checkpoint && message.method === "session/finish" && expire) {
+          schedule(expire, 0);
+          return;
+        }
+        if (message.replay) document.documentElement.dataset.restored = "true";
+        send.call(this, message, {});
+      };
+    });
+  }
   await explore(panel, "repository");
   return { panel, url, files };
 }
@@ -96,4 +118,17 @@ test("follows an alias through a barrel, reviews a diff and exports only the cit
   const next = context.waitForEvent("page");
   await view.getByRole("button", { name: "leaf", exact: true }).first().click();
   await expect(await next).toHaveURL(url + "src/leaf.ts#L1-L1");
+});
+
+test("a busy deadline restores only the published checkpoint when the next search asks for it", async ({ context, extensionId }) => {
+  const { panel } = await openExample(context, extensionId, false, true);
+  await expect(panel.locator(".status")).toContainText("60-second limit");
+  await expect(panel.locator(".status")).toContainText("3 / 4");
+  await expect(panel.locator("html")).not.toHaveAttribute("data-restored", "true");
+  await explore(panel, "structure");
+  await panel.locator(".structure .search").fill("main.ts");
+  await expect(panel.locator("html")).toHaveAttribute("data-restored", "true");
+  await expect(panel.locator(".structure section").filter({ has: panel.locator("h3", { hasText: "main.ts" }) })
+    .locator(".kind-file").first()).toBeVisible();
+  await expect(panel.locator(".status")).toContainText("3 / 4");
 });

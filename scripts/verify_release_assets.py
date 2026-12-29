@@ -85,9 +85,19 @@ def archive_hashes(path):
     return result
 
 
+def legal_files(source_root):
+    files = {name: digest(source_root / name) for name in ("LICENSE", "THIRD_PARTY_NOTICES", "PLATFORM_NOTICES")}
+    for path in (source_root / "third-party" / "licenses").glob("*.txt"):
+        files[path.relative_to(source_root).as_posix()] = digest(path)
+    for path in (source_root / "third-party" / "toolchain-licenses").rglob("*"):
+        if path.is_file():
+            files[path.relative_to(source_root).as_posix()] = digest(path)
+    return files
+
+
 def verify(directory, version, source_commit, source_root, trusted_sums_sha256):
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise ValueError("invalid stable version")
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-(?:alpha|beta|rc)\.[1-9][0-9]{0,3})?", version):
+        raise ValueError("invalid product version")
     if not re.fullmatch(r"[a-f0-9]{64}", trusted_sums_sha256) or digest(directory / "SHA256SUMS") != trusted_sums_sha256:
         raise ValueError("downloaded checksum manifest differs from trusted local packaging")
     sums = read_sums(directory / "SHA256SUMS")
@@ -122,12 +132,9 @@ def verify(directory, version, source_commit, source_root, trusted_sums_sha256):
     installer = provenance.get("installer")
     if not isinstance(installer, dict) or installer.get("file") != installer_name or installer.get("sha256") != sums.get(installer_name) or installer.get("bytes") != (directory / installer_name).stat().st_size or installer.get("private_build_path_scan") != "passed":
         raise ValueError("installer differs from the validated build provenance")
-    legal = {f"licenses/{name}": digest(source_root / name) for name in ("LICENSE", "THIRD_PARTY_NOTICES", "PLATFORM_NOTICES")}
-    for path in (source_root / "third-party" / "licenses").glob("*.txt"):
-        legal[f"licenses/third-party/licenses/{path.name}"] = digest(path)
-    for path in (source_root / "third-party" / "toolchain-licenses").rglob("*"):
-        if path.is_file():
-            legal[f"licenses/third-party/toolchain-licenses/{path.relative_to(source_root / 'third-party' / 'toolchain-licenses').as_posix()}"] = digest(path)
+    if int(version.split(".")[0]) >= 2000 and sums.get("dependencies.spdx.json") != digest(source_root / "docs/development/dependencies.spdx.json"):
+        raise ValueError("SPDX inventory differs from reviewed source")
+    legal = {f"licenses/{name}": checksum for name, checksum in legal_files(source_root).items()}
     for kind in ("portable", "cli", "licenses"):
         name = f"Glyphibe-{version}-licenses.zip" if kind == "licenses" else f"Glyphibe-{version}-windows-x64-{kind}.zip"
         received = archive_hashes(directory / name)
@@ -150,25 +157,38 @@ def verify_extension(directory, version, source_root, dist):
     received = archive_hashes(archive_path)
     expected = {
         "manifest.json", "sidepanel.html", "sidepanel.css", "sidepanel.js", "background.js",
-        "content.js", "kernel.wasm", "kernel.worker.js", "LICENSE", "THIRD_PARTY_NOTICES",
+        "content.js", "kernel.wasm", "kernel.worker.js",
         *(f"icons/icon{size}.png" for size in (16, 32, 48, 128)),
     }
-    if set(received) != expected:
+    calver = int(version.split(".")[0]) >= 2000
+    if calver:
+        expected.update({"chunks/GraphView.js", "chunks/chunk.js"})
+        built = {path.relative_to(dist).as_posix() for path in dist.rglob("*") if path.is_file()}
+        if built != expected:
+            raise ValueError("unexpected or missing file in the tested browser build")
+    # The original review candidates shipped only the two root notices.
+    complete = calver and version not in {"2026.12.0-rc.1", "2026.12.0-rc.2"}
+    notices = legal_files(source_root) if complete else dict.fromkeys(("LICENSE", "THIRD_PARTY_NOTICES"))
+    if set(received) != expected | notices.keys():
         raise ValueError("extension member set differs from the reviewed package layout")
     with zipfile.ZipFile(archive_path) as archive:
+        for name, checksum in notices.items():
+            if complete:
+                matches = received[name] == checksum
+            else:
+                matches = archive.read(name).replace(b"\r\n", b"\n") == (source_root / name).read_bytes().replace(b"\r\n", b"\n")
+            if not matches:
+                raise ValueError(f"extension notice differs for {name}")
         for name in expected:
-            if name in {"LICENSE", "THIRD_PARTY_NOTICES"}:
-                if archive.read(name).replace(b"\r\n", b"\n") != (source_root / name).read_bytes().replace(b"\r\n", b"\n"):
-                    raise ValueError(f"extension notice differs for {name}")
-            elif digest(dist / name) != received[name]:
+            if digest(dist / name) != received[name]:
                 raise ValueError(f"extension build differs for {name}")
         manifest = json.loads(archive.read("manifest.json"))
         reviewed = json.loads((source_root / "apps/extension/manifest.json").read_bytes())
-        if manifest != reviewed or manifest["version"] != version or manifest["manifest_version"] != 3:
+        if manifest != reviewed or manifest.get("version_name", manifest["version"]) != version or manifest["manifest_version"] != 3:
             raise ValueError("downloaded extension manifest differs from reviewed source")
         if archive.read("kernel.wasm")[:8] != b"\x00asm\x01\x00\x00\x00":
             raise ValueError("invalid extension WASM header")
-    return {"members": len(received), "version": version, "manifest_version": 3, "wasm_sha256": received["kernel.wasm"]}
+    return {"members": len(received), "legal_files": len(notices), "version": version, "manifest_version": 3, "wasm_sha256": received["kernel.wasm"]}
 
 
 def exercise_cli(binary, expected_sha, source_root):

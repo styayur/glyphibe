@@ -4,17 +4,24 @@ See [Spectrum](spectrum.md) for repository expansion, patch review and local con
 
 Select a name, an operator or several lines in a GitHub file. The side panel explains the selection locally. It can tell you what a statement reads, where a name is defined or what may depend on a function. No account or model key is needed for public source.
 
-Source version **1.4.1**, manifest version 3, minimum Chrome 116. The package name is `Glyphibe-1.4.1-chrome-extension.zip`; the zip has `manifest.json` at
+Renaissance uses Manifest V3 and requires Chrome 116 or newer. The source version builds `Glyphibe-2026.12.0-chrome-extension.zip`. The ZIP has `manifest.json` at
 its root.
+
+## Reading with Renaissance source builds
+
+Open a file and choose a token. Press **Ctrl+K** (⌘K on macOS) or use the search icon. Type a symbol to search this snapshot, or move with the arrow keys to callers, callees, impact, learning or repository expansion. Enter opens the result. Escape returns to the reader. Source links use the reported path and lines. Open the advanced graph only when needed.
+
+Expand a repository to see the coverage of the current batch. Cancel when the required evidence arrives. Retry after a rate limit or incomplete download and check the revision and coverage again. A partial answer does not prove that a symbol has no other callers. Open ⓘ to change language, select light, dark or system appearance, inspect cache entries and manage authorization. Keep private persistence off unless you accept local storage of source.
 
 ## Install from the release zip
 
 The package is not published in the Chrome Web Store. Install it as an
 unpacked developer-mode extension:
 
-1. Download `Glyphibe-1.4.1-chrome-extension.zip` and `SHA256SUMS` from
-   [Releases](https://github.com/styayur/glyphibe/releases/tag/v1.4.1).
-2. Verify with `Get-FileHash .\Glyphibe-1.4.1-chrome-extension.zip -Algorithm SHA256`
+1. Download the Chrome extension ZIP and `SHA256SUMS` from
+   [Releases](https://github.com/styayur/glyphibe/releases/latest).
+2. Use the version on the release page in place of the example filename.
+   Verify with `Get-FileHash .\Glyphibe-2026.12.0-chrome-extension.zip -Algorithm SHA256`
    and compare the full hash with the `SHA256SUMS` entry.
 3. Extract the zip to a folder you keep; do not delete it while the extension is
    loaded.
@@ -24,7 +31,8 @@ unpacked developer-mode extension:
    open the side panel. Chrome 116+ also opens it from the side-panel picker.
 
 Chrome can disable developer-mode extensions at startup. Re-enable or reload the
-extension from `chrome://extensions`; the analysis cache survives reloads.
+extension from `chrome://extensions`. Public cache entries can survive reloads.
+Private caching requires fresh authorization and consent after a restart.
 
 ## Start with a question
 
@@ -66,24 +74,26 @@ panel never claims otherwise.
 - Repository-wide analysis of a private repository requires a read-only token.
   Use a fine-grained personal access token limited to the intended repositories
   with **Contents: Read**.
-- Enter the token only in the panel's **Information and settings**. It is kept in
-  `chrome.storage.session`, whose access is restricted to trusted extension
-  contexts. It is sent only by the service worker to `api.github.com`, never to
-  the page, content script, DOM, logs, telemetry or sync storage.
-- The panel identifies a stored token by a truncated SHA-256 fingerprint and
-  account label, never by the token value. **Forget token** clears the session
-  entry and purges private cache entries.
-- If the token changes, the service worker purges private cache entries before
-  accepting the new account. Private results are not shared across accounts,
-  repositories or commits. When authorization cannot be verified the private
-  path is denied.
+- In Renaissance, enter the token only in **Information and settings**.
+  The field clears on submission. Only the background worker keeps the
+  credential in memory. It sends the token only to `api.github.com`.
+  If Chrome stops the worker, enter the token again. The panel shows a
+  short fingerprint. Each replacement cancels previous authorization.
+- **Forget token** immediately stops local access. It separately attempts
+  to remove old session data, old preferences and private cache entries.
+  An alert means a cleanup step needs attention. Revoke the credential
+  separately on GitHub. The released v1.4.1 still uses its
+  [earlier session policy](https://github.com/styayur/glyphibe/blob/v1.4.1/SECURITY.md).
 
 ## Privacy and caching
 
 - Analysis runs in a dedicated Web Worker containing the shared Rust Graph API
   compiled to WebAssembly. No source leaves the browser.
 - Public results may be stored in IndexedDB keyed by repository, revision and
-  scope. The cache view lists entries and can delete one or purge all.
+  scope. Private entries show only their size and privacy label. Delete an
+  individual entry or use **Delete everything** to clear both stores together.
+  If storage cannot be verified, retry the read. An unavailable list does not
+  establish that cleanup succeeded.
 - Within a session, parsed syntax and range analyses are cached in memory. A
   range entry is tied to the file content hash, observed lines, requested range,
   context policy, analysis profile and parser version; changing the source or
@@ -92,13 +102,13 @@ panel never claims otherwise.
 - Private results are not written to IndexedDB by default. Enabling
   **Persistent private cache** under ⓘ is an explicit opt-in and stores
   decrypted private analysis on this device; leave it off on shared machines.
-  Disabling it, forgetting the token or changing accounts purges private
-  entries. On startup, private entries are purged while the setting is off.
+  Each worker starts with this setting off. Disabling it, forgetting a
+  token, changing accounts or starting a new worker triggers private
+  cleanup. A private cache hit still requires a live permission check.
 - If cleanup is unconfirmed, stop reading private sources. Check browser
   storage and use **Forget token** or **Retry disabling private cache** under
   ⓘ. Revoke an affected token at GitHub. A restart is not proof of deletion.
-  Old settings or a session can return if the browser could not save any
-  denial. Check the setting before entering another token. See the
+  A failed cleanup can leave readable data on disk. See the
   [storage failure limits](../../SECURITY.md#browser-extension).
 - The extension has no telemetry, analytics, remote configuration or
   third-party requests. Host permissions are limited to `github.com`,

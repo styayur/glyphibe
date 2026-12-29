@@ -1,5 +1,23 @@
 # Release gates
 
+## Renaissance
+
+On 29 December 2026 UTC the repository owner authorized option B for
+[PR 81](https://github.com/styayur/glyphibe/pull/81) and this release only.
+Independent AI security, engineering and supply chain reviews replace the
+independent human R4 review. No human review is claimed. Record the final
+reviewed base, head and binary diff digest on the PR before merging.
+GitHub rulesets, required checks and conversation resolution remain mandatory.
+The retired portfolio gate grants no approval.
+
+The owner accepted the existing five-hour runs, waived the balance of the
+24-hour requirement and accepted unsigned Windows packages. Real accounts and
+private repositories remain OUT_OF_SCOPE_BY_MAINTAINER. Monitor panel JS heap
+growth and investigate any confirmed severe leak before publication.
+See the [decision and matrix](renaissance.md), [controlled authorization
+tests](private-repository-validation.md), [upgrade guide](calver.md) and
+[release procedure](releasing.md). Only publish verified main artifacts.
+
 ## v1.4.1 Assurance II
 
 [Published on 18 December 2026](https://github.com/styayur/glyphibe/releases/tag/v1.4.1) at `f927e2a`. The [acceptance record](v1.4.1-acceptance.md) covers post-merge authorization, installation, distribution checks and the original hold.

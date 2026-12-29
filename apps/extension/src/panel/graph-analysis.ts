@@ -11,6 +11,7 @@ export interface GraphFrame {
   bundle: SourceBundle;
   done: boolean;
   indexComplete: boolean;
+  learning: boolean;
 }
 
 async function* fetchBatches(context: GitHubContext, includeExternal: boolean, signal: AbortSignal) {
@@ -44,7 +45,7 @@ async function* fetchBatches(context: GitHubContext, includeExternal: boolean, s
   }
 }
 
-const budget = { maxFiles: 300, maxFileBytes: 2097152, maxTotalBytes: 25165824, maxGraphNodes: 250000 };
+export const graphBudget = { maxFiles: 300, maxFileBytes: 2097152, maxTotalBytes: 25165824, maxGraphNodes: 250000 };
 
 export async function buildGraph(
   kernel: KernelClient, context: GitHubContext, scope: Scope, source: SourceBundle | null,
@@ -56,7 +57,7 @@ export async function buildGraph(
   }
   async function publish(bundle: SourceBundle, final: boolean, done: boolean) {
     signal.throwIfAborted();
-    await kernel.call(final ? "session/finish" : "session/checkpoint", { ...budget, learning: final });
+    await kernel.call(final ? "session/finish" : "session/checkpoint", { ...graphBudget, learning: final });
     signal.throwIfAborted();
     const summary = await kernel.call<GraphSummary>("graph", { path: context.path ?? "", maxNodes: 400, maxEdges: 800, maxBytes: 1048576 });
     signal.throwIfAborted();
@@ -66,7 +67,7 @@ export async function buildGraph(
         diagnostics.push({ code, message: `${count} indexed diagnostic(s) of this kind` });
       }
     }
-    frame({ summary, done, indexComplete: done && bundle.coverage.complete && summary.coverage?.indexComplete !== false, bundle: { ...bundle, coverage: { ...bundle.coverage, diagnostics,
+    frame({ summary, done, learning: final, indexComplete: done && bundle.coverage.complete && summary.coverage?.indexComplete !== false, bundle: { ...bundle, coverage: { ...bundle.coverage, diagnostics,
       complete: done && bundle.coverage.complete && summary.coverage?.indexComplete !== false && !diagnostics.some((d) => ["input_truncated", "coverage_limit"].includes(d.code)) } } });
   }
   if (source) {
@@ -80,7 +81,7 @@ export async function buildGraph(
   }
 
   const identity = repositoryCacheIdentity(context.owner ?? "", context.repo ?? "", context.commit ?? "",
-    JSON.stringify(["focus-1", context.path, includeExternal, budget]));
+    JSON.stringify(["focus-1", context.path, includeExternal, graphBudget]));
   const cached = identity ? await request<{ value: { bundle: SourceBundle } | null }>({ type: "cache/get", identity, visibility: context.privateView === false ? "public" : "private" }) : null;
   signal.throwIfAborted();
   const saved = cached?.value?.bundle;

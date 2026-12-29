@@ -44,7 +44,15 @@ export interface SelectionInfo {
 
 export type AuthMode = "anonymous" | "page" | "token";
 
+export type CleanupState = "pending" | "failed" | "complete";
+export interface Cleanup {
+  legacyToken: CleanupState;
+  legacyPreference: CleanupState;
+  privateCache: CleanupState;
+}
+
 export interface AuthStatus {
+  cleanup: Cleanup;
   sourceGeneration: string;
   mode: AuthMode;
   /** Non-secret account label, e.g. token fingerprint prefix. */
@@ -109,10 +117,17 @@ export interface CachedRepository {
   bundleHash: string;
   visibility: "public" | "private";
   account?: string | null;
+  sourceGeneration?: string;
   bytes: number;
   updatedAt: number;
   persistent: boolean;
 }
+
+// Listing storage must not disclose a private path, revision, content
+// digest or account when server access has not been revalidated.
+export type CacheSummary =
+  | (CachedRepository & { visibility: "public" })
+  | { key: string; visibility: "private"; bytes: number };
 
 export type PanelRequest =
   | { type: "context/subscribe" }
@@ -123,7 +138,7 @@ export type PanelRequest =
   | { type: "auth/set"; token: string }
   | { type: "auth/clear" }
   | { type: "auth/status" }
-  | { type: "settings/persistentCache"; enabled: boolean }
+  | { type: "settings/persistentCache"; enabled: boolean; sourceGeneration?: string }
   | { type: "cache/list" }
   | { type: "cache/delete"; key: string }
   | { type: "cache/purge" }
