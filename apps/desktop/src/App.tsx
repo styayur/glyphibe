@@ -395,6 +395,12 @@ export default function App() {
   }, []);
   const symbols = useMemo(() => symbolIndex(graph), [graph]);
   const commands = useCallback(() => {
+    // Completing a scan replaces the symbol index and closes the old menu.
+    // Point the shortcut at progress until commands can use a stable graph.
+    if (operations.current.pending()) {
+      document.getElementById("load-progress")?.focus();
+      return;
+    }
     const actions: Command[] = [
       { label: text("Open folder", "打开目录"), run: () => void open() },
       { label: text("Import graph", "导入图谱"), run: chooseImport },
@@ -750,7 +756,7 @@ export default function App() {
             : text("Workspace", "工作区")}
         </span>
         <div className="title-actions">
-          <button className="command-trigger" onClick={commands} aria-keyshortcuts="Control+k Meta+k"
+          <button className="command-trigger" onClick={commands} disabled={busy} aria-keyshortcuts="Control+k Meta+k"
             aria-label={text("Find symbols or run a command", "查找符号或运行命令")}>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icons.search} /></svg> Ctrl K
           </button>
@@ -884,7 +890,7 @@ export default function App() {
         </section>
       )}
       {busy && (
-        <section className="scan glass" role="status">
+        <section className="scan glass" id="load-progress" tabIndex={-1} role="status">
           <h2>
             {operations.current.pending()?.kind === "import"
               ? text("Reading graph export", "正在读取导出图谱")

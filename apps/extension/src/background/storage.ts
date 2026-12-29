@@ -115,6 +115,12 @@ export function purgePrivateCache(): Promise<void> {
   });
 }
 
+export function purgeCache(): Promise<void> {
+  return transaction(stores, "readwrite", (tx) => {
+    for (const name of stores) tx.objectStore(name).clear();
+  });
+}
+
 export function cacheDelete(key: string): Promise<void> {
   return transaction(stores, "readwrite", (tx) => {
     for (const name of stores) tx.objectStore(name).delete(key);

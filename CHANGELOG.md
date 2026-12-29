@@ -1,10 +1,11 @@
 # Changelog
 
-## Renaissance 2026.12.0-rc.2 · source preview
+## Renaissance 2026.12.0 · release preparation
 
 - Reauthorize after each extension worker restart. Forget immediately ends local access. Retry unconfirmed legacy credential and private data cleanup in settings.
 - Publish one completed CLI or desktop graph per successful scan. Preserve the prior graph if enrichment is cancelled or invalid.
-- Keep compact focus hints outside the 2D drawing surface. Restore keyboard focus on exit.
+- Keep compact focus hints outside the 2D drawing surface. Restore keyboard focus on exit. Ctrl+K focuses progress while a new graph is loading.
+- Hide private repository details in the storage list. Distinguish read failures from empty storage and clear cache metadata and bodies in one transaction.
 
 [Candidate evidence and limits](docs/development/renaissance.md)
 

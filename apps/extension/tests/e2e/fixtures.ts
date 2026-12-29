@@ -8,6 +8,17 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const extensionPath = process.env.GLYPHIBE_EXTENSION ?? resolve(here, "../../dist");
 
+export function launchExtension(profile: string, syntheticOnly = false) {
+  // Automation uses bundled Chromium with an isolated unpacked extension.
+  return chromium.launchPersistentContext(profile, {
+    channel: process.env.GLYPHIBE_BROWSER_CHANNEL || undefined,
+    headless: process.env.GLYPHIBE_E2E_HEADLESS === "1",
+    viewport: { width: 1280, height: 900 },
+    args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`, "--no-first-run",
+      ...(syntheticOnly ? ["--host-resolver-rules=MAP api.github.com ~NOTFOUND"] : [])],
+  });
+}
+
 export const test = base.extend<{ context: BrowserContext; extensionId: string }>({
   // eslint-disable-next-line no-empty-pattern
   context: async ({}, use) => {
@@ -15,15 +26,12 @@ export const test = base.extend<{ context: BrowserContext; extensionId: string }
     // Branded Chrome 137+ ignores --load-extension. The bundled Chromium build
     // keeps it, so extension automation runs there; Chrome manual install is
     // documented separately.
-    const context = await chromium.launchPersistentContext(profile, {
-      channel: process.env.GLYPHIBE_BROWSER_CHANNEL || undefined,
-      headless: process.env.GLYPHIBE_E2E_HEADLESS === "1",
-      viewport: { width: 1280, height: 900 },
-      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`, "--no-first-run"],
-    });
-    await use(context);
-    await context.close();
-    await rm(profile, { recursive: true, force: true }).catch(() => undefined);
+    const context = await launchExtension(profile);
+    try { await use(context); }
+    finally {
+      await context.close();
+      await rm(profile, { recursive: true, force: true }).catch(() => undefined);
+    }
   },
   extensionId: async ({ context }, use) => {
     let [worker] = context.serviceWorkers();

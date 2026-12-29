@@ -112,6 +112,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: apps/desktop
       - run: node scripts/check-site.mjs
+      - name: Check the release site in isolation for stable version inputs
+        shell: bash
+        run: |
+          version=$(node -p 'require("./apps/desktop/package.json").version')
+          if [[ "$version" != *-* ]]; then
+            node scripts/check-site.mjs - - "${RUNNER_TEMP}/glyphibe-site"
+          fi
       - run: npm run test:e2e
         working-directory: apps/desktop
         env:

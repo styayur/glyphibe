@@ -72,3 +72,21 @@ and verified platforms belong in the installation and release notes.
 
 Checksums detect distribution changes relative to the trusted packaging inputs;
 they are not code signatures or proof that a binary was reproducibly built.
+
+## Static downloads and production verification
+
+The checked-in bilingual pages pin the last approved download during review.
+Run `node scripts/check-site.mjs PREVIEW_IMAGES VERIFIED_ASSETS NEW_SITE` from
+the reviewed stable source. Use the verified top-level download directory
+and a fresh output path. This stages the current version, tag, documentation,
+roadmap and nine download links. CI uses `-` for optional images and local
+downloads during its pre-build layout check. A local layout check alone does
+not verify the public site.
+
+After the main build, Draft re-download and publication checks, confirm the
+release is Latest and the annotated tag resolves to the reviewed main commit.
+Publish only the staged HTML files and stylesheet to the public project site.
+Keep the previous deployment available for rollback. Fetch both pages without
+credentials, follow both language links and test the mobile layout. Compare the
+downloaded bytes against the original trusted receipt and repeat the installed,
+portable, CLI and unpacked-extension checks before closing the release.

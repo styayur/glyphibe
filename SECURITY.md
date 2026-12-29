@@ -6,7 +6,7 @@ Stable status applies only to a release whose notes record completed gates.
 
 ## Browser extension
 
-Renaissance rc.2 starts every worker anonymously. Only an explicit submission
+Renaissance starts every worker anonymously. Only an explicit submission
 from the extension's own side panel can grant access. The password field
 clears on submission. A token lives in worker memory only. Startup never
 reads or validates a saved token or restores private cache consent. Worker
@@ -29,7 +29,8 @@ rotates the source generation. A permission error, unavailable service or
 rate limit cannot authorize a private cache hit. Each private hit requires
 current consent, matching account, generation and source digest, and a
 successful Git tree request for the revision. Only authenticated API source
-can enter a private cache. Rendered page text is still readable locally.
+can enter a private cache. Storage management receives only an opaque key,
+size and visibility for each private entry. Rendered page text is still readable locally.
 
 Legacy session removal, old preference removal and private IndexedDB cleanup
 have separate pending, complete and failed states. Reauthorization waits

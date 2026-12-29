@@ -9,13 +9,14 @@ import type {
   Cleanup,
   BackgroundEvent,
   CacheIdentity,
+  CacheSummary,
   CachedRepository,
   GitHubContext,
   PanelRequest,
   SourceBundle,
 } from "../shared/protocol";
 import { bundleDigest, cacheKey } from "../shared/cache";
-import { allEntries, cacheDelete, purgePrivateCache, readEntry, writeEntry } from "./storage";
+import { allEntries, cacheDelete, purgeCache, purgePrivateCache, readEntry, writeEntry } from "./storage";
 import { retryDelay, SharedReads } from "./requests";
 import { SourceAuthority } from "../shared/authority";
 import { manifestPaths, prioritizeSources } from "../shared/repository";
@@ -570,11 +571,14 @@ function ownedByCurrentAccount(entry: CachedRepository): boolean {
     entry.sourceGeneration === authority.generation;
 }
 
-async function cacheList(): Promise<CachedRepository[]> {
+async function cacheList(): Promise<CacheSummary[]> {
   const generation = authority.generation;
   const entries = await allEntries();
   authority.require(generation);
-  return entries.filter((entry) => entry.format === 2 && ownedByCurrentAccount(entry));
+  return entries.filter((entry) => entry.format === 2 && ownedByCurrentAccount(entry))
+    .map((entry): CacheSummary => entry.visibility === "private"
+      ? { key: entry.key, bytes: entry.bytes, visibility: "private" }
+      : { ...entry, visibility: "public" });
 }
 
 async function cacheGet(identity: CacheIdentity, visibility?: "private" | "public"): Promise<unknown> {
@@ -622,6 +626,7 @@ async function cacheGet(identity: CacheIdentity, visibility?: "private" | "publi
 
 async function cachePut(identity: CacheIdentity, value: unknown, visibility: "public" | "private"): Promise<boolean> {
   const generation = authority.generation;
+  const signal = cacheAccess.signal;
   const bundle = (value as { bundle?: SourceBundle } | null)?.bundle;
   if (!bundle) throw new GitHubError(FAILURE("internal", "Cache value is not a source bundle"));
   if (visibility === "private" || bundle.sourceGeneration) authority.require(bundle.sourceGeneration);
@@ -660,7 +665,8 @@ async function cachePut(identity: CacheIdentity, value: unknown, visibility: "pu
     value: { bundle },
   };
   authority.require(generation);
-  const stored = await writeEntry(entry, cacheAccess.signal);
+  signal.throwIfAborted();
+  const stored = await writeEntry(entry, signal);
   authority.require(generation);
   return stored;
 }
@@ -758,7 +764,9 @@ async function handle(request: PanelRequest): Promise<unknown> {
       await cacheDelete(request.key);
       return { deleted: request.key };
     case "cache/purge":
-      for (const entry of await cacheList()) await cacheDelete(entry.key);
+      cacheAccess.abort();
+      cacheAccess = new AbortController();
+      await purgeCache();
       return { purged: true };
     case "cache/get":
       return { value: await cacheGet(request.identity, request.visibility) };

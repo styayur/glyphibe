@@ -6,7 +6,7 @@ import { closeCommands, trackSystemTheme } from "../../../design/commands";
 import type {
   AuthStatus,
   BackgroundEvent,
-  CachedRepository,
+  CacheSummary,
   CoverageReport,
   GitHubContext,
   SourceBundle,
@@ -99,7 +99,7 @@ export function App() {
   const authRevision = useRef(0);
   const liveGeneration = useRef<string | undefined>(undefined);
   const [auth, setAuth] = useState<AuthStatus | null>(null);
-  const [cache, setCache] = useState<CachedRepository[]>([]);
+  const [cache, setCache] = useState<CacheSummary[] | "loading" | "failed">("loading");
   const [tab, setTab] = useState<Intent>("explain");
   const [scope, setScope] = useState<Scope | null>(null);
   const [includeExternal, setIncludeExternal] = useState(false);
@@ -456,7 +456,7 @@ export function App() {
         graphKernel.cancel();
         liveGeneration.current = status?.sourceGeneration;
       }
-      setCache([]);
+      setCache("loading");
       setAuth(status);
       setSessionFailed(!status);
     };
@@ -746,7 +746,7 @@ export function App() {
     const { status } = await request<{ status: AuthStatus }>({ type: "auth/status" });
     if (authRevision.current === revision) {
       liveGeneration.current = status.sourceGeneration;
-      setCache([]);
+      setCache("loading");
       setAuth(status);
     }
   }, []);
@@ -767,7 +767,7 @@ export function App() {
     setAuthError(null);
     persistenceIntent.current++;
     setAuth(null);
-    setCache([]);
+    setCache("loading");
     void request({ type: "auth/clear" }).then(refreshAuth).catch(() => {
       if (intent === authIntent.current) setAuthError("Session cleanup failed");
     });
@@ -784,11 +784,13 @@ export function App() {
 
   const [cacheRefresh, refreshCache] = useState(0);
   const deleteCache = useCallback((key: string) => {
+    setAuthError(error => error === "Cache update failed" ? null : error);
     void request({ type: "cache/delete", key }).then(() => refreshCache((n) => n + 1))
       .catch(() => setAuthError("Cache update failed"));
   }, []);
 
   const purgeCache = useCallback(() => {
+    setAuthError(error => error === "Cache update failed" ? null : error);
     void request({ type: "cache/purge" }).then(() => refreshCache((n) => n + 1))
       .catch(() => setAuthError("Cache update failed"));
   }, []);
@@ -837,9 +839,10 @@ export function App() {
   useEffect(() => {
     if (!settingsOpen) return;
     let stale = false;
-    void request<{ entries: CachedRepository[] }>({ type: "cache/list" })
+    setCache("loading");
+    void request<{ entries: CacheSummary[] }>({ type: "cache/list" })
       .then(({ entries }) => { if (!stale) setCache(entries); })
-      .catch(() => { if (!stale) setCache([]); });
+      .catch(() => { if (!stale) setCache("failed"); });
     return () => { stale = true; };
   }, [settingsOpen, auth, cacheRefresh]);
 
@@ -934,7 +937,7 @@ export function App() {
 
       {sessionFailed && !auth && <p role="alert" className="error-panel">{t.sessionFailed}</p>}
       {settingsOpen ? (
-        <Settings auth={auth} cache={cache} language={language} version={version} busy={authBusy}
+        <Settings auth={auth} onRetryCache={() => refreshCache(n => n + 1)} cache={cache} language={language} version={version} busy={authBusy}
           error={authError} onLanguage={changeLanguage} onToken={saveToken} onClearToken={clearToken}
           onPersistent={togglePersistent} onDelete={deleteCache} onPurge={purgeCache} theme={theme}
           onTheme={(next) => { setTheme(next); void chrome.storage.local.set({ theme: next }); }}>

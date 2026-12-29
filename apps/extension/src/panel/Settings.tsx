@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import { useState, type ReactNode } from "react";
 import { readableError, type Theme } from "./reader";
-import type { AuthStatus, CachedRepository } from "../shared/protocol";
+import type { AuthStatus, CacheSummary } from "../shared/protocol";
 import type { Language } from "../shared/i18n";
 import { messages } from "../shared/i18n";
 import { Chip, Section } from "./bits";
@@ -11,7 +11,8 @@ export interface SettingsProps {
   onTheme: (theme: Theme) => void;
   children: ReactNode;
   auth: AuthStatus | null;
-  cache: CachedRepository[];
+  cache: CacheSummary[] | "loading" | "failed";
+  onRetryCache: () => void;
   language: Language;
   version: string;
   busy: boolean;
@@ -28,6 +29,7 @@ export function Settings({
   children, theme, onTheme,
   auth,
   cache,
+  onRetryCache,
   language,
   version,
   busy,
@@ -122,8 +124,15 @@ export function Settings({
         </>}
       </Section>
 
-      <Section title={t.cacheTitle} aside={<button type="button" className="link" onClick={onPurge} disabled={cache.length === 0}>{t.cachePurge}</button>}>
-        {cache.length === 0 ? (
+      <Section title={t.cacheTitle} aside={<button type="button" className="link" onClick={onPurge}
+        disabled={cache === "loading" || (cache.length === 0 && auth?.cleanup.privateCache === "complete")}>{t.cachePurge}</button>}>
+        {cache === "failed" ? (
+          <p role="alert" className="error-text">{t.cacheUnknown} <button onClick={onRetryCache}>{t.retry}</button></p>
+        ) : cache === "loading" || auth?.cleanup.privateCache === "pending" ? (
+          <p role="status" className="note">{t.cacheLoading}</p>
+        ) : !auth || auth.cleanup.privateCache === "failed" ? (
+          <p role="alert" className="error-text">{t.cacheUnknown}</p>
+        ) : cache.length === 0 ? (
           <p className="note">{t.cacheEmpty}</p>
         ) : (
           <ul className="cache">
@@ -131,10 +140,10 @@ export function Settings({
               <li key={entry.key}>
                 <div>
                   <strong>
-                    {entry.owner}/{entry.repo}
+                    {entry.visibility === "private" ? t.cachePrivateEntry : entry.owner + "/" + entry.repo}
                   </strong>
                   <span>
-                    {entry.revision.slice(0, 12)} · {(entry.bytes / 1024).toFixed(0)} KB ·{" "}
+                    {entry.visibility === "public" && entry.revision.slice(0, 12) + " · "}{(entry.bytes / 1024).toFixed(0)} KB ·{" "}
                     {entry.visibility === "private" ? t.cachePrivate : t.cachePublic}
                   </span>
                 </div>

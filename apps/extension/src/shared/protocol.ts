@@ -123,6 +123,12 @@ export interface CachedRepository {
   persistent: boolean;
 }
 
+// Listing storage must not disclose a private path, revision, content
+// digest or account when server access has not been revalidated.
+export type CacheSummary =
+  | (CachedRepository & { visibility: "public" })
+  | { key: string; visibility: "private"; bytes: number };
+
 export type PanelRequest =
   | { type: "context/subscribe" }
   | { type: "context/request" }

@@ -1,6 +1,6 @@
 # Private source and authorization verification
 
-## Renaissance rc.2
+## Renaissance
 
 **OUT_OF_SCOPE_BY_MAINTAINER** applies to real private repositories and real
 account credentials. No external private integration result is claimed. Run
@@ -25,7 +25,11 @@ cover failed stores, late results, replay and aborts. [Chromium scenarios](../..
 stop the real service worker. The total refusal case uses a synthetic legacy
 session and intercepts the API across restarts. On rc.1 it made two account
 requests and returned to token mode. The expected result on rc.2 is one
-explicit verification and anonymous mode after restart.
+explicit verification and anonymous mode after restart. The same-profile
+restart test preserves a harmless display preference while dropping both
+grants. [IndexedDB scenarios](../../apps/extension/tests/e2e/cache-upgrade.spec.ts)
+also distinguish a failed list from an empty cache and force a transaction
+failure after clearing metadata. Both stores must roll back together.
 
 ## Historical v1.3.1 matrix
 

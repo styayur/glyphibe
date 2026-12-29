@@ -1,6 +1,42 @@
 // SPDX-License-Identifier: MPL-2.0
 import type { BrowserContext, Page, Worker } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, launchExtension, test } from "./fixtures";
+
+test("closing Chromium cancels an opt-in even with the same profile and extension ID", async () => {
+  const profile = await mkdtemp(join(tmpdir(), "glyphibe-restart-"));
+  let id: string | undefined, generation: string | undefined;
+  try {
+    for (const first of [true, false]) {
+      const context = await launchExtension(profile, true);
+      try {
+        const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
+        const current = new URL(worker.url()).host;
+        id ??= current;
+        expect(current).toBe(id);
+        const panel = await context.newPage();
+        await panel.goto(`chrome-extension://${id}/sidepanel.html`);
+        const send = (message: object) => panel.evaluate(m => chrome.runtime.sendMessage(m), message);
+        if (first) {
+          await worker.evaluate(() => { globalThis.fetch = async () => Response.json({ login: "synthetic" }); });
+          expect((await send({ type: "auth/set", token: crypto.randomUUID() })).ok).toBe(true);
+          expect((await send({ type: "settings/persistentCache", enabled: true })).ok).toBe(true);
+          const { status } = (await send({ type: "auth/status" })).data;
+          expect(status).toMatchObject({ mode: "token", persistentCache: true });
+          generation = status.sourceGeneration;
+          await panel.evaluate(() => chrome.storage.local.set({ depth: 4 }));
+        } else {
+          const { status } = (await send({ type: "auth/status" })).data;
+          expect(status).toMatchObject({ mode: "anonymous", persistentCache: false, tokenSession: false });
+          expect(status.sourceGeneration).not.toBe(generation);
+          expect(await panel.evaluate(() => chrome.storage.local.get("depth"))).toEqual({ depth: 4 });
+        }
+      } finally { await context.close(); }
+    }
+  } finally { await rm(profile, { recursive: true, force: true }); }
+});
 
 async function stopWorker(context: BrowserContext, panel: Page, worker: Worker) {
   const devtools = await context.newCDPSession(panel);
@@ -138,7 +174,10 @@ test("failed opt-out hides an existing private row and offers a safe retry", asy
     .toMatchObject({ data: { stored: true } });
   await panel.locator(".info").click();
   await panel.getByRole("button", { name: "English" }).click();
-  await expect(panel.locator(".cache")).toContainText("sample/private");
+  await expect(panel.locator(".cache")).toContainText("Private entry");
+  await expect(panel.locator(".cache")).not.toContainText("sample/private");
+  const listing = (await send({ type: "cache/list" })).data.entries;
+  expect(listing).toEqual([{ key: expect.stringMatching(/^[a-f0-9]{64}$/), bytes: expect.any(Number), visibility: "private" }]);
   await worker.evaluate(() => {
     const local = chrome.storage.local;
     const save = local.set, remove = local.remove, del = IDBObjectStore.prototype.delete;
@@ -154,6 +193,8 @@ test("failed opt-out hides an existing private row and offers a safe retry", asy
   await expect(toggle).not.toBeChecked();
   await expect(panel.getByRole("alert").filter({ hasText: "Cache change unconfirmed" })).toBeVisible();
   await expect(panel.locator(".cache")).toHaveCount(0);
+  await expect(panel.getByText("Nothing stored.")).toHaveCount(0);
+  await expect(panel.getByText(/Cached data may remain/)).toBeVisible();
   expect(await send({ type: "cache/get", identity, visibility: "private" })).toMatchObject({ data: { value: null } });
   await panel.getByRole("button", { name: "Retry disabling private cache" }).click();
   await expect(panel.getByRole("button", { name: "Retry disabling private cache" })).toHaveCount(0);

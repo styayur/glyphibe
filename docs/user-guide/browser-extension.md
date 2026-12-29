@@ -4,7 +4,7 @@ See [Spectrum](spectrum.md) for repository expansion, patch review and local con
 
 Select a name, an operator or several lines in a GitHub file. The side panel explains the selection locally. It can tell you what a statement reads, where a name is defined or what may depend on a function. No account or model key is needed for public source.
 
-Approved download **1.4.1**, manifest version 3, minimum Chrome 116. The package name is `Glyphibe-1.4.1-chrome-extension.zip`; the zip has `manifest.json` at
+Renaissance uses Manifest V3 and requires Chrome 116 or newer. The source version builds `Glyphibe-2026.12.0-chrome-extension.zip`. The ZIP has `manifest.json` at
 its root.
 
 ## Reading with Renaissance source builds
@@ -18,9 +18,10 @@ Expand a repository to see the coverage of the current batch. Cancel when the re
 The package is not published in the Chrome Web Store. Install it as an
 unpacked developer-mode extension:
 
-1. Download `Glyphibe-1.4.1-chrome-extension.zip` and `SHA256SUMS` from
-   [Releases](https://github.com/styayur/glyphibe/releases/tag/v1.4.1).
-2. Verify with `Get-FileHash .\Glyphibe-1.4.1-chrome-extension.zip -Algorithm SHA256`
+1. Download the Chrome extension ZIP and `SHA256SUMS` from
+   [Releases](https://github.com/styayur/glyphibe/releases/latest).
+2. Use the version on the release page in place of the example filename.
+   Verify with `Get-FileHash .\Glyphibe-2026.12.0-chrome-extension.zip -Algorithm SHA256`
    and compare the full hash with the `SHA256SUMS` entry.
 3. Extract the zip to a folder you keep; do not delete it while the extension is
    loaded.
@@ -72,7 +73,7 @@ panel never claims otherwise.
 - Repository-wide analysis of a private repository requires a read-only token.
   Use a fine-grained personal access token limited to the intended repositories
   with **Contents: Read**.
-- In Renaissance rc.2, enter the token only in **Information and settings**.
+- In Renaissance, enter the token only in **Information and settings**.
   The field clears on submission. Only the background worker keeps the
   credential in memory. It sends the token only to `api.github.com`.
   If Chrome stops the worker, enter the token again. The panel shows a
@@ -88,7 +89,10 @@ panel never claims otherwise.
 - Analysis runs in a dedicated Web Worker containing the shared Rust Graph API
   compiled to WebAssembly. No source leaves the browser.
 - Public results may be stored in IndexedDB keyed by repository, revision and
-  scope. The cache view lists entries and can delete one or purge all.
+  scope. Private entries show only their size and privacy label. Delete an
+  individual entry or use **Delete everything** to clear both stores together.
+  If storage cannot be verified, retry the read. An unavailable list does not
+  establish that cleanup succeeded.
 - Within a session, parsed syntax and range analyses are cached in memory. A
   range entry is tied to the file content hash, observed lines, requested range,
   context policy, analysis profile and parser version; changing the source or

@@ -1,13 +1,20 @@
-# Renaissance 候选版验证记录
+# Renaissance 发行验证记录
+
+## 2026.12.0 待审源码
+
+本版采用 [CalVer](calver.md)，Chrome 数字版本为 `2026.12.0.65535`。可公开安装的版本以 [Latest](https://github.com/styayur/glyphibe/releases/latest) 为准。[PR 81](https://github.com/styayur/glyphibe/pull/81) 的审查需绑定实际基线、提交和差异摘要。跨月时须重新定版、构建和审查。正式标签、主线构建、Draft 和公开复验均按[发行流程](releasing.md)执行。
+
+在 rc.2 的基础上，私有缓存列表只向设置页提供删除用的键、大小和可见性。读取失败与确认为空分别显示。全部删除使用单个 IndexedDB 事务覆盖两张表，包含孤立正文。重新加载工程时，桌面命令快捷键会定位到进度区，避免对即将替换的符号表执行命令。
 
 ## 2026.12.0-rc.2
 
-当前分支只提供候选源码。[正式下载](https://github.com/styayur/glyphibe/releases/latest)在完成主线、Draft 和公开复验后才能更新。Chrome 数字版本为 `2026.12.0.20002`。数据、查询、MCP、WASM 和导出接口仍按[各自的兼容规则](calver.md#independent-contracts)演进。
+[该候选](https://github.com/styayur/glyphibe/commit/505b62eb40af764648fa1fd1d60ffe85fea16e71)的 [PR 检查](https://github.com/styayur/glyphibe/actions/runs/52461023928)、[提交构建](https://github.com/styayur/glyphibe/actions/runs/52461019872)及 [CodeQL](https://github.com/styayur/glyphibe/actions/runs/52461020102) 已完成。Chrome 数字版本为 `2026.12.0.20002`。数据、查询、MCP、WASM 和导出接口仍按[各自的兼容规则](calver.md#independent-contracts)演进。
 
 - 后台只在内存授权。Worker 终止、切换账户、Forget 和当前凭据的 401 均使原授权失效。清理失败时可能留有旧数据。详见[状态转换与验证范围](private-repository-validation.md)。
 - CLI 与桌面在补全分析和解释后提交一次完整快照。解析缓存按内容复用。取消或无效的补全结果不替换先前图谱。增量关系原型仍不参与生产写入。
 - 紧凑专注模式为二维图谱提示预留独立空间，退出时将键盘焦点还给入口。
 - 真实私仓和真实账户凭据为 `OUT_OF_SCOPE_BY_MAINTAINER`。使用模拟响应验证权限变化，公开仓库测试只用匿名访问。Windows x64 文件未签名，扩展通过解压加载。
+- Windows x64 验收从 v1.4.1 安装开始，原位升级后卸载，再安装并卸载。逐次核验 445 份许可文件及 NSIS 标记差异。公开样例的 SQLite 升级和旧版回读通过三次完整性检查。真实 Chromium 在 20,000 行样例上完成 1,024 次切换，末次采样保留 64 个范围。以上只描述 rc.2 的实际运行。
 
 ## rc.1 历史基线
 
