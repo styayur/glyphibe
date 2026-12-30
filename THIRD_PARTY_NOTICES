@@ -3725,9 +3725,9 @@ npm:@humanwhocodes/retry@0.4.3
   Scope: dev
   Notice: third-party/licenses/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt (upstream LICENSE)
 
-npm:@isaacs/nonrecursive-glob-match@1.1.0
+npm:@isaacs/nonrecursive-glob-match@1.1.14
   Declared: BlueOak-1.0.0; selected: BlueOak-1.0.0
-  Source: https://www.npmjs.com/package/@isaacs/nonrecursive-glob-match/v/1.1.0
+  Source: https://www.npmjs.com/package/@isaacs/nonrecursive-glob-match/v/1.1.14
   Scope: dev
   Notice: third-party/licenses/8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004.txt (upstream LICENSE.md)
 
@@ -4322,9 +4322,9 @@ npm:balanced-match@4.0.4
   Scope: dev
   Notice: third-party/licenses/d408f38ffa3355c5faec517153295338892eb0f1ea43f57874bb23c6075979b5.txt (upstream LICENSE.md)
 
-npm:brace-expansion@5.1.0
+npm:brace-expansion@5.1.6
   Declared: MIT; selected: MIT
-  Source: https://www.npmjs.com/package/brace-expansion/v/5.1.0
+  Source: https://www.npmjs.com/package/brace-expansion/v/5.1.6
   Scope: dev
   Notice: third-party/licenses/9c63a23124d68cd30cd316a94a1a0bca34f032786df6df69fc4b5f136bac8d2e.txt (upstream LICENSE)
 
@@ -4859,9 +4859,9 @@ npm:meshoptimizer@1.1.1
   Scope: dev
   Notice: third-party/licenses/f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26.txt (upstream LICENSE.md)
 
-npm:minimatch@11.0.12
+npm:minimatch@11.0.31
   Declared: BlueOak-1.0.0; selected: BlueOak-1.0.0
-  Source: https://www.npmjs.com/package/minimatch/v/11.0.12
+  Source: https://www.npmjs.com/package/minimatch/v/11.0.31
   Scope: dev
   Notice: third-party/licenses/2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901.txt (upstream LICENSE.md)
 

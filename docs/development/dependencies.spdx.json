@@ -3,12 +3,12 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Glyphibe locked dependency inventory",
-  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/a540529cdfd9cf331e7b7132c49fd632ab2562323dc676ce5c96a4b61eaab8a3",
+  "documentNamespace": "https://github.com/styayur/glyphibe/spdx/5a828a2bbe5db7f900573482debca321893381cb6d06fe49a25a5e55b062a96d",
   "creationInfo": {
     "creators": [
       "Tool: glyphibe-audit-dependencies-1"
     ],
-    "created": "2026-12-29T06:34:31Z"
+    "created": "2026-12-30T05:25:56Z"
   },
   "packages": [
     {
@@ -13106,10 +13106,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-78d7f77828a0ab36ce36795d",
+      "SPDXID": "SPDXRef-57f7741dfe7e1d170ef66d9d",
       "name": "@isaacs/nonrecursive-glob-match",
-      "versionInfo": "1.1.0",
-      "downloadLocation": "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz",
+      "versionInfo": "1.1.14",
+      "downloadLocation": "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.14.tgz",
       "filesAnalyzed": false,
       "licenseDeclared": "BlueOak-1.0.0",
       "licenseConcluded": "BlueOak-1.0.0",
@@ -13118,14 +13118,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.0"
+          "referenceLocator": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.14"
         }
       ],
       "comment": "Scope=dev; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "18f9bf0dbbe4e512e68519f15c86bb9d3a4ad31b65e04d308f432c96cb8d889d45211394fb6fbd960502fdd805ec4cb84025a17c4b20c6294c44c09d1cf7c37f"
+          "checksumValue": "7aa8f33663f0d40c8ba943a04be08f2cf098934e6f999d725d979483e32fd058366130ad3d6553f3bfcc7fd61b9a176fa78312a544287ec99ee39c3aa63fa9f5"
         }
       ]
     },
@@ -15290,10 +15290,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-6d6dc37c10335a98759f16f3",
+      "SPDXID": "SPDXRef-ef2674c9f927929783da683d",
       "name": "brace-expansion",
-      "versionInfo": "5.1.0",
-      "downloadLocation": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.0.tgz",
+      "versionInfo": "5.1.6",
+      "downloadLocation": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.6.tgz",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT",
       "licenseConcluded": "MIT",
@@ -15302,14 +15302,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/brace-expansion@5.1.0"
+          "referenceLocator": "pkg:npm/brace-expansion@5.1.6"
         }
       ],
       "comment": "Scope=dev; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "69ad750efe3dd462a762ac5aba5dda449d2ccdec3bc8c24c7d93e7a83e383631ab657a23eb6978d4e1030e97690b8784d8ff3cbc115f2ee4b2461a46f75354be"
+          "checksumValue": "e6510543e974c9cc329d191cedff429f2df63dedad981bc4d86eeab655d1f9b168dbbd23f4dd2fe69503b89403cdbcc53f05631048a3b3bd0531e027bf86ec4b"
         }
       ]
     },
@@ -17426,10 +17426,10 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-3de0170125af78fb9e986fc2",
+      "SPDXID": "SPDXRef-06d0723cf662026ba182d9df",
       "name": "minimatch",
-      "versionInfo": "11.0.12",
-      "downloadLocation": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.12.tgz",
+      "versionInfo": "11.0.31",
+      "downloadLocation": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.31.tgz",
       "filesAnalyzed": false,
       "licenseDeclared": "BlueOak-1.0.0",
       "licenseConcluded": "BlueOak-1.0.0",
@@ -17438,14 +17438,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/minimatch@11.0.12"
+          "referenceLocator": "pkg:npm/minimatch@11.0.31"
         }
       ],
       "comment": "Scope=dev; original notice text paths are in dependency-inventory.json",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "746ca8836f2f8669c0157668bd86758361d16685815e255290d4adb411a43d4ff5bb7dc937b657fe263ec6c5dbac371392415f786f642eb27cf48b8766fa3146"
+          "checksumValue": "d155501a7b5bb394457e76b0e80360041fe5d95c70c5a8784cafb28579d39294a99d088192c77e9ac1ea8998f7aa19f7893c19a455935d93df9ce402313b5c7c"
         }
       ]
     },
@@ -21672,7 +21672,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-78d7f77828a0ab36ce36795d"
+      "relatedSpdxElement": "SPDXRef-57f7741dfe7e1d170ef66d9d"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -22127,7 +22127,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-6d6dc37c10335a98759f16f3"
+      "relatedSpdxElement": "SPDXRef-ef2674c9f927929783da683d"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -22572,7 +22572,7 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-3de0170125af78fb9e986fc2"
+      "relatedSpdxElement": "SPDXRef-06d0723cf662026ba182d9df"
     },
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
@@ -31277,7 +31277,7 @@
     {
       "spdxElementId": "SPDXRef-ba06b61be4cb519ecee5ce02",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-3de0170125af78fb9e986fc2"
+      "relatedSpdxElement": "SPDXRef-06d0723cf662026ba182d9df"
     },
     {
       "spdxElementId": "SPDXRef-5fc9329d17eb825c17e0039e",
@@ -31602,7 +31602,7 @@
     {
       "spdxElementId": "SPDXRef-7b07c0d1cde2299fda696e71",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-3de0170125af78fb9e986fc2"
+      "relatedSpdxElement": "SPDXRef-06d0723cf662026ba182d9df"
     },
     {
       "spdxElementId": "SPDXRef-7b07c0d1cde2299fda696e71",
@@ -31695,7 +31695,7 @@
       "relatedSpdxElement": "SPDXRef-86b9d1cd1856870a5d4a8e63"
     },
     {
-      "spdxElementId": "SPDXRef-6d6dc37c10335a98759f16f3",
+      "spdxElementId": "SPDXRef-ef2674c9f927929783da683d",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-b2af0ddd79f1dd81621fc231"
     },
@@ -31997,7 +31997,7 @@
     {
       "spdxElementId": "SPDXRef-69e9df568b20494d4f5e4f6b",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-3de0170125af78fb9e986fc2"
+      "relatedSpdxElement": "SPDXRef-06d0723cf662026ba182d9df"
     },
     {
       "spdxElementId": "SPDXRef-69e9df568b20494d4f5e4f6b",
@@ -32205,14 +32205,14 @@
       "relatedSpdxElement": "SPDXRef-09ff68c3e9c4fea4153300fd"
     },
     {
-      "spdxElementId": "SPDXRef-3de0170125af78fb9e986fc2",
+      "spdxElementId": "SPDXRef-06d0723cf662026ba182d9df",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-78d7f77828a0ab36ce36795d"
+      "relatedSpdxElement": "SPDXRef-57f7741dfe7e1d170ef66d9d"
     },
     {
-      "spdxElementId": "SPDXRef-3de0170125af78fb9e986fc2",
+      "spdxElementId": "SPDXRef-06d0723cf662026ba182d9df",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-6d6dc37c10335a98759f16f3"
+      "relatedSpdxElement": "SPDXRef-ef2674c9f927929783da683d"
     },
     {
       "spdxElementId": "SPDXRef-5477a19565753a4865606ee5",
