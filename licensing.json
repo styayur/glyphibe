@@ -1,13 +1,14 @@
 {
-  "baseline": "26aa12e5a3e35baa5881f8fba9c15e1aae695685",
+  "baseline": "e5cd78548bd56dc5ba62b0b6ec13821ea747e2c2",
   "spdxExpression": "AGPL-3.0-only OR MPL-2.0",
   "scope": "Original application code exclusively owned by styayur in the listed Git blobs only",
   "excluded": "shared engines, CLI, knowledge entries, dependencies, text samples and extension integrations",
   "files": [
     {
       "path": "apps/desktop/src/GraphCanvas.tsx",
-      "blob": "5c43cefa67d2ebaada3ba7c2a6f1459d53ceaa63",
+      "blob": "e7018900865875312462ad409d9545d0982f758a",
       "history": [
+        "e5cd78548bd56dc5ba62b0b6ec13821ea747e2c2",
         "2e4ab2a24eae6a79a1d0c1eb84e3dea235f79df3",
         "03a0818dfab0aa24571f95a1ee737ae49c1d0789",
         "0f1e4b64acf46752349029bbba4bf265efb13c6f",
@@ -19,8 +20,9 @@
     },
     {
       "path": "apps/desktop/src/style.css",
-      "blob": "549b98677db14aeb4429dd6e00b4ff7e8031537d",
+      "blob": "edc6ad007680a0dc74e411d2f0fb1497fe6c2fb9",
       "history": [
+        "e5cd78548bd56dc5ba62b0b6ec13821ea747e2c2",
         "1ddbf69e2f73876f7ef725ca269ffca5b43b0025",
         "c67e745699f3c395681b4a24cc37754833ddc2b3"
       ]
@@ -61,8 +63,9 @@
     },
     {
       "path": "apps/extension/src/panel/Settings.tsx",
-      "blob": "4e7fb72bd5d818a48fe819f9457821b02ba2660f",
+      "blob": "f8e55d16262c6a3ccff96b082ae8e55cce42dba5",
       "history": [
+        "e5cd78548bd56dc5ba62b0b6ec13821ea747e2c2",
         "f927e2a8ed07702a60069000fcb6aefc78b05c23",
         "2bd4a947f8f93b2d1241e5ba828d0c410a3579fe",
         "2e4ab2a24eae6a79a1d0c1eb84e3dea235f79df3",
@@ -89,8 +92,9 @@
     },
     {
       "path": "apps/extension/src/panel/styles.css",
-      "blob": "069e821eaa1d3bf2fb8f1d8a6a9fffa2fc0788b6",
+      "blob": "46f44f953e097b2fb25fbad4115a557bd6ee1c6e",
       "history": [
+        "e5cd78548bd56dc5ba62b0b6ec13821ea747e2c2",
         "2bd4a947f8f93b2d1241e5ba828d0c410a3579fe",
         "c65e31eb0fe7d599bb40ee8157194c6c5fc5b6d4",
         "2e4ab2a24eae6a79a1d0c1eb84e3dea235f79df3",
@@ -99,5 +103,11 @@
         "a566fd4d3e0de05490415aadba6591331a4be340"
       ]
     }
-  ]
+  ],
+  "previousGrant": {
+    "revision": "5eda4ccb9bdc4d85de1f57d7f50be9da09b8a5e2",
+    "manifestBlob": "85566a2ebddfd69e0280a8369f0df221beff9e05",
+    "baseline": "26aa12e5a3e35baa5881f8fba9c15e1aae695685",
+    "preserved": true
+  }
 }
