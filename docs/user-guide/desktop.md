@@ -2,7 +2,7 @@
 
 ## Renaissance source builds
 
-Use **Ctrl+K** (⌘K on macOS) to search symbols and commands together. An exact symbol comes first. Its path and line disambiguate matches. Choosing a symbol moves the graph and opens its evidence. Switch to Source to check the span. Selecting a connected entity changes the active evidence.
+Use **Ctrl+K** (⌘K on macOS) to search symbols and commands together. During a scan or import, this shortcut focuses progress. Otherwise, an exact symbol comes first. Its path and line disambiguate matches. Choosing a symbol moves the graph and opens its evidence. Switch to Source to check the span. Selecting a connected entity changes the active evidence.
 
 Use **Ctrl+O** for a local folder. The command menu can revisit the last eight folders opened in this process. Folder paths stay on the native side. Reopen to refresh the external index. A JSON import remains a snapshot. Drag a vertical separator or use Left and Right while it has keyboard focus. Double-click to reset. Choose Compact layout in the command menu, **F** for focus and Escape to return. Alt+wheel changes architecture level over the graph. Open ⓘ for language, theme, opacity, version and diagnostics. Only appearance and language preferences persist across launches.
 
@@ -34,9 +34,8 @@ locations without granting arbitrary filesystem access. Learn offers questions,
 hints, answers and review. Knowledge shows original concepts, prerequisites
 and attribution; business interpretations without evidence remain uncertain.
 
-Pin or collapse each island; unpinned islands hide on pointer exit. F hides
-nonessential chrome, Esc restores it, Ctrl+K searches and Ctrl+O opens. Controls
-are keyboard accessible. Choose dark/light or opaque panels; system reduced
+Pin panels you want to keep open. Unpinned panels collapse when the pointer leaves.
+You can also reach the controls by keyboard. Choose dark/light or opaque panels; system reduced
 motion is respected. Native Mica is attempted with ordinary background fallback.
 
 The browser imports `glyphibe export` JSON; it does not scan folders. Full

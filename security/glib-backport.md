@@ -11,8 +11,8 @@ and pass `&mut p` to `g_variant_get_child`. Its public API/version are retained.
 An empty Cargo workspace isolates upstream lint/dev tooling; no other upstream
 source or dependency requirement was changed. Upstream MIT notices are retained.
 
-The lockfile points to the local path patch. `verify_glib_backport.py` verifies
-all vendored bytes. The optimized Linux regression exercises forward, reverse,
+The lockfile points to the local path patch. Run `python scripts/verify-source-backports.py`
+from the repository root to verify the vendored files and original license. The optimized Linux regression exercises forward, reverse,
 mixed and indexed string-variant iteration, including empty and Unicode values.
 CI records Linux and Windows reverse dependency trees and uses `--locked` for
 the regression harness. The installed Tauri dependency is the same patched path.

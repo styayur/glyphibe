@@ -1,7 +1,7 @@
 # Offline knowledge and progressive teaching
 
 Glyphibe's default knowledge is original bilingual text by Glyphibe contributors,
-distributed under MPL-2.0. Each of the 34 concepts records its author, license,
+distributed under MPL-2.0. Each of the [58 concepts](../../knowledge/registry.json) records its author, license,
 redistribution basis and reference-only links. Referenced websites are not copied
 or bundled. The registry works without a network, model or API key.
 
@@ -9,7 +9,8 @@ The Concept Registry covers variables, types, scope, functions, parameters,
 returns, expressions, branches, loops, objects, interfaces, inheritance, errors,
 collections, algorithms, complexity, modules, dependencies, calls, APIs, HTTP,
 databases, async work, concurrency, synchronization, recursion, tests, components,
-architecture and three design patterns. The Pattern Library associates syntax
+architecture, design patterns, data flow, ownership, borrowing and configuration
+fields. The Pattern Library associates syntax
 node kinds with teaching concepts; it does not certify that a business design
 pattern is implemented. The Learning Graph orders prerequisite concepts before
 the requested topic and rejects prerequisite cycles.
