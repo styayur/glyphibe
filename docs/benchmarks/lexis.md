@@ -2,15 +2,18 @@
 
 This comparison measures the same `glyphibe analyze ... --json` command on both
 release executables over one generated static Python corpus. Reproduce it with
-`scripts/benchmark-lexis.mjs` (30 samples, 3 warmups, interleaved order). The
-corpus is written under the platform temporary directory; set
-`GLYPHIBE_BENCH_CORPUS` to choose another location.
+`scripts/benchmark-lexis.mjs` (30 samples, 3 warmups, interleaved order). Use a fresh directory for the generated modules and a separate report for
+each run. The script writes the absolute corpus path into the report and
+prints it to the console. Check both before sharing them. The version labels
+are fixed in the script, so verify both executables first.
 
 ```sh
-node scripts/benchmark-lexis.mjs \
+work=$(mktemp -d) || exit 1
+GLYPHIBE_BENCH_CORPUS="$work/corpus" GLYPHIBE_BENCH_SAMPLES=30 \
+  node scripts/benchmark-lexis.mjs \
   path/to/v1.2.0/glyphibe.exe \
-  target/x86_64-pc-windows-gnu/release/glyphibe.exe \
-  docs/benchmarks/lexis-comparison.json
+  path/to/v1.3.0/glyphibe.exe \
+  "$work/lexis-comparison.json"
 ```
 
 Raw result: [lexis-comparison.json](lexis-comparison.json).
@@ -37,9 +40,8 @@ corpus path portable:
 This run measured candidate p50 4.4 % higher and p95 2.4 % higher than the
 baseline. An earlier 30-sample run on the same host measured candidate p50 4.9 %
 lower and p95 4.3 % lower. The two runs disagree in direction, so the evidence
-does not establish a stable speedup or regression; it shows that version
-differences are within run-to-run process and host noise for this workload.
-Report both directions rather than selecting the favourable run.
+does not establish a stable speedup or regression. The two runs do not
+isolate the contribution from host load or other sources of variation.
 
 ## Scope and limitations
 

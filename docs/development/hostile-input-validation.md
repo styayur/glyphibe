@@ -1,8 +1,8 @@
 # v1.3.1 hostile input validation
 
-Scope: prove that untrusted filenames, source text, pages, URLs and messages
-cannot execute code, inject markup, change extension behaviour or exhaust
-resources. These are defensive probes; the analysed source is never executed.
+These defensive checks cover specific filenames, source text, pages, URLs
+and messages. The tests treat source as data. Live-page stress and automated
+fuzzing were outside this exercise.
 
 Environment: Windows x64, Rust 1.98.1 (`x86_64-pc-windows-gnu`), Node 24,
 Vitest with jsdom, Playwright Chromium 159. All results below are executed
@@ -38,13 +38,14 @@ about 74 ms.
 | Hostile line numbers | Rendered rows numbered 999999 and 1000000 | Reader returns `partial` with empty text rather than renumbering |
 | Oversized selection | 30,000-character line selected end to end | Reported text capped at 20,000 characters; columns 0 and 30,000 preserved |
 | Emoji and UTF-16 | Multi-byte selection | Columns are UTF-16 code units matching Chromium selection |
+| Multi-line selection | Selection crosses source rows | Keeps both line and column pairs |
 | Outside code | Selection outside the code container | Returns `null` |
 | Partial render | Missing rows | `partial` flag retained |
 
 The content script reads rows once per selection, coalesces `selectionchange`
 reports at 120 ms, and catches detached ranges and mid-mutation snapshot
-construction, so a hostile mutation storm degrades to no report rather than an
-exception loop.
+construction, allowing the adapter to discard an invalid selection. A live
+mutation flood was not tested.
 
 ## Service worker boundaries
 

@@ -6,6 +6,10 @@ provider response is reproduced here. Every finding below names the code path
 and the regression test that now guards it. Status vocabulary follows the
 [assurance plan](assurance-plan.md).
 
+The token and storage details below apply to v1.3.1. See the
+[current security policy](../../SECURITY.md) for worker-only authorization
+and cleanup after a restart.
+
 ## Trust boundaries
 
 | Boundary | Trusted side | Untrusted side | Control |
@@ -87,11 +91,10 @@ Additional controls:
 
 ## Private repository matrix
 
-No authorized private repository and no temporary fine-grained PAT were
-supplied, so the real-credential matrix is `BLOCKED`, not passed. Mocked and
-code-reviewed behaviour is in
-[private-repository-validation.md](private-repository-validation.md). No
-existing token was revoked and no credential was requested in the conversation.
+The live matrix remained `BLOCKED` because the test lacked an authorized
+private repository and a temporary fine-grained token. No existing token
+was revoked. See the [v1.3.1 matrix](private-repository-validation.md#historical-v131-matrix)
+for simulated and code-reviewed results.
 
 ## Status
 

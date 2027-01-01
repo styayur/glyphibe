@@ -20,7 +20,8 @@ stable live GitHub page; CI runs the functional E2E suite instead.
   enrich, explain mapping and indexing) to the ready state.
 - `structure_to_explanation_ms`: wall time for tab click, search fill, row click,
   Explain click and the factorial heading.
-- Five samples are too few for a defensible p95; the maximum is also shown.
+- With five samples the nearest-rank p95 equals the maximum. More samples
+  would be needed to estimate tail latency reliably.
 
 ## Results
 
@@ -41,16 +42,21 @@ range-selection fix, five fresh samples:
 | File analysis ready (cold worker each run) | 73 ms | 90 ms | 90, 68, 73, 87, 69 |
 | Structure → explanation retarget | 117 ms | 149 ms | 149, 134, 103, 95, 117 |
 
-For this 36-line fixture the warm analysis target (<300 ms) and cold UI target
-(<1 s) are met with large margin, and the explanation target (<500 ms) is met for
-all ten samples. These numbers do not generalize to large repositories. A
+The [v1.2.0 fixture](https://github.com/styayur/glyphibe/blob/v1.2.0/tests/fixtures/python/main.py)
+has 35 source lines and a final newline. Across all ten observations the
+shell opened in at most 177 ms (target <1 s), file analysis with a fresh
+worker took at most 120 ms and retargeting took at most 389 ms (target
+<500 ms). The analysis times are below 300 ms, but the test did not
+measure reuse of a warm worker.
+
+These numbers do not generalize to large repositories. A
 repository-wide run fetches over the network and parses up to 2,000 files; its
 duration depends on GitHub, file count and machine load.
 
 ## Not measured
 
 - Idle CPU and memory after the panel settles.
-- Native Chrome side-panel chrome (automation uses the panel document as a tab).
+- Opening the native Chrome side panel (automation uses the panel document as a tab).
 - Large private repositories and rate-limited repository runs.
 - Firefox, Edge or Safari.
 - Sustained interaction frame rate for the Sigma views.

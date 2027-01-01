@@ -26,7 +26,9 @@ optional dependencies. No package/advisory-specific exclusion is present.
 All target audits still invoke `cargo audit --deny warnings`. The complete raw
 lockfile ledger retains inactive optional chrono and unsupported-platform
 proc-macro-error maintenance warnings. Neither warning is ignored or presented
-as an upstream fix. Current results and bindings are in `audits/audit-refresh.json`.
+as an upstream fix. The [audit index](audits/audit-refresh.json) records each result and the inputs
+at collection time. Compare those hashes with the source under review. Follow
+the [refresh procedure](dependency-refresh.md) when the inputs differ.
 Hosted product/native/schema/compatibility/GLib checks must pass on the final
 source before merge. Local test success alone is not release acceptance.
 

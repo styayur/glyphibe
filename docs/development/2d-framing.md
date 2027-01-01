@@ -1,5 +1,8 @@
 # Two-dimensional camera framing
 
+This record covers the October 2026 candidates. See the [Lucidity desktop
+checks](lucidity-desktop.md) for the later Frontier regression and its repair.
+
 The installed candidate revealed a usability defect with a real two-function
 Frontier: Sigma's whole-window fit put both functions behind the floating
 tool islands. Correct node counts did not establish that the view was usable.

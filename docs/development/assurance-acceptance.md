@@ -60,8 +60,9 @@ See the table above and [security-assessment.md](security-assessment.md).
 
 `BLOCKED`. No authorized private repository or temporary fine-grained PAT was
 supplied. Mocked classification, cache-key and purge behaviour are
-`VERIFIED_LOCALLY`; the real matrix is not. Recovery path:
-[private-repository-validation.md](private-repository-validation.md).
+`VERIFIED_LOCALLY`; the real matrix is not. See the
+[historical access matrix](private-repository-validation.md#historical-v131-matrix)
+and the [current security policy](../../SECURITY.md).
 
 ## 5. Token lifecycle
 
@@ -172,9 +173,8 @@ and the installer.
 ## 17. Final `main` SHA
 
 The assurance and release source commit is
-`1aead6eeb1935905b677132362397f66d436fe53` (squash of PR #49). This evidence
-update is a documentation-only follow-up pull request; the released binaries and
-the tag remain bound to `1aead6ee`.
+`1aead6eeb1935905b677132362397f66d436fe53` (squash of PR #49). The documentation
+follow-up did not change the released binaries or the tag.
 
 ## 18. Is v1.3.1 required?
 
@@ -208,12 +208,12 @@ All ten assets were re-downloaded into an empty directory; the re-downloaded
 `SHA256SUMS` matched the trusted local packaging anchor `7a83b08b…ff4c4cfeeff`
 and the CLI executable matched `796f9f11…69406ee9605`.
 `verify_release_assets.py --run-cli` passed against the downloaded set in
-external report `D:/release/glyphibe-1.3.1/verify/release-download.json`
+the external report `release-download.json`
 (9 checksum records, inventory and source identity, ZIP payload/legal files,
 hash-pinned CLI version/help/doctor and offline fixture analysis). The v1.3.0
 tag and release were not modified.
 
-## 20. Remaining work
+## 20. Outstanding checks at the v1.3.1 release
 
 1. Branded Chrome manual install and native side panel (checklist above).
 2. Private-repository matrix with a temporary fine-grained PAT and explicit

@@ -32,7 +32,7 @@
 
 ## rc.1 历史基线
 
-当时的源码标识为 `2026.12.0-rc.1`。正式下载仍为 [v1.4.1 Assurance II](https://github.com/styayur/glyphibe/releases/tag/v1.4.1)。[PR 81](https://github.com/styayur/glyphibe/pull/81) 基于 [main 5eda4cc](https://github.com/styayur/glyphibe/commit/5eda4ccb9bdc4d85de1f57d7f50be9da09b8a5e2)，包含 [PR 80](https://github.com/styayur/glyphibe/pull/80) 的原始提交。阅读[升级和回滚指南](calver.md)及[发行门禁](release-gates.md)。
+源码标识为 `2026.12.0-rc.1` 时，正式下载仍为 [v1.4.1 Assurance II](https://github.com/styayur/glyphibe/releases/tag/v1.4.1)。[PR 81](https://github.com/styayur/glyphibe/pull/81) 基于 [main 5eda4cc](https://github.com/styayur/glyphibe/commit/5eda4ccb9bdc4d85de1f57d7f50be9da09b8a5e2)，包含 [PR 80](https://github.com/styayur/glyphibe/pull/80) 的原始提交。阅读[升级和回滚指南](calver.md)及[发行门禁](release-gates.md)。
 
 ## rc.1 历史复核矩阵
 
@@ -50,7 +50,7 @@
 
 ## 原生界面
 
-下图均为真实进程截图，使用公开 Python 夹具。左列是已发布版本，右列是 Windows 本地构建。侧栏从原生 SIDE_PANEL 上下文获取，桌面通过 WebView2 打开目录，选中同一个 floor 函数。截图来自开发验证，不充当最终分发包证据。
+下图均为真实进程截图，使用公开 Python 夹具。左列是当时的正式版 v1.4.1，右列是 Renaissance 的 Windows 本地构建。侧栏从原生 SIDE_PANEL 上下文获取，桌面通过 WebView2 打开目录，选中同一个 floor 函数。截图来自开发验证，不充当最终分发包证据。
 
 | v1.4.1 | Renaissance |
 | --- | --- |
@@ -81,4 +81,4 @@ Windows x64 上使用最近秩百分位。每格按 p50 / p95 / 最大值排列�
 
 [首轮 CI](https://github.com/styayur/glyphibe/actions/runs/52444124350) 暴露类型和旧选择器问题。[第二轮](https://github.com/styayur/glyphibe/actions/runs/52444661704) 仍将旧版本号写死在测试中。[第三轮](https://github.com/styayur/glyphibe/actions/runs/52445432944) 生成中间候选并通过 Windows 作业。中间构建的 14 项扩展不能替代新 16 项构建。[后续 macOS 检查](https://github.com/styayur/glyphibe/actions/runs/52448275706) 在系统临时目录的符号链接处失败。只解析测试夹具的临时根目录后，[macOS 作业](https://github.com/styayur/glyphibe/actions/runs/52449325389) 通过两种 MCP 模式。产品路径拒绝规则保持不变。旧失败、授权不足和未完成的审查不得用后续单项成功覆盖。
 
-Windows x64 当前目标为 NSIS、便携版、CLI。Linux 和 macOS 仅有无界面验证路径，桌面需单独处理系统库、签名、公证和真实设备。ARM64 还需目标依赖、原生工具链、运行时与升级测试。Chrome Web Store 和 Edge Add-ons 需要各自的开发者身份、权限披露、隐私说明和审核。[中英文站点模板](../../website/index.html)保留前版链接。发布时用已核验的正式资产生成站点。
+该阶段的 Windows x64 目标为 NSIS、便携版和 CLI。Linux 和 macOS 仅有无界面验证路径，桌面需单独处理系统库、签名、公证和真实设备。ARM64 还需目标依赖、原生工具链、运行时与升级测试。Chrome Web Store 和 Edge Add-ons 需要各自的开发者身份、权限披露、隐私说明和审核。[中英文站点模板](../../website/index.html)保留前版链接。发布时用已核验的正式资产生成站点。

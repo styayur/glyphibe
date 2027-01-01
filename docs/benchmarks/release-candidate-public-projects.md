@@ -62,6 +62,11 @@ at the exact revisions linked above, then run against the hash-checked candidate
 python scripts/validate-public-projects.py --binary CANDIDATE_CLI --checkout-root CHECKOUTS --work-dir NEW_EXTERNAL_CACHE --output NEW_REPORT.json
 ```
 
+Check the report’s `conditions` field before sharing it. The
+[harness](../../scripts/validate-public-projects.py) writes a fixed note
+about concurrent compilation and the filesystem cache. Record the actual
+conditions of the new run separately.
+
 Do not reuse an existing index when reproducing a cold scan. Original project
 licenses are linked and hashed for traceability; this validation does not grant
 additional redistribution rights or add their contents to the default knowledge

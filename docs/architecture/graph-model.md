@@ -22,8 +22,9 @@ component can be reached directly from the repository scope without requiring an
 invented intervening cluster. The current L1 repository entry deliberately marks
 its business domain as unverified.
 
-Each current architecture node has a canonical explanation node at the same
-level. Additional `maps_to` edges connect members to the explanations of their
+In a fully enriched graph, each current architecture node has a canonical
+explanation node at the same level. A [bounded browser index](bounded-graph.md)
+can omit the explanation layer and report the gap in coverage. Additional `maps_to` edges connect members to the explanations of their
 direct containing scopes. Thus one architecture member can map to several
 explanations, and one aggregate explanation can cover several members. Mapping
 queries follow edges in either direction; hierarchy queries are graph traversals.

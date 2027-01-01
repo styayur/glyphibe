@@ -1,6 +1,10 @@
 # Release gates
 
-## Renaissance
+Each section records the decision or outstanding checks for that version.
+Use the [release procedure](releasing.md) for a new build. A waiver applies
+only to the version named in its decision.
+
+## Renaissance (2026.12.0)
 
 On 29 December 2026 UTC the repository owner authorized option B for
 [PR 81](https://github.com/styayur/glyphibe/pull/81) and this release only.
@@ -116,7 +120,7 @@ in the [v1.3.0 acceptance matrix](v1.3.0-acceptance.md).
 | Unique static symbol resolution, no same-name guessing | Verified locally | Shared `SymbolResolver`; parser 28/28 tests; declaration/reference semantic checks |
 | Bilingual D1–D4 explanations and disclosed limits | Verified locally | `crates/glyphibe-learning/src/explain.rs`; learning tests and block/line/token eval checks |
 | Chrome selection uses UTF-16 columns and physical line numbers | Verified locally and on live GitHub in Playwright Chromium | `apps/extension/tests/content-selection.test.ts`, 4/4 checks including emoji, multiline and partial renders; packaged extension selected `calculate` on line 4 of the live fixture with the exact token heading and source highlight |
-| Turbo navigation and panel rerender | Verified on live GitHub in Playwright Chromium | `tracks client-side navigation without a reload` passed in 7.9 s: tree → blob without a document reload |
+| Turbo navigation and panel rerender | Verified on live GitHub in Playwright Chromium | `tracks client-side navigation without a reload` passed. This ledger recorded 7.9 s. The [extension record](extension-acceptance.md#v130-lexis) lists 3.7 s for navigation and 7.9 s for token learning. The two records disagree on navigation time. |
 | Extension unit tests, typecheck, lint, build and local E2E | Verified locally and in hosted CI | Vitest 8/8; `tsc --noEmit`; ESLint; esbuild side panel 705.5 kB with 6,467,012-byte WASM after the serde security update; Playwright 4 passed, 6 gated tests skipped, 0 failed in 20.5 s. Hosted run 48716469818 passed the browser-extension job on `1d245c2`; [acceptance record](extension-acceptance.md#v130-lexis) |
 | WASM kernel behind the shared ABI, including learning methods | Verified locally | `cargo build --release --target wasm32-unknown-unknown`; `scripts/wasm-smoke.mjs` passes 24 checks covering graph and learning calls, including token resolution, D3 explanation, block anchor, bounded projection and observed-only evidence |
 | CLI `learn` on a repository position | Verified locally | `cargo run -p glyphibe-cli -- --repo tests/fixtures/python learn main.py --line 4 --column 4 --scale token --depth 2` returns a snapshot-bound token anchor with source span, scope note, candidates and bilingual explanation |
@@ -175,8 +179,8 @@ Completed per-asset acceptance and transport verification are recorded in
 [GitHub Release notes](https://github.com/styayur/glyphibe/releases).
 A package version or a green CI run alone never approves Stable publication.
 
-Each gate requires an evidence file, command/log or CI job. Empty cells mean
-unverified, never passed. This ledger will be updated as implementation lands.
+Each gate requires an evidence file, command log or CI job. An empty cell
+means the result was unverified at this checkpoint.
 
 | Gate | Status | Evidence |
 | --- | --- | --- |
@@ -200,7 +204,7 @@ unverified, never passed. This ledger will be updated as implementation lands.
 | English/Chinese documentation and genuine screenshots | Present and genuinely captured | Both READMEs, installation/user guides and actual installed [source](../images/native-source.png), [Galaxy selection](../images/native-galaxy.png) and corrected [Frontier](../images/native-frontier.png), showing only the original public fixture |
 | Release asset re-download and checksum verification | Post-build acceptance required | [Release procedure](releasing.md), `scripts/verify_release_assets.py`; exact final source, asset hashes and fresh download execution results must be recorded in the Release notes before Stable publication |
 
-## Environment observations
+### Original v1.0.0 build environment
 
 Final distribution candidates must come from the recorded hosted Windows build.
 Earlier local optimized executables contained private user-directory diagnostics
@@ -211,7 +215,5 @@ sanitized build provenance. None of these checks replaces actual installation.
 
 - Windows local-first workspace. Rust stable MSVC 1.98.1, Node.js 26.7.0,
   npm 11.19.0, Git 2.55.0.windows.3 were observed.
-- Target directory and remote repository did not exist before this task.
-- D: had approximately 1.4 GB free at initial inspection. C: had approximately
-  35 GB free. Build/cache output must use a task-specific C: directory.
-- GitHub CLI authenticated as the requested owner. No credentials are recorded.
+- The local machine had limited disk space. The release build used the hosted
+  path described in the [packaging decision](../adr/0003-native-packaging.md).

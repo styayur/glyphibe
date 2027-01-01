@@ -24,7 +24,7 @@ ground-truth benchmark, and neither is presented as one.
 | Engine errors | 0 |
 | Unknown anchors | 0 |
 | Partial anchors | 0 |
-| Check pass rate (precision proxy) | 100% |
+| Check pass rate | 100% |
 
 Observed summary:
 
@@ -60,8 +60,7 @@ templates, not evidence that the languages behave equally on arbitrary code.
 Observed summary: `authored semantic eval: 50 fixtures, 450 checks`.
 
 The authored fixtures were written by hand for v1.3.0 and re-run unchanged here.
-They are the regression base; the brief correctly notes they are not 450
-independent semantic cases.
+The 450 regression checks cover 50 distinct examples.
 
 ## Coverage and gaps
 

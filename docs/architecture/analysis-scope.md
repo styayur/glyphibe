@@ -5,8 +5,8 @@ not a cache level.
 
 | Scope | Request needs | Effective context | Profile |
 |---|---|---|---|
-| `selection` | start/end line and columns (or live selection) | requested bytes, enclosing block, module imports, referenced definition | focused |
-| `line_range` | start/end line | requested whole lines, enclosing blocks at both ends, imports | focused |
+| `selection` | start line and optional columns/end line | requested bytes, block header, import context and referenced definition when available | focused |
+| `line_range` | start line and optional end line | through the end of the final line, block headers at both ends and import context | focused |
 | `enclosing_block` | at least a start line | requested line or the smallest proven block; fallback note when none | focused |
 | `file` | path | whole source | full_file |
 | `repository` | path (one file projected) | whole source plus repository projection note | repository_projection |
@@ -18,8 +18,12 @@ enclosing_block, declaration_context, import_context, referenced_symbol,
 control_flow_context, configuration_table, other_explicit_reason
 ```
 
-`declaration_context` and `control_flow_context` are reserved for extensions of
-the context policy; v1.3.2 emits the other five. Adding a reason is an additive
+In v1.3.2, `declaration_context` and `control_flow_context` were reserved.
+The [current extractor](../../crates/glyphibe-learning/src/scope.rs) uses
+`declaration_context` when a statement or token overlaps the selection and
+extends beyond it. It still reserves `control_flow_context`.
+
+Adding a reason is an additive
 wire change; replacing or relabelling one is a schema change.
 
 ## Requested vs effective vs coverage
@@ -31,6 +35,8 @@ wire change; replacing or relabelling one is a schema change.
   contributing context.
 - **Coverage** counts lines and objects, and `complete` is true only when the
   snapshot is complete and an effective range fully contains the request.
+  Syntax errors and early stops at an extraction budget also prevent a complete
+  result.
 
 A response never claims that context is the selection, never reports an
 unobserved line, and never reports partial coverage as complete.

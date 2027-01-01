@@ -32,22 +32,23 @@ fetched:
 
 Statements carry the limitation "values are shown as written and are never
 executed"; file limitations repeat that TOML is a configuration document.
-Escape hatch capabilities for TOML: token/line/block true, symbols, control flow
+TOML capabilities: token/line/block true, symbols, control flow
 and data flow false.
 
 ## Range attribution
 
-A selection or line range inside a table expands to `configuration_table` for
-that table only; it never turns into a command run or a whole-repository
-analysis. Cross-table line ranges report each contributing table. Partial
+For a selection or line range, the extractor checks which tables contain
+the two endpoints. Each distinct table it finds adds a `configuration_table`
+range. A request that crosses several tables still includes the selected
+bytes between those endpoints. Partial
 snapshots keep `complete: false` and disclose that only part of the file was
 observed.
 
-## Reserved interfaces
+## Other formats
 
-JSON and YAML are reserved parser backends (`ParserBackend`/`DocumentKind`).
-v1.3.2 does not claim support for them and does not ship extraction or
-execution semantics for those formats.
+The [scope schema](../../crates/glyphibe-core/src/scope.rs) distinguishes
+source code from configuration documents. The configuration extractor
+supports TOML. JSON and YAML remain outside its scope.
 
 ## Limits
 

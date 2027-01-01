@@ -1,6 +1,9 @@
 # Semantica delivery ledger
 
-See the [sequence](semantica-roadmap.md). An implementation branch is a candidate. All distribution and learning claims require separate verification.
+This record covers the December 2026 baseline and the Assurance II candidate.
+The table preserves the holds and retries recorded during review. See the
+[Assurance II acceptance record](v1.4.1-acceptance.md) for the subsequent
+distribution decision and the [roadmap](semantica-roadmap.md) for later work.
 
 ## 2026-12-17 baseline
 
@@ -35,4 +38,4 @@ Local checks used Windows x64, GNU Rust 1.100.1, Node 24.24.0 and Chromium 159.0
 
 ## Subsequent stages
 
-Intuition and Semantica releases are BLOCKED on their predecessors. Retain the five reading scales and compatibility gates in the roadmap.
+At this checkpoint, Intuition and Semantica were BLOCKED on their predecessors. Retain the five reading scales and compatibility gates in the roadmap.

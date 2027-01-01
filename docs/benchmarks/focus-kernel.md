@@ -17,7 +17,7 @@ The 50 / 100 / 200 ms cold-first-query targets at 1,000 / 5,000 / 20,000 lines w
 
 ## Reproduction
 
-Use the source at v1.3.2 (`a1b29906eb982469aece24e00ffbfce087b1758b`) and this Focus revision. Copy `crates/glyphibe-learning/tests/focus_comparison.rs` unchanged into the v1.3.2 test directory. Build the same test against both crates.
+Use the source at v1.3.2 (`a1b29906eb982469aece24e00ffbfce087b1758b`) and [v1.3.3](https://github.com/styayur/glyphibe/tree/1ddbf69e2f73876f7ef725ca269ffca5b43b0025). Copy `crates/glyphibe-learning/tests/focus_comparison.rs` unchanged into the v1.3.2 test directory. Build the same test against both crates. Check the test source against `harness_sha256` in the [samples](focus-kernel-samples.json) before comparing runs.
 
 ```sh
 cargo test --locked --release -p glyphibe-learning --test focus_comparison --no-run

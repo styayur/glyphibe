@@ -34,10 +34,12 @@ failure after clearing metadata. Both stores must roll back together.
 
 ## Historical v1.3.1 matrix
 
-The following historical outcomes retain their original meaning. The live
-credential procedure from that version is retired for this release.
+The following tables describe v1.3.1, including its use of
+`chrome.storage.session`. The [current policy](../../SECURITY.md) keeps
+authorization in worker memory only. The live credential procedure below
+has been retired.
 
-## Access matrix
+### Access matrix
 
 | Scenario | Expected | Status | Evidence |
 | --- | --- | --- | --- |
@@ -63,7 +65,7 @@ HTTP status handling distinguishes:
 `apps/extension/tests/security.test.ts` covers the classification helper;
 the status-to-error mapping itself is `CODE_REVIEWED`.
 
-## Token lifecycle
+### Token lifecycle
 
 | Stage | Behaviour | Status |
 | --- | --- | --- |
@@ -81,7 +83,7 @@ the status-to-error mapping itself is `CODE_REVIEWED`.
 applied at startup. The content script never receives the token; the panel shows
 only a truncated fingerprint. The Settings input is cleared after submit.
 
-## Cache isolation
+### Cache isolation
 
 The cache key includes owner, repository, revision, scope, path, content hash
 and account fingerprint. Private entries additionally require the live

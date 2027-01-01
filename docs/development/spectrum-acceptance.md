@@ -48,7 +48,8 @@ no repository-wide precision or recall estimate.
 ### Does the answer survive more context?
 
 The [wider-directory probe](../benchmarks/spectrum-selected.json) independently
-repeated the three target queries with 5, 47 and 180 code files respectively.
+repeated the target queries with five CodeForge engine files, 47 Calligra
+files and 180 Skimmer files.
 The expected caller sites remained visible. The CodeForge example still
 points to parse. With more imports available, Calligra's file-level
 example becomes create_schema calling migrate. Selecting L59 recovers

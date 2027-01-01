@@ -106,8 +106,13 @@ the file-count limit without approaching the byte or graph limits.
 
 ## Wider public source directories
 
-`node scripts/spectrum-roots.mjs` reads regular supported code blobs from
-the same public pins. Each directory gets a fresh release WASM instance
+[`node scripts/spectrum-roots.mjs`](../../scripts/spectrum-roots.mjs) reads
+regular code blobs at the script’s pinned revisions. It expects local Git
+directories named `codeforge-engine`, `calligra` and `Skimmer-Scraper`
+under the parent of the working directory. From the Glyphibe repository
+root, pass a different parent as the first argument if needed. Set
+`GLYPHIBE_WASM` to the release kernel path if it differs from
+`target/wasm32-unknown-unknown/release/glyphibe_browser.wasm`. Each directory gets a fresh release WASM instance
 in Node, with 32-file batches, one finish and 30 identical line queries.
 Timings exclude Git reads, module instantiation, network, incremental
 checkpoints and UI. The [first run](spectrum-roots.json) and [repeat with
@@ -127,8 +132,10 @@ does not imply completeness of relations. These timings reinforce keeping
 repository expansion explicit. They cannot predict an end-to-end network
 deadline.
 
-To repeat, set GLYPHIBE_LUCIDITY and GLYPHIBE_SPECTRUM to the two unpacked
-directories and GLYPHIBE_CALLIGRA to the pinned .codeforge.toml. Run
+## Repeat the browser comparison
+
+Set GLYPHIBE_LUCIDITY and GLYPHIBE_SPECTRUM to the two unpacked
+directories and GLYPHIBE_CALLIGRA to a local copy of the [pinned TOML file](https://github.com/styayur/calligra/blob/583590dd6e3c2ca010de9d54a616dae46b917a55/.codeforge.toml). Run
 `npm run test:e2e --prefix apps/extension -- paired.spec.ts`. The separate
 heap probe takes the same two directories as positional arguments, Lucidity
 first. GLYPHIBE_MEMORY_E2E and GLYPHIBE_PERF_E2E enable the other measurements

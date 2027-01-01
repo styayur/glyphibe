@@ -6,6 +6,11 @@ Apache-2.0 archive, original license, commit and every source byte are identifie
 in `rmcp-upstream-inventory.json`; modified payloads are separately bound in
 `rmcp-provenance.json`, with a reviewable `rmcp-backport.patch`.
 
+The [vendored README](../vendor/rmcp/README.md) keeps its original relative
+links. They refer to the [upstream SDK checkout](https://github.com/modelcontextprotocol/rust-sdk/tree/5596a8a0bba2a1ec5519cc855cdadf23e4dcecdc),
+including the macros crate and the OAuth guide. For the SDK license in this
+checkout, see [vendor/rmcp/LICENSE](../vendor/rmcp/LICENSE) (Apache-2.0).
+
 ## Scope and compatibility
 
 The only chrono-typed public APIs are `Annotations::for_resource` and

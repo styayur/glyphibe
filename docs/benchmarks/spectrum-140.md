@@ -90,4 +90,6 @@ The nine processes together grew from 801,644,544 to 919,699,456 sampled
 working-set bytes. This includes browser allocations. A bounded cache
 does not establish a flat process working set or rule out a leak.
 The local suite completed 24 cases and skipped seven conditional cases.
-The separate hosted network run is recorded above.
+The [hosted network sample](spectrum-140-network.json) covers a fresh
+50,660-byte download. The [acceptance record](../development/v1.4.0-acceptance.md)
+distinguishes that result from the local API quota failures.

@@ -1,6 +1,8 @@
 # Program comprehension milestones
 
-The [roadmap](../../ROADMAP.md) names product goals. CalVer follows the actual publication date. The previous baseline is [Assurance II](v1.4.1-acceptance.md). Keep [historical progress](semantica-progress.md) and the [release procedure](releasing.md) with their original evidence.
+The [roadmap](../../ROADMAP.md) names product goals. CalVer follows the actual publication date. [Renaissance](renaissance.md) followed [Assurance II](v1.4.1-acceptance.md).
+The [delivery ledger](semantica-progress.md) preserves the earlier candidate
+results. Use the [release procedure](releasing.md) to verify each new build.
 
 | Milestone | Question | Evidence required |
 | --- | --- | --- |

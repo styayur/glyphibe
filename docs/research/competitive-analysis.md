@@ -1,8 +1,8 @@
 # Competitive analysis and source audit
 
-Research date: **2026-10-27, Asia/Singapore**. Scope: current public source,
-documentation, manifests and per-project licenses of all twelve requested
-references. The linked reports record exact commits and source permalinks.
+Research date: **2026-10-27, Asia/Singapore**. The reports below cover public source,
+documentation, manifests and licenses for twelve projects. Each report
+lists the revisions inspected and links to the source.
 This audit did not execute the reference products or benchmark them.
 
 | Area | Inspected projects | Source report |

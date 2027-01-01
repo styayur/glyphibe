@@ -27,8 +27,11 @@ script.
 - `effective` — byte and line ranges actually materialized, each with
   `reasons` from the fixed wire set: `enclosing_block`, `declaration_context`,
   `import_context`, `referenced_symbol`, `control_flow_context`,
-  `configuration_table`, `other_explicit_reason`. The requested range itself is
-  always `other_explicit_reason`; context is never labelled as the request.
+  `configuration_table`, `other_explicit_reason`. A selection, line range or repository
+  projection starts with `other_explicit_reason`. An explicit block request
+  uses `enclosing_block` or `configuration_table` when the block is known.
+  A whole-file request has an empty reason list. Overlapping ranges combine
+  their reasons. Read `requested` for the original coordinates.
 - `coverage` — requested/effective/parsed line counts, analyzed object counts,
   `complete` (only when the snapshot is complete and the request is fully
   covered) and notes. A partial GitHub render stays `complete: false`.
@@ -39,11 +42,15 @@ script.
 
 ## Enclosing block
 
-A focused scope adds the smallest enclosing block for each requested boundary.
-Module/root blocks and empty-name TOML roots are excluded: on a blank line the
-result is the requested range plus a note that no enclosing block was proven,
-not a silent promotion to whole-file analysis. This also keeps hot range cost
-independent of file size.
+For source code, a selection or line range adds the header of the smallest
+proven block at each boundary. Request `enclosing_block` to include the body.
+A token or statement that extends beyond the selection can contribute
+`declaration_context`. The [range extractor](range-extractor.md) uses the
+whole syntax tree to find these boundaries.
+
+If an explicit block request finds no enclosing block, the response records
+the fallback to the requested range. A module root or unnamed TOML root
+alone does not justify expanding the request to the whole file.
 
 ## Configuration documents
 

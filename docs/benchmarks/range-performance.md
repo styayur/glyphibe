@@ -10,14 +10,19 @@ Harness:
 cargo test -p glyphibe-learning --release --test performance -- --ignored --nocapture
 ```
 
-The harness generates a uniform Python corpus of 100 / 1,000 / 5,000 / 20,000
-lines. It records the first range analysis after engine construction (cold range
-parse + extraction), then 50 timed samples per metric after five warm-up calls.
-The tree of the single benchmark file stays cached; each timed sample requests a
-distinct start line so the range cache cannot satisfy it. `full_file_hot` repeats
-an explicit full-file request 50 times. `scale_switch` measures an enclosing-block
-analysis issued immediately after line-range work. TOML timings use the 17-line
-Calligra shape (three command tables) and 30 samples.
+The [v1.3.2 harness](https://github.com/styayur/glyphibe/blob/v1.3.2/crates/glyphibe-learning/tests/performance.rs)
+generates 100, 1,000, 5,000 and 20,000 lines of Python. For each size it
+takes 30 anchor samples per scale. A separate range test starts after
+building a graph and a new engine. The first range may reuse a syntax
+tree from the same thread. See the [later comparison with empty caches](focus-kernel.md#cold-first-result-paired-by-version).
+
+After five range warm-ups, the test measures 50 requests per metric.
+For the three larger files the 50 starting lines are distinct, though
+the first coincides with a warm-up. For the 100-line file every request
+starts at line 2, so the longer range stops at line 100 and covers 99 lines.
+These timings can include range cache hits. `full_file_hot` repeats a
+full-file request 50 times. `scale_switch` measures an enclosing-block
+request immediately after line-range work.
 
 Timing scope: in-process Rust learning kernel only. Worker startup, WASM serialization,
 network retrieval, Chromium rendering and the desktop UI are **not** included.
@@ -35,7 +40,7 @@ extension tests and E2E run; they are not folded into these numbers.
 
 Targets: token/line p95 ≤ 5 ms; block p95 ≤ 10 ms. **Met** at every size.
 
-## Range-first analysis (hot, distinct ranges)
+## Range-first analysis after warm-up
 
 | Lines | 20-line p50 / p95 / max | 100-line p50 / p95 / max | Scale switch p95 | Full file hot p95 |
 |---|---|---|---|---|
@@ -50,33 +55,32 @@ range edge on a blank line selected the whole-file module block; that inflated
 p95 to 155 ms at 20,000 lines. The focused scopes now ignore module/root blocks,
 so an unproven enclosing block falls back to the requested range with a note.
 
-## Cold full-file analysis
+## First observations for each file size
 
-| Lines | Graph analysis | Learning cold (tree parse + extraction) | First 20-line range |
+| Lines | Graph analysis and engine setup | First token inspection | First 20-line range |
 |---|---|---|---|
 | 100 | 3.13 ms | 1.95 ms | 2.04 ms |
 | 1,000 | 23.82 ms | 17.45 ms | 17.79 ms |
 | 5,000 | 152.26 ms | 102.02 ms | 100.83 ms |
 | 20,000 | 612.01 ms | **626.46 ms** | **686.31 ms** |
 
-Target: 20,000-line full cold ≤ 500 ms. **Not met on this machine**: learning
-cold is 626.46 ms and graph analysis 612.01 ms. Tree-sitter parsing and full
-extraction are unchanged in v1.3.2; the elimination of duplicate parsing applies
-once the shared tree cache is warm within the process (cold graph + learning no
-longer parse twice across requests, but the first request still pays one parse
-plus extraction). This is disclosed as a known performance defect, not reported
-as a pass. It does not change range correctness, and all hot range targets are
-met.
+The 20,000-line run missed the 500 ms target. Graph analysis and engine
+setup took 612.01 ms. The first token inspection took 626.46 ms. Its timer
+stopped before the explanation. The first 20-line range came from the
+separate range test. These are single observations with different starting
+states. Do not add them together or treat them as percentiles.
 
 ## Configuration documents (TOML)
 
 | Metric | Value |
 |---|---|
-| Cold range analysis (17 lines) | 0.53 ms |
+| First selection on line 5 of 17 | 0.53 ms |
 | First explanation | 0.55 ms |
 | Hot range p50 / p95 / max | 0.04 / 0.06 / 0.07 ms |
 
-Targets: 17-line structure p95 ≤ 50 ms and first explanation ≤ 100 ms. **Met**.
+The first explanation took less than the 100 ms target. The 30 hot
+samples cycle through individual lines. The harness timed only one first
+selection, so it cannot establish the 50 ms p95 target for initial structure.
 
 ## Reproduction notes
 
