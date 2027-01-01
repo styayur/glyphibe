@@ -28,12 +28,13 @@ Install on Chrome 116 or newer. At `chrome://extensions`, enable Developer mode 
 
 ## Desktop, CLI and MCP
 
-The same kernel drives the native products:
+The desktop app, command-line interface (CLI) and Model Context Protocol (MCP) server share the same Rust engine.
 
 - **Desktop** – Tauri app with Frontier, Dense, Cluster and 3D Galaxy views,
   six architecture levels, explanation plane, knowledge and teaching.
-- **CLI** – `glyphibe analyze|graph|search|trace|explain|impact|learn|kb|export|doctor`,
-  bounded scanning and external SQLite caches.
+- **CLI** – run `glyphibe --help` for the full command list. Use `analyze` to index
+  a folder, `search` to find names and `spectrum` to inspect dependencies. The
+  scanner limits its work and keeps the SQLite index outside the source folder.
 - **MCP** – standard stdio server exposing named read tools scoped to one chosen
   repository; proposal writes only with an explicit flag.
 
@@ -67,7 +68,7 @@ cargo install --locked --path crates/glyphibe-cli
 glyphibe analyze tests/fixtures/python
 ```
 
-[Extension build](docs/user-guide/browser-extension.md) · [Architecture](docs/architecture/browser-extension.md) · [Contributing](CONTRIBUTING.md)
+[Extension build](docs/user-guide/browser-extension.md#build-from-source) · [Architecture](docs/architecture/browser-extension.md) · [Contributing](CONTRIBUTING.md)
 
 ## First use
 
@@ -75,9 +76,12 @@ glyphibe analyze tests/fixtures/python
 2. Read the first sentence, switch scale or depth and inspect evidence or a related term.
 3. Use **Explore further** for symbol search, dependencies, possible impact and repository indexing. Manage a read-only token under **Information and settings**. In Renaissance, the worker keeps the credential only in memory. After a worker restart, verify again and opt in again for private caching. If cleanup fails, retry it and revoke unwanted tokens at GitHub. [Authorization and limits](SECURITY.md#browser-extension).
 
-Desktop: choose **Open folder**; ordinary directories without Git work too.
-Ctrl+K search, Ctrl+O open, F focus, Esc restore. The browser imports
-`glyphibe export` JSON; full source teaching runs in the desktop Rust host.
+On desktop, choose **Open folder**. A Git repository is optional. The default
+index lives in the user cache.
+Ctrl+K opens commands and symbol search, or focuses progress during a scan.
+Ctrl+O opens a folder, F toggles focus mode and Esc restores the controls.
+The browser build of the desktop UI imports `glyphibe export` JSON. Full
+source teaching runs in the desktop Rust host.
 
 See the [desktop guide](docs/user-guide/desktop.md),
 [CLI/MCP guide](docs/user-guide/cli-and-mcp.md) and
@@ -93,11 +97,12 @@ custom Rust source layouts have limitations. LSP enrichment is not implemented.
 Lessons explain recorded syntax and concepts, not runtime values or proven
 business intent. Source stays local during core analysis.
 
-The browser extension parses Python, Rust, JavaScript and TypeScript/TSX and TOML from
+The extension parses Python, Rust, JavaScript, TypeScript/TSX and TOML from
 GitHub-rendered code or REST/raw fetches. It skips LFS pointers, binaries,
 symlinks, submodules and unsupported files, and discloses truncated trees and
-budgets. Anonymous GitHub API access is limited to 60 requests per hour per IP;
-file-scope analysis uses the page source and needs no API call. See the
+budgets. Anonymous GitHub API access is limited to 60 requests per hour per IP.
+A supported file already visible on the page can be analyzed locally. If its
+text is missing, the extension can request the file from GitHub. See the
 [extension guide](docs/user-guide/browser-extension.md#limits-and-honest-status).
 
 The [benchmark reports](docs/benchmarks/) separate measurements from unverified

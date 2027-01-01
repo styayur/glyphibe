@@ -28,14 +28,12 @@
 
 ## 桌面、CLI 与 MCP
 
-同一内核驱动原生程序：
+桌面应用、命令行工具（CLI）和模型上下文协议（MCP）服务共用同一套 Rust 分析引擎。
 
 - **桌面**：Tauri 应用，提供 Frontier、Dense、Cluster、三维 Galaxy、六层架构、
   解释平面、知识与教学。
-- **CLI**：`glyphibe analyze|graph|search|trace|explain|impact|learn|kb|export|doctor`，
-  有界扫描与外置 SQLite 缓存。
-- **MCP**：标准 stdio 服务，在读工具范围内限定于所选仓库；仅在显式参数下允许
-  提案写入。
+- **CLI**：运行 `glyphibe --help` 查看所有命令。用 `analyze` 为目录建立索引，用 `search` 查找名称，用 `spectrum` 检查依赖。扫描有用量上限，SQLite 索引保存在源码目录之外。
+- **MCP**：通过标准输入输出提供服务，读取范围限于所选仓库。只有启动时明确允许，才能写入提案。
 
 下表列出本版源码对应的文件名。安装时以 [Latest](https://github.com/styayur/glyphibe/releases/latest) 所列版本为准，文件和校验和应来自同一版。[升级与回滚](docs/development/calver.md)
 
@@ -65,7 +63,7 @@ cargo install --locked --path crates/glyphibe-cli
 glyphibe analyze tests/fixtures/python
 ```
 
-[扩展构建](docs/user-guide/browser-extension.md) · [架构](docs/architecture/browser-extension.md) · [贡献](CONTRIBUTING.md)
+[扩展构建](docs/user-guide/browser-extension.md#build-from-source) · [架构](docs/architecture/browser-extension.md) · [贡献](CONTRIBUTING.md)
 
 ## 第一次使用
 
@@ -74,8 +72,7 @@ glyphibe analyze tests/fixtures/python
 3. 在「继续探索」中查找符号、查看依赖和可能影响，或主动分析整个仓库。在「信息与设置」管理私有仓库所需的只读令牌。Renaissance 只在后台进程内存中保存令牌。进程重启后需重新验证并再次同意私有缓存。清理失败时请重试，并在 GitHub 撤销不再使用的令牌。[授权和限制](SECURITY.md#browser-extension)。
 
 桌面版：选择 **Open folder**，没有 Git 的普通目录也可以分析。缓存位于应用的
-用户缓存目录。快捷键 Ctrl+K 搜索、Ctrl+O 打开、F 专注、Esc 恢复。浏览器导入
-`glyphibe export` 的 JSON；完整源码教学通过桌面 Rust 宿主运行。
+用户缓存目录。Ctrl+K 打开命令和符号搜索，扫描期间则移到进度提示。Ctrl+O 打开目录，F 切换专注模式，Esc 恢复控件。桌面界面的浏览器版本可以导入 `glyphibe export` 生成的 JSON。完整的源码教学由桌面端的 Rust 程序提供。
 
 参见[桌面指南](docs/user-guide/desktop.md)、
 [CLI/MCP 指南](docs/user-guide/cli-and-mcp.md)及
@@ -89,11 +86,7 @@ Verified 要求独立验证。结构社区不能证明业务领域。动态调�
 限制，尚未实现 LSP 补充。教学解释已记录的语法与概念，不计算运行时值，也不证明
 业务意图。核心分析期间源码保留在本地。
 
-浏览器扩展解析 Python、Rust、JavaScript 与 TypeScript/TSX，来源为 GitHub 渲染
-代码或 REST/raw 请求；跳过 LFS 指针、二进制、符号链接、子模块与不支持的文件，
-并披露截断的目录树和预算。匿名 GitHub API 限每 IP 每小时 60 次；文件级分析使用
-页面源码，不产生 API 请求。详见
-[扩展指南](docs/user-guide/browser-extension.md#limits-and-honest-status)。
+扩展支持 Python、Rust、JavaScript、TypeScript/TSX 和 TOML。它会跳过 LFS 指针、二进制文件、符号链接、子模块及不支持的文件，并说明目录树是否截断以及用量限制。GitHub 匿名 API 请求每个 IP 每小时限 60 次。支持的文件如果已在页面显示，就能就地分析。页面缺少正文时，扩展可以向 GitHub 请求文件。详见[扩展指南](docs/user-guide/browser-extension.md#limits-and-honest-status)。
 
 [基准报告](docs/benchmarks/)区分实测和未验证目标。密度只改变投影，不改变事实；
 二维上限为 10,000 节点，Galaxy 最大 2,000 节点并提供设备降级。原生默认扫描预算为
@@ -102,7 +95,7 @@ Verified 要求独立验证。结构社区不能证明业务领域。动态调�
 
 原创代码和默认原创知识采用 MPL-2.0，依赖保留各自许可证。参见
 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES)、
-[清单](docs/development/dependency-inventory.json)及
+[清单](docs/development/dependency-inventory.json)、
 [研究](docs/research/competitive-analysis.md)及
 [多尺度阅读调研记录](docs/research/multiscale-reading.md)。未复制受限制的参考源码。
 另请阅读 [SECURITY.md](SECURITY.md)、[CONTRIBUTING.md](CONTRIBUTING.md)

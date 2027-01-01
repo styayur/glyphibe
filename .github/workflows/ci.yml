@@ -295,15 +295,42 @@ jobs:
         working-directory: apps/desktop
       - run: cargo clippy --locked -p glyphibe-desktop --all-targets -- -D warnings
       - run: cargo test --locked -p glyphibe-desktop
-      - name: Build path-remapped Windows release candidates
+      - name: Distinguish maintenance checks from publication builds
+        id: channel
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          from datetime import datetime, timezone
+          import json, os, subprocess, sys
+
+          versions = subprocess.check_output([sys.executable, "scripts/check-version.py"], env={k: v for k, v in os.environ.items() if k != "GH_TOKEN"})
+          version = json.loads(versions)["product"]
+          stage = "candidate" if "-" in version else "stable"
+          now = datetime.now(timezone.utc)
+          month = tuple(map(int, version.split(".")[:2]))
+          if (stage == "stable" and month < (now.year, now.month)
+                  and os.environ["GITHUB_EVENT_NAME"] in {"pull_request", "push"}):
+              # Only a previously published stable version can use this path.
+              repo = os.environ["GITHUB_REPOSITORY"]
+              tag = "v" + version
+              release = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/releases/tags/{tag}"]))
+              if (release["tag_name"] != tag or release["draft"] is not False
+                      or release["prerelease"] is not False or not release["published_at"]):
+                  sys.exit("Expected a published stable release for " + tag)
+              stage = "maintenance"
+              print("Testing the package for " + tag + " without distributing it")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print("stage=" + stage, file=output)
+      - name: Build path-remapped Windows binaries
         shell: pwsh
         run: |
-          $candidate = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version.Contains('-')
+          $candidate = '${{ steps.channel.outputs.stage }}' -in @('candidate', 'maintenance')
           ./scripts/build-windows-release.ps1 -Candidate:$candidate -TargetDirectory "${{ github.workspace }}/target"
-      - name: Package provenance-bound release candidates
+      - name: Package and check Windows binaries and the tested extension
         shell: pwsh
         run: |
-          $candidate = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version.Contains('-')
+          $candidate = '${{ steps.channel.outputs.stage }}' -in @('candidate', 'maintenance')
           ./scripts/package-release.ps1 -Candidate:$candidate -ExtensionDirectory "${{ runner.temp }}/tested-extension" -TargetDirectory "${{ github.workspace }}/target" -OutputDirectory "${{ github.workspace }}/glyphibe-assets"
       - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
@@ -315,6 +342,7 @@ jobs:
             apps/extension/manifest.json
             LICENSE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.channel.outputs.stage == 'stable' || steps.channel.outputs.stage == 'candidate'
         with:
           name: windows-release-candidate-assets
           path: |

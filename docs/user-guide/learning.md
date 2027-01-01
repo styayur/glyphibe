@@ -28,13 +28,15 @@ Glyphibe reads Python, Rust, JavaScript, TypeScript, TSX and TOML. A partial pag
 
 ## Privacy
 
-Learning runs on the extension's own WASM kernel in a dedicated worker. There is
-no model API, no telemetry and no source upload. Public pages use the GitHub API
-without a token where the anonymous quota permits. Private repositories require a
-fine-grained read-only token supplied by the reader. The token stays in the
-service worker and extension storage, never in the page DOM, repository content,
-test files or logs. Persistent private caching is opt-in and is purged on account
-change.
+The extension analyzes code in a local WebAssembly worker. It does not upload
+source or send telemetry. You can read text already visible on a GitHub page
+without authorizing repository access.
+
+In Renaissance, analyzing a private repository requires a read-only token.
+The service worker keeps the token in memory only. If the worker restarts,
+authorize again and choose whether to enable private caching. A cleanup failure
+can leave readable data on disk. Stop reading private sources and follow the
+[cleanup instructions](browser-extension.md#privacy-and-caching) if you see a warning.
 
 ## Honest limits
 

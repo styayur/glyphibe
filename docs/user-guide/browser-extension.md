@@ -34,6 +34,32 @@ Chrome can disable developer-mode extensions at startup. Re-enable or reload the
 extension from `chrome://extensions`. Public cache entries can survive reloads.
 Private caching requires fresh authorization and consent after a restart.
 
+## Build from source
+
+On Linux, use Rust 1.98.1 through rustup, Node.js 24 and the WASI SDK.
+Set `WASI_SDK_PATH` to the SDK directory containing `bin/clang` and
+`bin/llvm-ar`. The [extension job](../../.github/workflows/ci.yml) pins the
+Linux x64 SDK archive and checksum. Start at the repository root.
+
+```sh
+cargo fetch --locked
+./scripts/build-wasm.sh
+cd apps/extension
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+With a custom Cargo target directory, set `GLYPHIBE_WASM` to the absolute
+path of `wasm32-unknown-unknown/release/glyphibe_browser.wasm` under that
+directory before running `npm run build`. Load `apps/extension/dist` in
+developer mode for local testing. For distribution, `npm run package`
+in `apps/extension` adds the license files and writes a ZIP and
+`SHA256SUMS` under `artifacts`. Set `SEVEN_ZIP` to the 7-Zip executable
+on Linux.
+
 ## Start with a question
 
 Open [the public Python example](https://github.com/styayur/glyphibe/blob/1ddbf69e2f73876f7ef725ca269ffca5b43b0025/tests/fixtures/python/main.py#L23). At line 23, `calculate(value)` supplies the value assigned to `base`.
@@ -51,7 +77,7 @@ For a TOML file, choose **File** for all visible tables and fields or select one
 
 ## Scope
 
-- **Range** and **File** read the available page locally. A partial page stays partial. The reader keeps GitHub's physical line numbers. A new selection supersedes an older response. Changing files via Turbo navigation invalidates the previous snapshot.
+- **Range** and **File** use rendered source locally when available. A partial page stays partial. If a supported file has no page text, the extension can request it from GitHub. The reader keeps GitHub's physical line numbers. A new selection supersedes an older response. Changing files via Turbo navigation invalidates the previous snapshot.
 - **Repository** fetches the recursive tree and supported files through the
   GitHub API. Defaults: 300 files, 2 MiB per file, 24 MiB total. Larger trees,
   submodules, LFS pointers, binaries and unsupported languages are disclosed in
@@ -82,13 +108,13 @@ panel never claims otherwise.
 - **Forget token** immediately stops local access. It separately attempts
   to remove old session data, old preferences and private cache entries.
   An alert means a cleanup step needs attention. Revoke the credential
-  separately on GitHub. The released v1.4.1 still uses its
+  separately on GitHub. Version 1.4.1 used its
   [earlier session policy](https://github.com/styayur/glyphibe/blob/v1.4.1/SECURITY.md).
 
 ## Privacy and caching
 
 - Analysis runs in a dedicated Web Worker containing the shared Rust Graph API
-  compiled to WebAssembly. No source leaves the browser.
+  compiled to WebAssembly. Analysis does not upload source. Review any context you choose to export before sharing it.
 - Public results may be stored in IndexedDB keyed by repository, revision and
   scope. Private entries show only their size and privacy label. Delete an
   individual entry or use **Delete everything** to clear both stores together.
@@ -120,7 +146,7 @@ panel never claims otherwise.
   code and line-number columns and marks partial reads; a major GitHub redesign
   can break selection until selectors are updated.
 - Explanation and trace are static analysis. Reflection, dynamic dispatch,
-  Monkey-patched calls, path aliases, re-exports and cross-language bridges are
+  monkey-patched calls, path aliases, re-exports and cross-language bridges are
   incomplete and remain explicit diagnostics.
 - The extension cannot analyze private pages that the current GitHub session
   cannot render, nor repositories the user is not authorized to read.
@@ -132,6 +158,6 @@ panel never claims otherwise.
 | --- | --- |
 | Panel says no GitHub context | Open a `github.com` file, then reload the page once so the content script attaches. |
 | Token rejected | Create a fine-grained token with Contents: Read for the repository; tokens without it are reported as forbidden. |
-| Rate limit | Wait for the reset, enter a token, or stay in file scope (no API call). |
+| Rate limit | Wait for the reset or analyze supported text already visible in the current file. |
 | Repository analysis is partial | Read the coverage line: budgets, truncated trees, LFS, submodules and unsupported files are listed. |
 | Blank panel after an extension update | Reload the extension and refresh the GitHub tab. |

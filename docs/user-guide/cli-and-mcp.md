@@ -29,7 +29,7 @@ exit 2 and use Clap's text diagnostics; operation and semantic-validation errors
 exit 1 as JSON on stderr. Query JSON uses stdout; scan progress uses stderr.
 `--json` is accepted globally; JSON is already the default. Source paths in
 results are repository-relative, lines one-based, and columns are UTF-8 byte
-columns.
+columns, starting at zero for `learn --column`.
 
 ## Agent configuration
 
@@ -56,10 +56,17 @@ command = "glyphibe"
 args = ["--repo", "/absolute/path/to/repository", "mcp", "serve"]
 ```
 
-Glyphibe uses official rmcp 3.8.0 stdio and SDK-generated tool schemas. Tools:
-`architecture`, `node`, `search`, `trace`, `impact`, `mappings`, `explain`,
-`knowledge`, `proposals`, `propose`. Results include structured JSON. There
-is no HTTP port, shell tool or arbitrary source write operation.
+Glyphibe uses the [locally maintained rmcp 3.9.0 SDK](../../security/rmcp-backport.md)
+over standard input and output. The SDK generates the tool schemas. Results
+include structured JSON. The server has no HTTP port, shell or source editor.
+
+- Inspect an indexed graph with `architecture`, `node`, `search`, `trace`,
+  `impact`, `mappings`, `spectrum`, `explain` and `knowledge`.
+- Read and explore source with `learning_range`, `learning_inspect`,
+  `learning_explain`, `learning_project`, `learning_zoom`, `learning_related`,
+  `learning_evidence` and `learning_capabilities`.
+- List suggestions with `proposals`. Writing with `propose` requires
+  [explicit permission](#semantic-suggestions).
 
 The chosen repository/index are the access boundary. `node` returns bounded,
 freshness-checked source. Architecture pages contain at most 2,000 nodes.

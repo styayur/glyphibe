@@ -1,10 +1,13 @@
 # Refreshing dependency evidence
 
 Dependency PRs change the inputs bound into the committed license inventory.
-After combining compatible updates, run:
+From the repository root, install the locked desktop dependencies with npm
+lifecycle scripts enabled. The [postinstall step](../../apps/desktop/security/README.md)
+applies the local picomatch fix. Verify the Rust backports before collecting notices.
 
 ```sh
-npm ci --ignore-scripts --prefix apps/desktop
+npm ci --prefix apps/desktop
+python scripts/verify-source-backports.py
 python scripts/audit-dependencies.py --fetch-missing-license-texts
 python scripts/audit-dependencies.py --check
 cargo install cargo-audit --version 0.22.2 --locked
@@ -23,7 +26,7 @@ or unavailable result. A refreshed ledger is not a clean-security claim.
 
 For an environment without all source packages, manually dispatch CI on the
 dependency branch with `refresh_inventory=true`. Its `Generate dependency inventory candidate` job produces
-an artifact with those files for review and commitment. It never writes to the
+the `dependency-inventory-candidate` artifact. Review the generated files before committing them. It never writes to the
 repository. The normal dependency audit still checks the committed inventory;
 the candidate job cannot make a stale PR pass that check. All security audit,
 platform build and test checks remain required as configured by the repository.

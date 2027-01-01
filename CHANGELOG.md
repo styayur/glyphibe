@@ -1,12 +1,13 @@
 # Changelog
 
+See [Releases](https://github.com/styayur/glyphibe/releases) for published versions, downloads and verification notes.
+
 ## [2026.12.0 — Renaissance](https://github.com/styayur/glyphibe/releases/tag/v2026.12.0)
 
 - Reauthorize after each extension worker restart. Forget immediately ends local access. Retry unconfirmed legacy credential and private data cleanup in settings.
 - Publish one completed CLI or desktop graph per successful scan. Preserve the prior graph if enrichment is cancelled or invalid.
 - Keep compact focus hints outside the 2D drawing surface. Restore keyboard focus on exit. Ctrl+K focuses progress while a new graph is loading.
 - Hide private repository details in the storage list. Distinguish read failures from empty storage and clear cache metadata and bodies in one transaction.
-
 - Stop sibling downloads on a failed batch. Reject private cache consent from a stale panel and reject a conflicting repository binding even during simultaneous first use.
 - Include original license texts in the unpacked extension. Windows x64 packages remain unsigned.
 
@@ -53,9 +54,6 @@ See the [acceptance record](docs/development/v1.3.3-acceptance.md) for measureme
 
 ## 1.3.2 — Performance
 
-Publication status and approved downloadable assets are recorded in GitHub
-Releases.
-
 - Range-first analysis (`learning/range`): selection, line range, enclosing
   block, explicit file and repository projection. Requested range, effective
   ranges, expansion reasons (`enclosing_block`, `import_context`,
@@ -93,13 +91,10 @@ Releases.
   range-cache reuse/invalidation, TOML duplicate/empty/nested/datetime/multiline/
   partial cases and streaming budget/concurrency/cancellation cases.
 - Performance evidence and remaining `NOT_EXECUTED` gates are recorded in
-  `docs/benchmarks/range-performance.md` and
-  `docs/development/v1.3.2-acceptance.md`.
+  [range timings](docs/benchmarks/range-performance.md) and the
+  [1.3.2 acceptance record](docs/development/v1.3.2-acceptance.md).
 
 ## 1.3.1 — Assurance
-
-Publication status and approved downloadable assets are recorded in GitHub
-Releases.
 
 - Cache identity now binds owner, repository, revision, scope, path, content hash
   and, for private results, the account fingerprint. The IndexedDB store moves to
@@ -124,12 +119,9 @@ Releases.
   that is explicitly machine-authored. The authored 50-fixture corpus is
   unchanged.
 - Verification evidence, including remaining `NOT_EXECUTED` and `BLOCKED` gates,
-  is recorded in `docs/development/assurance-acceptance.md`.
+  is in the [Assurance acceptance record](docs/development/assurance-acceptance.md).
 
 ## 1.3.0 — Lexis
-
-Publication status and approved downloadable assets are recorded in GitHub
-Releases.
 
 - Multi-scale learning: snapshot-bound anchors for token, line, block, file and
   architecture, with `complete`/`partial`/`ambiguous`/`unknown`/`stale` status.
@@ -157,8 +149,6 @@ learning evaluation, benchmark reports and release-gate ledger. Version strings 
 not certify release approval.
 
 ## 1.2.0
-
-Publication status and approved downloadable assets are recorded in GitHub Releases.
 
 - Chrome MV3 extension as the primary surface: side panel Lens, Structure, Trace
   and Learn on any supported GitHub file, with source-line evidence and click-to-
