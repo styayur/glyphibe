@@ -62,4 +62,10 @@ Syntax trees provide declared symbols, scopes and syntactic call expressions. Th
 
 Proceed with a shared Rust core, official grammar crates, rmcp stdio and Tauri 2. Native Mica is optional and fallible; the opaque fallback is a first-class operating mode. Keep Electron/Kando as an interaction reference only. All inspected licenses permit a plausible dependency path for an MPL-2.0 application, subject to package-level transitive audits, attribution and source-distribution obligations. This is an engineering compatibility assessment, not a claim that the final dependency graph has been audited.
 
-Still unverified: Glyphibe's actual native build, feature-specific ABI compatibility, per-command capability isolation, installer lifecycle, signing state, actual client interoperability, operating-system fallback behavior, memory and frame rate. Those are release gates and cannot be inferred from upstream source.
+At the time of this review, Glyphibe still needed to verify its native build,
+feature-specific ABI compatibility, per-command capability isolation,
+installer lifecycle, signing state, client interoperability, operating-system
+fallbacks, memory use and frame rate. For subsequent tests and their limits,
+see [native validation](../development/native-validation.md) and
+[client interoperability](../development/agent-interoperability.md).
+Upstream source alone cannot establish these results.

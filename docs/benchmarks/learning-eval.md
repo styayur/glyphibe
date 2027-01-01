@@ -7,7 +7,7 @@ data, captured sessions or provider output is used.
 
 ## Corpus
 
-- 50 fixtures: 12 JavaScript, 12 Python, 12 Rust, 6 TypeScript, 8 TSX.
+- 50 fixtures: 12 JavaScript, 12 Python, 12 Rust, 7 TypeScript, 7 TSX.
 - Each fixture names one declaration token, its expected resolved symbol and the
   enclosing declaration and kind a reader should see.
 - Each fixture runs nine independent checks:
@@ -20,8 +20,9 @@ data, captured sessions or provider output is used.
   7. a projection returns objects and discloses its bound;
   8. an unobserved line is `partial`, carries no token and says so;
   9. language capabilities are declared for token and line scales.
-- Total: 50 fixtures, 450 checks. The test fails below 250 checks, so removing
-  fixtures cannot silently shrink the corpus.
+- Total: 50 fixtures, 450 checks. The [v1.3.0 test](https://github.com/styayur/glyphibe/blob/v1.3.0/crates/glyphibe-learning/tests/semantic_eval.rs)
+  enforces a minimum of 250 checks. It can still pass after some fixtures
+  are removed. Compare both printed totals when checking coverage.
 
 ## Command
 

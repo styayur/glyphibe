@@ -53,8 +53,12 @@ Observed: `4 passed, 6 skipped` in 23.4 s:
 | Authorized private repository, session-only cache | Skipped: requires both credentials |
 | Exhausted anonymous quota | Skipped: requires `GLYPHIBE_RATE_E2E=1` and an exhausted quota |
 
-The pass proves the packaged panel document and content script work against a
-live GitHub page. It does not prove the native side panel surface.
+The run also counted a sixth skipped test. The
+[v1.3.1 timing scenario](https://github.com/styayur/glyphibe/blob/1aead6eeb1935905b677132362397f66d436fe53/apps/extension/tests/e2e/performance.spec.ts#L17-L18)
+requires `GLYPHIBE_PERF_E2E=1` and runs separately from the nine interactions above.
+
+These results cover the packaged panel document and content script on a live
+GitHub page. The native side panel was outside this run.
 
 ## GitHub native interaction compatibility
 

@@ -5,7 +5,24 @@ A successful build or CI run alone cannot approve a Stable release. Maintainers
 must inspect the full native lifecycle, security, provenance and performance
 results. Never replace historical releases or force-push Git history.
 
-See the [CalVer migration guide](calver.md) for source identities. For an RC, pass `-Candidate` to **both** PowerShell scripts. Supply `-ExtensionDirectory TESTED_EXTENSION` to packaging, using the same run's extracted `tested-extension` artifact with its `dist/` and `artifacts/` subdirectories. Keep the hosted build receipt separately. Record the workflow run, attempt, artifact ID, archive digest and source commit. Do not publish a PR merge-ref build. For Stable omit both switches and run `python scripts/check-version.py --stable` immediately before creating the release. If the UTC month has changed, rebuild, review and reverify.
+Use the [CalVer guide](calver.md) to check source identities. Record the
+workflow run, attempt, artifact ID, archive digest and source commit.
+Keep the hosted build receipt separately. Never publish a PR merge-ref build.
+
+A push or PR can still run the [Windows CI job](../../.github/workflows/ci.yml)
+after the release month has passed. For an older stable version, the job first
+checks that the matching GitHub release was published as stable. It then builds
+and packages the binaries for testing and records a receipt without uploading
+Windows release assets. A maintenance run cannot supply a new release.
+A manual CI build of Stable still checks the UTC month.
+
+- For an RC, add `-Candidate` to both PowerShell commands below.
+- For Stable, omit `-Candidate` from both commands. Run
+  `python scripts/check-version.py --stable` immediately before creating
+  the release. If the UTC month has changed, rebuild, review and reverify.
+- For either build, extract the same run's `tested-extension` artifact.
+  Use the directory containing `dist/` and `artifacts/` as `TESTED_EXTENSION`.
+  Packaging always requires `-ExtensionDirectory`.
 
 1. Review the implementation and claims on a feature PR. Complete Rust
    format/Clippy/tests, frontend typecheck/lint/unit/E2E, CLI/SDK/Agent checks,
@@ -16,13 +33,13 @@ See the [CalVer migration guide](calver.md) for source identities. For an RC, pa
    for the original private prefixes, verifies actual native packaging tools and
    writes hash-bound `glyphibe-build-provenance.json` outside the source tree.
    Use an external Cargo target where local disk capacity requires it. The
-   Windows CI job uses this same script and uploads complete candidate assets;
-   record its actual hosted image, compiler and Visual Studio product metadata.
+   Windows CI job uploads full assets only for stable and candidate builds.
+   Record its actual hosted image, compiler and Visual Studio product metadata.
    Set `CARGO_HOME` to an isolated generic build-cache directory outside the user,
    workspace and target prefixes: native C compiler diagnostics are not covered
    by Rust's remapping. CI uses the hosted runner's generic temporary directory.
    The script rejects a source-cache location that could retain a private prefix.
-3. Actually install/upgrade the NSIS package. Open the public fixture, test
+3. Install the NSIS package and verify the upgrade path. Open the public fixture, test
    initial camera framing, sphere selection/orbit, all four modes, source,
    teaching, synchronized controls, window close/reopen, uninstall and reinstall.
    Record executable/installer hashes, actual outcomes and genuine screenshots.
@@ -31,8 +48,14 @@ See the [CalVer migration guide](calver.md) for source identities. For an RC, pa
 4. Finish the documentation and evidence, pass all required checks and merge
    through the protected branch. Verify main is synchronized and clean, and
    its final CI results pass. Source versions must agree before packaging.
-5. Run `scripts/package-release.ps1 -ExtensionDirectory TESTED_EXTENSION` with the reviewed Cargo target directory,
-   a **new empty external output directory**, and the stable numeric version.
+5. Run the packaging command below with the reviewed Cargo target,
+   a new empty external output directory and the tested extension.
+   The script reads the product version from the workspace by default.
+
+   ```powershell
+   .\scripts\package-release.ps1 -TargetDirectory TARGET -OutputDirectory OUTPUT -ExtensionDirectory TESTED_EXTENSION
+   ```
+
    The script refuses uncommitted source, records the source SHA and hashes,
    includes original notices in every ZIP, and produces `SHA256SUMS`.
    It requires matching source/binary provenance and includes the sanitized
@@ -75,7 +98,10 @@ they are not code signatures or proof that a binary was reproducibly built.
 
 ## Static downloads and production verification
 
-The checked-in bilingual pages pin the last approved download during review.
+The checked-in bilingual templates still point to v1.4.1. The
+[staging script](../../scripts/check-site.mjs) replaces that version with
+the workspace version and names the release Renaissance. Check the milestone
+and approved links before staging a subsequent release.
 Run `node scripts/check-site.mjs PREVIEW_IMAGES VERIFIED_ASSETS NEW_SITE` from
 the reviewed stable source. Use the verified top-level download directory
 and a fresh output path. This stages the current version, tag, documentation,

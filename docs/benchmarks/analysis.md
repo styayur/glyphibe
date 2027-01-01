@@ -1,6 +1,6 @@
 # Analysis benchmark report
 
-> **Latest candidate:** see [release-candidate measurements](release-candidate-analysis.md)
+> **v1.0.0 candidate:** see [release-candidate measurements](release-candidate-analysis.md)
 > for the GitHub-hosted binary from source `0f1e4b6`. The tables below remain
 > historical development-build measurements and must not be used as performance
 > results for that candidate or final tagged assets.
@@ -110,13 +110,17 @@ run recorded zero harness failures across three synthetic and two real cases.
 
 ## Reproduction
 
-Build the selected source revision with `cargo build --release -p glyphibe-cli`.
-Then run the harness with explicit external output/cache locations:
+On Windows, run the following from the repository root with the default
+Cargo target directory. Use a fresh work directory for each binary. The
+harness saves a separate report there and keeps the published samples intact.
 
 ```powershell
-python scripts/benchmark.py --binary <release-glyphibe.exe> `
-  --work-dir <external-benchmark-directory> `
-  --output docs/benchmarks/analysis-results.json `
+cargo build --locked --release -p glyphibe-cli
+if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+$work = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+python scripts/benchmark.py --binary .\target\release\glyphibe.exe `
+  --work-dir $work `
+  --output (Join-Path $work 'analysis-results.json') `
   --sizes 1000 5000 10000
 ```
 

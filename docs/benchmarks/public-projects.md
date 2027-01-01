@@ -1,6 +1,6 @@
 # Public project validation
 
-> **Latest candidate:** see [release-candidate public-project validation](release-candidate-public-projects.md)
+> **v1.0.0 candidate:** see [release-candidate public-project validation](release-candidate-public-projects.md)
 > for the GitHub-hosted binary from source `0f1e4b6`. The results below are
 > historical measurements of an earlier local binary, not final tagged assets.
 
@@ -42,6 +42,11 @@ To reproduce, obtain the three named Git checkouts in sibling folders `click`,
 ```text
 python scripts/validate-public-projects.py --binary GLYPHIBE_EXE --checkout-root CHECKOUTS --work-dir EXTERNAL_CACHE --output REPORT_JSON
 ```
+
+Check the report’s `conditions` field before sharing it. The
+[harness](../../scripts/validate-public-projects.py) writes a fixed note
+about concurrent compilation and the filesystem cache. Record the actual
+conditions of the new run separately.
 
 Use an external work directory and clean authorized checkouts. The harness
 checks remote identity and uses only Git metadata plus Glyphibe's read-only

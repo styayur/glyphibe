@@ -10,10 +10,15 @@ of vulnerabilities.
 `scripts/audit-dependencies.py` uses Python's standard library and Cargo's
 `metadata --locked --format-version 1` for both workspace entry points without
 a target filter. It reads the active workspace lockfile, then inventories every
-entry in the frontend npm lockfile, including optional platform packages and
-development/build tools. Disabled Cargo features are not claimed to ship.
+entry in the desktop npm lockfile, including optional platform packages and
+build tools. The checker also reads the extension lockfile. Each extension
+runtime package must match the audited version and archive integrity and
+have at least one notice. Disabled Cargo features are not claimed to ship.
 Dependency edges and package checksums are exported as SPDX 2.3 JSON. Internal
 absolute source/cache paths are excluded from published reports.
+
+Follow the [refresh instructions](dependency-refresh.md) to install the locked
+desktop dependencies and check the Rust backports before collecting notices.
 
 ```text
 python scripts/test-audit-dependencies.py
@@ -52,7 +57,7 @@ updates contains **790 packages (528 Cargo, 262 npm), 432 referenced notice
 texts, and zero unknown/disallowed license or missing-notice failures**. The
 referenced text occupies 1,447,635 bytes. `--check` passed against the final input hashes. These
 figures describe this dependency snapshot and must be regenerated after changes.
-The lockfile selects `serde_json` 1.0.157 and `serde` 1.0.230 after advisory
+The v1.3.0 lockfile selected `serde_json` 1.0.157 and `serde` 1.0.230 after advisory
 and yanked-release checks rejected the earlier versions; the notice and SPDX
 inventories were regenerated rather than keeping stale hashes.
 
@@ -116,11 +121,11 @@ Development-only edges are excluded from this shipping-graph check and remain
 visible in the full dependency inventory. This is a dependency applicability
 check, not a successful cross-platform build claim.
 
-Five focused Python regression tests validate restrictive-license rejection,
-SPDX alternatives/conjunctions, notice-only source collection, unpinned or
-unapproved remote source rejection, and line-ending-stable source hashes. They
-run through `python -m unittest discover -s tests -p test_dependency_policy.py`
-as well as the standalone script above.
+The [policy tests](../../scripts/test-audit-dependencies.py) cover vendored
+sources, unknown local dependencies, modified or missing notices, SPDX
+expressions, source and host restrictions, line endings and license text
+embedded in package archives. Run them directly as shown above or with
+`python -m unittest discover -s tests -p test_dependency_policy.py`.
 
 ```text
 python scripts/audit-target-dependencies.py --package glyphibe-desktop --target x86_64-pc-windows-msvc --output artifacts/audit-desktop-windows.json
@@ -129,9 +134,35 @@ python scripts/audit-target-dependencies.py --package glyphibe-cli --target x86_
 python scripts/audit-target-dependencies.py --package glyphibe-cli --target x86_64-apple-darwin --output artifacts/audit-cli-macos.json
 ```
 
-Actual local results, using RustSec database commit
-`b6bd079d7ce4e1ea314929f0f34728f9a4bef488` (1,640 advisories) and refreshed on
-2026-12-11:
+### Hosted refresh on 2027-01-01
+
+The [inventory run](https://github.com/styayur/glyphibe/actions/runs/53129160360)
+used the inputs from [5fb1589](https://github.com/styayur/glyphibe/commit/5fb15890e41f81128773ea83fe09202d1a139b3d).
+Its 789 package records and 432 original notice texts match the committed
+inventory. All six [audit commands](audits/audit-refresh.json) exited with
+code 0. The [desktop npm report](audits/npm-audit.json) lists no advisories.
+The extension runs its own npm audit in regular CI.
+
+The [full Cargo report](audits/cargo-audit.json) covers 538 entries against
+1,726 advisories. It lists no vulnerabilities and **three warnings**.
+`chrono` 0.4.46 and `proc-macro-error` 1.0.4 are unmaintained. The registry
+has also yanked `field-offset` 0.3.6, a dependency of `gtk` 0.18.2 in
+[Cargo.lock](../../Cargo.lock). Review that dependency before expanding
+desktop support. None of these three packages appear in the four audited
+normal/build graphs. All four reported zero vulnerabilities and zero
+warnings.
+
+| x86_64 target | Packages |
+| --- | ---: |
+| [Windows desktop](audits/audit-desktop-windows.json) | 253 |
+| [Windows CLI](audits/audit-cli-windows.json) | 210 |
+| [Linux CLI](audits/audit-cli-linux.json) | 200 |
+| [macOS CLI](audits/audit-cli-macos.json) | 201 |
+
+### Local results on 2026-12-11
+
+The following checks used RustSec database commit
+`b6bd079d7ce4e1ea314929f0f34728f9a4bef488` (1,640 advisories).
 
 | Selected graph | Packages | Vulnerabilities | Warnings | Result |
 | --- | ---: | ---: | ---: | --- |
@@ -140,9 +171,15 @@ Actual local results, using RustSec database commit
 | Linux x64 CLI | 195 | 0 | 0 | Passed |
 | macOS x64 CLI | 196 | 0 | 0 | Passed |
 
-Machine-readable records are in [audits/](audits/). The full all-target audit
-reports zero vulnerability entries and **two informational warnings**, which
-are not silently suppressed:
+The [audit index](audits/audit-refresh.json) identifies the inputs to the
+checked-in reports. Compare them with the manifests and locks under review
+before using a result. The regular [CI job](../../.github/workflows/ci.yml)
+checks the full Cargo workspace, the Windows desktop, the Linux CLI and
+desktop npm dependencies. The [full refresh](../../scripts/refresh-security-audits.py)
+also checks the Windows and macOS CLI targets.
+
+The all-target audit on 2026-12-11 reported zero vulnerabilities
+and **two informational warnings**.
 
 - [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html):
   `chrono` is unmaintained with no patched release. The complete lockfile retains

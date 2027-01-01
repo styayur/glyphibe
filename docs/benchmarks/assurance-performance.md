@@ -8,10 +8,11 @@ cargo +stable-x86_64-pc-windows-gnu test -p glyphibe-learning --release \
   --test performance -- --ignored --nocapture
 ```
 
-Each size generates a Python file of `def`/assignment/return helpers, analyses
-it once (cold), creates a `LearningEngine`, performs one cold token inspect and
-explain, then measures 30 token, 30 line and 30 block queries at spread line
-positions. Percentiles are computed over those 30 samples.
+For each generated Python file the [v1.3.1 harness](https://github.com/styayur/glyphibe/blob/v1.3.1/crates/glyphibe-learning/tests/performance.rs#L66-L107)
+times graph analysis and `LearningEngine` construction together. The next
+timer stops after the first token inspection, before the explanation.
+The harness then takes 30 samples each for token, line and block queries
+at positions spread through the file.
 
 ## Environment
 
@@ -28,7 +29,7 @@ positions. Percentiles are computed over those 30 samples.
 
 Measured on the v1.3.1 working tree (includes the AST depth budget).
 
-| File lines (actual) | Cold analysis | Cold learning (inspect + explain) |
+| File lines (actual) | Cold analysis | First token inspection |
 | --- | ---: | ---: |
 | 100 | 2.97 ms | 2.49 ms |
 | 1,000 | 31.28 ms | 29.32 ms |
@@ -51,10 +52,8 @@ snapshot; they do not re-parse.
 | No sustained idle CPU | `NOT_EXECUTED` for the browser; no idle profiler run |
 | Cancellation releases resources | `CODE_REVIEWED`; live cancel measured only when API quota allows |
 
-The 20,000-line cold result is an honest miss of the suggested 500 ms target on
-this host. The file is 4× the 5,000-line case and cold analysis is roughly linear
-there (174 ms → 756 ms); the target is a regular-file goal, and 20,000 lines is a
-stress size. No statistical method was changed to hide the result.
+Cold analysis took 756 ms for the 20,000-line stress case, 256 ms over the
+target. The 5,000-line file took 174 ms on this host.
 
 ## Browser sampling
 
@@ -68,8 +67,9 @@ live fixture `tests/fixtures/python/main.py`, 5 runs per metric:
 | File analysis (reported by the panel) | 76 ms | 86 ms | 81, 65, 73, 86, 76 |
 | Structure → explanation retarget | 100 ms | 114 ms | 114, 102, 100, 91, 97 |
 
-This harness records 5 runs, not the 30 samples per micro-op that the brief
-requests, so it is supporting evidence, not a completed 30-sample measurement.
+The [plan](../development/assurance-plan.md) calls for 30 samples per
+operation. Each browser row has five. At that sample size, the nearest-rank
+p95 is the largest observation.
 
 ## Not measured in this cycle
 

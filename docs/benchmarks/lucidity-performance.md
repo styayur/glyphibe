@@ -2,7 +2,7 @@
 
 [Final comparison](#final-comparison) · [Reader comparison](#reader-comparison) · [Installed Chrome](../development/lucidity-chrome.md) · [Reading tasks](lucidity-readability.md)
 
-The [Playwright harness](../../apps/extension/tests/e2e/paired.spec.ts) loads two independently unpacked archives with separate profiles. Playwright Chromium 159.0.8154.6 runs side-panel documents in tabs on Windows x64. [Native Chrome](../development/lucidity-chrome.md) is assessed separately.
+The [v1.3.4 Playwright harness](https://github.com/styayur/glyphibe/blob/2e4ab2a24eae6a79a1d0c1eb84e3dea235f79df3/apps/extension/tests/e2e/paired.spec.ts) loads two independently unpacked archives with separate profiles. Playwright Chromium 159.0.8154.6 runs side-panel documents in tabs on Windows x64. [Native Chrome](../development/lucidity-chrome.md) is assessed separately.
 
 The harness replays the Python fixture and the SHA-256 checked Calligra source as numbered rows at their pinned URLs. This excludes GitHub network and hydration variability. Each pair alternates version order. Each version keeps its browser and starts a new panel and worker with D1 and English at 360 × 855. The page preselects `calculate`, changes to `factorial`, then requests Line, Block, Mechanism and a graph. A separate new panel reads TOML L3. Two animation frames after the relevant update give a paint opportunity. They do not measure GPU presentation. Focus has no TOML explanation, so its first rendered field is the control for Lucidity's explanation. No results were discarded.
 
@@ -110,7 +110,7 @@ The seventh package also completed the [20,000-line soak](lucidity-residency-rc7
 
 ### Reproduce
 
-Install the extension development dependencies and Playwright Chromium. Extract the two unmodified archives into separate directories. Set `GLYPHIBE_FOCUS` and `GLYPHIBE_LUCIDITY` to those directories. Point `GLYPHIBE_CALLIGRA` at the raw [pinned TOML](https://github.com/styayur/calligra/blob/583590dd6e3c2ca010de9d54a616dae46b917a55/.codeforge.toml). The harness verifies its bytes. Run `npm run test:e2e --prefix apps/extension -- paired.spec.ts --output <new-directory>` three times with distinct output locations. Keep every pair in each generated `pairs.json`.
+Use the v1.3.4 checkout with the extension development dependencies and Playwright Chromium installed. Extract the two unmodified archives into separate directories. Set `GLYPHIBE_FOCUS` and `GLYPHIBE_LUCIDITY` to those directories. Point `GLYPHIBE_CALLIGRA` at the raw [pinned TOML](https://github.com/styayur/calligra/blob/583590dd6e3c2ca010de9d54a616dae46b917a55/.codeforge.toml). The harness verifies its bytes. Run `npm run test:e2e --prefix apps/extension -- paired.spec.ts --output pairs-a` from the repository root. Use fresh directories for each repetition, for example `pairs-b` and `pairs-c`. Playwright clears the output directory before testing. Keep every pair in each generated `pairs.json`.
 
 ## After the worker startup fix
 

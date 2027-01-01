@@ -26,7 +26,7 @@ and the native side panel remain unexecuted.
 Observed on 2026-12-11 from branch `assurance/v1.3.1` (version 1.3.1), using the
 rebuilt packaged `apps/extension/dist` and Playwright Chromium 159 against the
 live GitHub fixture. The WASM kernel was built with Rust 1.98.1, the GNU host
-toolchain and D:/LLVM clang. Branded Chrome and the native side panel remain
+toolchain and LLVM clang. Branded Chrome and the native side panel remain
 unexecuted.
 
 | Check | Command | Result |
@@ -92,8 +92,8 @@ and the targeted rerun passed. The recorded result above is the final run.
 - Native copy, link navigation, line-number operations and scroll preservation on
   a live page; partial/truncated page behavior beyond unit-level DOM mapping.
 - Hostile DOM fuzzing, idle CPU/memory profiling and long-run stability.
-- Extension install/upgrade/reinstall lifecycle. A scripted silent fresh
-  install, launch and uninstall of the native installer is recorded below, but
+- Extension install/upgrade/reinstall lifecycle. The [desktop record](v1.3.0-acceptance.md)
+  covers a scripted silent fresh install, launch and uninstall, but
   upgrade, disable and reinstall were not exercised.
 
 ### v1.3.0 publication verification
@@ -112,11 +112,11 @@ source file, and the assembler recorded `legal_comparison: lf-normalized`.
 
 ## v1.2.0
 
-This record is scoped to the packaged `apps/extension/dist` built from source
+This section covers the packaged `apps/extension/dist` built from source
 version 1.2.0 and exercised on 2026-12-06. Commands, outcomes and limitations are
 copied from the actual runs. Empty or `NOT_EXECUTED` cells are not passes.
 
-## Environment
+### Environment
 
 - Windows 10.0.26300 x64, Git Bash, Node.js 26.7.0, npm 11.19.0.
 - Rust 1.98.1 stable; wasi-sdk 34.0; `wasm32-unknown-unknown`.
@@ -129,7 +129,7 @@ copied from the actual runs. Empty or `NOT_EXECUTED` cells are not passes.
 - Test fixture: `https://github.com/styayur/glyphibe/blob/main/tests/fixtures/python/main.py`
   at `main` (the project's original MPL-2.0 fixture).
 
-## Executed checks
+### Executed checks
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ variables). CI executes the same four un-gated tests on ubuntu-latest under
 Xvfb.
 
 
-## Repository scope
+### Repository scope
 
 `repository-wide analysis runs, cancels and resumes` requires API quota and is
 gated by `GLYPHIBE_REPO_E2E=1`. It opens the file, selects `calculate`, clicks
@@ -174,12 +174,12 @@ panel's `GitHub API rate limit reached` error state instead of a graph, because
 the 60-request anonymous quota for the runner IP was consumed before and during
 the run (the GitHub page load also consumes it). The failure is environmental,
 not a graph result. Outcome: **NOT_VERIFIED** for repository scope; re-run with
-available quota or a supplied read-only token:
+available anonymous quota in the v1.2.0 test environment:
 `GLYPHIBE_REPO_E2E=1 npx playwright test tests/e2e/lens.spec.ts --grep repository-wide`.
 
 File-scope analysis does not use the API and is unaffected.
 
-## NOT_EXECUTED
+### NOT_EXECUTED
 
 These checks could not be performed with the available credentials or device
 automation. They are not failures and not passes.
@@ -199,7 +199,7 @@ automation. They are not failures and not passes.
   parser and path handling; the extension's DOM reader is not fuzzed.
 - Firefox, Edge, Safari and Chrome Web Store distribution.
 
-## Known limitations found during acceptance
+### Known limitations found during acceptance
 
 - GitHub's selection object can report empty text for a range created inside
   code rows even though the range itself contains the selected lines. The first

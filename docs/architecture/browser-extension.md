@@ -9,10 +9,8 @@ GitHub page ──content script──▶ service worker ──▶ panel
                                     │                │
                          GitHub REST │                │ JSON ABI
                                     ▼                ▼
-                              api.github.com   dedicated Web Worker
-                                                    │
-                                              glyphibe_browser.wasm
-                                         (shared parser/analysis/explain)
+                              api.github.com   learning and graph workers
+                                               (one WASM instance each)
 ```
 
 ## Boundaries
@@ -28,7 +26,8 @@ GitHub page ──content script──▶ service worker ──▶ panel
 ## Rust kernel (`crates/glyphibe-browser`)
 
 The crate depends on `glyphibe-core`, `glyphibe-parser` (without the `fs`
-feature), `glyphibe-analysis`, `glyphibe-explain` and `glyphibe-knowledge`. It is
+feature), `glyphibe-analysis`, `glyphibe-explain`, `glyphibe-learning` and
+`glyphibe-knowledge`. It is
 built for `wasm32-unknown-unknown` as a `cdylib` plus `rlib` for tests.
 
 The C ABI is deliberately small:
@@ -40,24 +39,30 @@ The C ABI is deliberately small:
   JSON request and returns a 4-byte little-endian length followed by UTF-8 JSON
   `{ok, data}` or `{ok, error}`.
 
-Methods: `version`, `session/new`, `session/add`, `session/cancel`,
-`session/finish`, `session/reset`, `graph`, `explain`, `search`, `neighbors`,
-`impact`, `reachable`, `hierarchy`, `mappings`, `cycles`, `resolveSelection`,
-`knowledge/search`, `knowledge/path`. Requests are capped at 64 MiB; analysis
-budgets default to 20,000 files, 2 MiB per file, 256 MiB total and 250,000 graph
-nodes, while the panel requests up to 300 files and 24 MiB of source.
+The [Rust dispatcher](../../crates/glyphibe-browser/src/lib.rs) accepts requests
+up to 64 MiB. The panel opens a source snapshot with `learning/session/open`.
+It can call `learning/range`, `learning/inspect` and `learning/explain` before
+it needs a graph. See [demand-driven analysis](demand-driven-analysis.md).
 
-`session/finish` calls the same `glyphibe_parser::analyze_sources` pipeline used
-by native tests, then `glyphibe_analysis::enrich` and
-`glyphibe_explain::map_explanations`. `crates/glyphibe-browser/tests/parity.rs`
-runs the portable pipeline and the native filesystem pipeline over
-`tests/fixtures/python` and compares node signatures and deterministic edges.
-Structural Louvain cluster memberships are excluded from parity because their
-numbering is not stable across runs.
+An explicit graph action starts a separate worker. After `session/new`, the
+host queues files with `session/add`. Both `session/checkpoint` and
+`session/finish` extend the index with new facts and resolve the accepted
+files together. If a directory, community or explanation layer cannot fit,
+the kernel reports reduced coverage. A checkpoint leaves the session open
+for further batches. Finishing closes it.
 
-The learning worker opens the active snapshot with `learning/session/open`. The panel starts
-a separate graph worker for explicit graph actions. See [demand-driven analysis](demand-driven-analysis.md)
-for session ownership and [bounded graph queries](bounded-graph.md) for projection and cursor semantics.
+The kernel defaults to 20,000 files, 2 MiB per file and 256 MiB of source.
+The panel requests up to 300 files and 24 MiB in total. The 250,000 limit
+on extraction items includes calls and references. Separate limits apply to
+the resulting graph and its projections. Use `graph/summary` to check coverage,
+`graph/nodes_page` and `graph/edges_page` to continue beyond a preview, and
+`graph/spectrum` for a [Spectrum report](../user-guide/spectrum.md).
+See [bounded queries](bounded-graph.md) for budgets and cursor lifetimes.
+
+The [parity test](../../crates/glyphibe-browser/tests/parity.rs) compares
+node and edge signatures from the portable and native filesystem pipelines on
+the Python fixture. It excludes cluster nodes, cluster membership,
+`maps_to` and `has_concept` edges. The test does not exercise browser retrieval.
 
 ## Worker protocol
 
@@ -88,10 +93,12 @@ suspended background worker.
   observes Turbo navigation and re-rendered line DOM without reloading the page.
   It highlights selected spans with a temporary class and never inserts source
   into the panel.
-- The panel requests the active context, fetches a `SourceBundle`, feeds files
-  to the kernel in batches of 40, indexes the returned summary, resolves the
-  selected node by smallest covering span and renders explanation, structure,
-  trace and learning views.
+- The panel can show a graph of the open file first. For a repository, the
+  service worker selects up to three candidates in the first batch and up to
+  32 in each later batch, with at most six concurrent reads. The panel requests
+  each new batch and publishes checkpoints as the graph grows. It can also
+  replay a [cached repository](repository-prioritization.md) in groups of
+  up to 32 files and publish the final graph directly.
 
 ## Cache layout
 

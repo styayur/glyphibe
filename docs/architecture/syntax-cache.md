@@ -1,21 +1,25 @@
 # Syntax and range caches
 
-Focus stores parsed trees, prepared source coordinates and materialized learning results in memory. Neither is a
-persistent cross-session store; the IndexedDB bundle cache remains the extension's
-source cache and keeps its v1.3.1 identity rules.
+Focus keeps parsed trees, prepared source coordinates and learning results
+in memory. The extension can persist source bundles separately in
+[IndexedDB](browser-extension.md#cache-layout).
 
 ## Syntax cache
 
-`glyphibe-parser` keeps a thread-local LRU of parsed Tree-sitter trees
-(`TREE_CACHE_ENTRIES = 4`, `TREE_CACHE_BYTES = 64 MiB`). The key includes the language, grammar identity, parser version and source hash; graph analysis and learning extraction
-share it, so the default file flow parses a source once per process instead of
-twice. Terminating the browser worker releases its thread-local tree cache. Tree-sitter trees are never
-written to persistent storage: their layout is not a stable serialization
-contract.
+`glyphibe-parser` keeps a thread-local LRU of up to four Tree-sitter trees.
+It charges source bytes against a 64 MiB limit. Actual tree memory can differ.
+The key includes language, grammar identity, parser version and source hash.
+Graph and learning queries on the same thread can reuse a tree while it
+remains in the cache. The panel runs those queries in separate workers,
+each with its own cache. Terminating a worker releases its trees.
+Tree layouts have no stable serialization contract.
 
-Learning files (tokens/statements/blocks) are cached per engine by path and
-content hash, bounded to 128 files. Re-registering a source evicts its learning
-file, its lazy control flow and its range entries.
+The [learning engine](../../crates/glyphibe-learning/src/lib.rs) can keep
+active views for up to 128 paths, up to four additional full-file views
+and up to four prepared syntax handles. Re-registering a source evicts
+that path's views, handle and range results. If its snapshot changed, the
+engine also clears graph-derived bindings, semantic views and range results
+across files because other files can refer to the previous declaration.
 
 ## Range cache
 
@@ -30,16 +34,13 @@ Identity (`RangeCacheKey`) contains:
 
 A cache hit returns the previously materialized `RangeAnalysis` only after the
 request path has been bound to the current source and snapshot; a source
-replacement evicts that path's range entries. The engine itself is constructed
-for one repository revision, and the extension creates one kernel session per
-document, so entries cannot cross accounts. Account-scoped persistence remains
-the IndexedDB rule: private bundles are keyed with the account fingerprint and
-purged when the token changes or persistent caching is off.
+replacement evicts that path's range entries. Each engine belongs to one repository revision. Changing credentials
+ends the panel session. The service worker checks authorization separately
+for persistent private bundles. See the [current policy](../../SECURITY.md).
 
 The cache holds at most 64 entries and only when the result has at most 4,000
-objects and is not a repository projection. Full-file results for large
-repositories are recomputed rather than retained, which keeps range memory
-bounded (no peak-RSS target is claimed in v1.3.2).
+objects and is not a repository projection. This rule applies to the range response. It does not evict a
+separately retained full-file view or establish a peak memory bound.
 
 The browser ABI exposes `learning/cache_stats` for per-engine counts of prepared source entries,
 learning views and range results. The parser's thread-local trees live outside these counts. A
@@ -51,17 +52,18 @@ See [repository prioritization](repository-prioritization.md).
 
 | Change | Syntax | Learning file | Range |
 |---|---|---|---|
-| Same source, new range/profile | reuse | reuse | separate entry |
+| Same source, new range/profile | reuse if resident | reuse or extract for the new scope | separate entry |
 | Source content changed | new tree | evicted | evicted |
 | Observed ranges changed | same syntax can be reused | evicted | evicted |
 | Parser/context/schema version | new key | evicted with engine | new key |
 | Account or token changed | session ends | session ends | session ends |
-| Repository revision changed | new key | new engine | new engine |
+| Repository revision changed | same bytes can reuse a tree on the same thread | new engine | new engine |
 
 ## What is not cached
 
-- Cross-account results, private source without a session token, or a moving
-  branch name (repository identity requires a full commit SHA).
+- Persistent repository bundles for moving branches. Repository cache keys
+  require a full commit SHA. A private bundle also requires validated API
+  access and explicit consent. Visible text can still be read locally.
 - Control flow during range analysis; it is built lazily at mechanism/design
   depth from the cached tree.
 - Tree-sitter trees on disk.

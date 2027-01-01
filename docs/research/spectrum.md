@@ -63,8 +63,13 @@ call edges carry inference. Call evidence notes may include a byte offset,
 static spelling and usage hint. Do not parse those notes as an API.
 
 The browser never starts repository analysis just to switch scales.
-Spectrum reads the existing index on demand. The query builds temporary
-lookups by scanning live nodes and edges. It caps seeds, reverse edges, hop
+Spectrum reads the existing index on demand. In v1.4.0 each query built temporary
+lookups by scanning live nodes and edges. The one-shot `Graph::spectrum`
+method still does this. The [browser](../../crates/glyphibe-browser/src/lib.rs)
+now reuses a [lazy lookup](../../crates/glyphibe-core/src/spectrum.rs) for
+the life of a graph snapshot. See the [paired kernel measurements](../benchmarks/assurance-141.md#kernel-comparison).
+
+Each query caps seeds, reverse edges, hop
 depth, sites, paths and serialized report size. These limits bound displayed
 results. They do not establish a constant memory cost for a large index.
 The repository acquisition policy and 60-second worker budget remain in

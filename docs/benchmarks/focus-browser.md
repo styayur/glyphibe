@@ -1,6 +1,6 @@
 # Focus in the packaged browser extension
 
-Measured on Windows x64 10.0.26300 with an AMD Ryzen 7 H 255 (8 cores, 16 threads), 22.8 GiB usable RAM, Node.js 26.14.0 and Playwright Chromium 159.0.8154.6. The measurements exercise the packaged MV3 panel document in a browser tab. For branded Chrome's native side panel see the separate acceptance matrix. [Raw samples](focus-browser-samples.json).
+Measured on Windows x64 10.0.26300 with an AMD Ryzen 7 H 255 (8 cores, 16 threads), 22.8 GiB usable RAM, Node.js 26.14.0 and Playwright Chromium 159.0.8154.6. The measurements exercise the packaged MV3 panel document in a browser tab. For branded Chrome's native side panel see the [v1.3.3 acceptance matrix](../development/v1.3.3-acceptance.md#acceptance-matrix). [Raw samples](focus-browser-samples.json).
 
 ## First explanation
 
@@ -51,6 +51,6 @@ Build the release-mode WASM and the extension, then run the existing Playwright 
 
 ## Final native selection build
 
-A physical double-click on GitHub uses its read-only cursor textarea. The final selection adapter checks that widget against observed source and physical line numbers. A second series on the release source used the same WASM and 30 new panel documents. Panel open to rendered explanation measured 225.4 / 301.4 / 417.1 ms (p50 / p95 / maximum). From source ready it measured 156.7 / 244.7 / 250.2 ms, and from session open 70.3 / 96.6 / 115.4 ms. The cold worker range measured 21.6 / 33.9 / 34.6 ms. The repeated worker range measured 0.9 / 1.8 / 3.6 ms.
+A physical double-click on GitHub uses its read-only cursor textarea. The final selection adapter checks that widget against observed source and physical line numbers. A second series on [the recorded source](https://github.com/styayur/glyphibe/tree/fa36aeee3ad2c4dfb860c42ca4eefb2c18062ee9) used the same WASM and 30 new panel documents. Panel open to rendered explanation measured 225.4 / 301.4 / 417.1 ms (p50 / p95 / maximum). From source ready it measured 156.7 / 244.7 / 250.2 ms, and from session open 70.3 / 96.6 / 115.4 ms. The cold worker range measured 21.6 / 33.9 / 34.6 ms. The repeated worker range measured 0.9 / 1.8 / 3.6 ms.
 
 The independent fresh network fallback returned 50,660 bytes in 2,277.9 ms in one sample. Decode was below the timer's resolution. The 20,000-line test again retained one source, one learning file and 64 cached ranges after 129 submissions, with 19,857,408 bytes of observed linear memory. One learning worker remained after graph cancellation. The final packaged run passed 14 scenarios and skipped four credential/quota cases. Both timing series remain available because host load and page retrieval varied. [Final samples, environment and checks](focus-browser-final.json)

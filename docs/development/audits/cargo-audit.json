@@ -1,8 +1,8 @@
 {
   "database": {
-    "advisory-count": 1654,
-    "last-commit": "34c4348eb368207fb6b5322181ae126a39881ce6",
-    "last-updated": "2026-12-16T16:19:53-07:00"
+    "advisory-count": 1726,
+    "last-commit": "013a20c60ebd033bb2a202ec0b133343eb0e54df",
+    "last-updated": "2027-01-01T10:10:19+01:00"
   },
   "lockfile": {
     "dependency-count": 538
@@ -143,6 +143,33 @@
           "patched": [],
           "unaffected": []
         }
+      }
+    ],
+    "yanked": [
+      {
+        "kind": "yanked",
+        "package": {
+          "name": "field-offset",
+          "version": "0.3.6",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "checksum": "38e2275cc4e4fc009b0669731a1e5ab7ebf11f469eaede2bab9309a5b4d6057f",
+          "dependencies": [
+            {
+              "name": "memoffset",
+              "version": "0.9.1",
+              "source": "registry+https://github.com/rust-lang/crates.io-index"
+            },
+            {
+              "name": "rustc_version",
+              "version": "0.4.1",
+              "source": "registry+https://github.com/rust-lang/crates.io-index"
+            }
+          ],
+          "replace": null
+        },
+        "advisory": null,
+        "affected": null,
+        "versions": null
       }
     ]
   }

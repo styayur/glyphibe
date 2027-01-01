@@ -1,9 +1,9 @@
 # Spectrum handover
 
-**Status.** Planning only. Nothing in this document is implemented, and no
-v1.3.4 behaviour depends on it. It records the engineering boundary handed over
-from the Lucidity stage so the next stage starts from a stated baseline instead
-of from the release notes.
+This plan records the handover from [Lucidity](v1.3.4-lucidity-closeout.md).
+None of the proposed work was part of v1.3.4. For later results, see the
+[initial Spectrum tests](spectrum-acceptance.md) and the
+[v1.4.0 verification record](v1.4.0-acceptance.md).
 
 **Goal.** Move Glyphibe from a local source-reading tool to a cross-file code
 comprehension and change-impact tool, without leaving the product constraints
